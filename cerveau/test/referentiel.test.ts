@@ -61,7 +61,7 @@ after(async () => {
 
 test("référentiel : les fichiers livrés sont lisibles et leurs étapes valides", async () => {
   const liste = await ref.liste();
-  assert.equal(liste.filter((d) => d.genre === "compétence").length, 9);
+  assert.equal(liste.filter((d) => d.genre === "compétence").length, 10);
   assert.deepEqual(liste.filter((d) => d.erreur || !d.resume), []);
   assert.ok(liste.some((d) => d.titre === "Plan d'action"));
   for (const d of liste.filter((x) => x.genre === "compétence")) assert.ok((await ref.lire(d.chemin)).etapes.length >= 4, d.titre);
