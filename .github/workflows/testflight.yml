@@ -14,6 +14,10 @@ jobs:
       EMETTEUR: ${{ secrets.ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v5
+      - name: Vérifier la clé et l'app chez Apple
+        env:
+          CLE: ${{ secrets.ASC_KEY_P8 }}
+        run: node ios/verifier-apple.mjs
       - run: brew install xcodegen && cd ios && xcodegen
       - name: Archiver
         working-directory: ios
@@ -25,7 +29,6 @@ jobs:
         env:
           CLE: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          for v in EQUIPE CLE_ID EMETTEUR CLE; do [ -n "${!v}" ] || { echo "::error::Secret GitHub manquant ($v), voir ios/README.md"; exit 1; }; done
           p8="$RUNNER_TEMP/cle.p8"
           trap 'rm -f "$p8"' EXIT
           (umask 077; printf '%s\n' "$CLE" > "$p8")
@@ -34,5 +37,9 @@ jobs:
           plutil -insert destination -string upload build/export.plist
           plutil -insert signingStyle -string automatic build/export.plist
           plutil -insert teamID -string "$EQUIPE" build/export.plist
+          set -o pipefail
           xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export \
-            -allowProvisioningUpdates -authenticationKeyPath "$p8" -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR"
+            -allowProvisioningUpdates -authenticationKeyPath "$p8" -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR" 2>&1 | tee build/envoi.txt || {
+              grep -E "^ *error:" build/envoi.txt | sort -u | head -9 | sed 's/^ */::error::/'
+              exit 1
+            }

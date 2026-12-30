@@ -29,6 +29,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes: [{ CFBundleURLName: fr.champly.benleclone, CFBundleURLSchemes: [benleclone] }]
         NSFaceIDUsageDescription: Pour que toi seul puisses ouvrir ta mémoire.

@@ -40,3 +40,6 @@ marche seule, hors ligne. Elle se synchronise avec le Mac quand les deux sont su
 
 Ensuite, pour chaque version : Actions > **TestFlight** > **Run workflow**, sur `main`. Ajoute-toi comme testeur interne dans
 App Store Connect, puis installe l'app TestFlight sur l'iPhone. Une version TestFlight expire au bout de 90 jours.
+
+Avant de compiler, la tâche vérifie la clé, l'identifiant et la fiche de l'app chez Apple. En cas d'échec, la cause et la
+solution s'affichent sous « Annotations », en bas de la page de la tâche.

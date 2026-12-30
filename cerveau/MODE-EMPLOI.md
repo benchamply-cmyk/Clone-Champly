@@ -315,7 +315,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
-| 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats |
+| 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats. Envoi de l'app iPhone : erreurs expliquées |
 | 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |
 | 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |
 | 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
