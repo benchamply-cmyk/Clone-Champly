@@ -360,8 +360,8 @@ const vues = {
       etat(`✓ ${lus} document(s) lu(s), ${retires} retiré(s)`);
     };
     remplir("referentiel", [
-      ligne("Les documents que BenLeClone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
-      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que BenLeClone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)])] : []),
+      ligne("Les documents que Ben Le Clone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
+      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que Ben Le Clone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)])] : []),
       ...groupe("Skills", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),

@@ -1,8 +1,8 @@
-# BLC — Plan d'action — v1.2 — INT
+# BLC — Plan d'action — v1.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.2** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
+| **1.3** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
 
 Ce plan range les fonctions à venir par utilité et par prudence : d'abord ce qui marche sans IA et sans nouvel accès, ensuite ce qui touche à d'autres données.
 
@@ -14,7 +14,8 @@ Ce plan range les fonctions à venir par utilité et par prudence : d'abord ce q
 | Revue de la semaine | Le vendredi, et à la demande |
 | Claude | On garde le copier-coller |
 | Modèle local | En pause |
-| Agenda | Calendrier du Mac, en lecture seule |
+| Agenda | Calendrier du Mac, en lecture seule, uniquement les calendriers choisis |
+| Étape 3 | Commencer par « retenir depuis une autre app » |
 
 La liste des fonctions, livrées et à venir, avec leurs numéros, est dans le « Dossier du projet ». Ce plan ne dit que l'ordre et les critères.
 
@@ -34,7 +35,7 @@ Réussi quand : les deux destinations sont actives, le code de secours est dans 
 
 ### Étape 3 — Capturer partout (prochaine)
 
-Contenu : fonctions 4 (partage et Siri) et 5 (iPhone plus complet).
+Contenu : fonctions 4 (partage depuis une autre app d'abord, puis Siri) et 5 (iPhone plus complet).
 
 Réussi quand : une idée se retient depuis n'importe quelle app de l'iPhone, et le point du jour se lit sans réseau.
 
@@ -76,13 +77,13 @@ Réussi quand : chaque accès est en lecture seule, peut être coupé d'une comm
 
 ## Décisions à prendre
 
-1. Étape 3 : commencer par « retenir depuis une autre app » ou par Siri. Conseil : le partage depuis une autre app, il sert plus souvent.
-2. Agenda : quels calendriers lire, tous ou seulement certains. Conseil : seulement ceux que tu choisis.
+Aucune pour l'instant.
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.3 | 30/12/2026 | Choix pour l'étape 3 et l'agenda |
 | 1.2 | 30/12/2026 | La liste des fonctions passe dans le Dossier du projet ; « compétence » ne désigne plus qu'un skill |
 | 1.1 | 30/12/2026 | Décisions reportées, compétences 1 à 3 livrées, modèle local en pause, agenda limité à Calendrier |
 | 1.0 | 30/12/2026 | Première version, validée |

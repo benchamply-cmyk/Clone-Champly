@@ -84,7 +84,7 @@ try {
   } else if (commande === "rappel") {
     const jour = new Date().toLocaleDateString("sv-SE", { timeZone: config.timezone });
     const message = resume(await new Brain(db, noEmbedder, config.timezone).tasks(), jour);
-    await notifierMac(message?.titre ?? "BenLeClone", message?.texte ?? "Les rappels fonctionnent. Rien pour aujourd'hui.");
+    await notifierMac(message?.titre ?? "Ben Le Clone", message?.texte ?? "Les rappels fonctionnent. Rien pour aujourd'hui.");
     console.log("Notification envoyée. Si rien ne s'affiche : Réglages Système > Notifications > Éditeur de script > Autoriser.");
   } else if (commande === "iphone" && a) {
     const lien = await lierIphone(db, a, adresseLocale());

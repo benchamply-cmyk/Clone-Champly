@@ -283,7 +283,7 @@ export class Sauvegardes {
     const dossier = resolve(chemin);
     if (!(await disponible(dossier))) throw new BrainError(`Dossier introuvable, ou disque non branché : ${dossier}`);
     const chezLui = resolve(this.donnees, "..");
-    if (dossier === chezLui || dossier.startsWith(chezLui + sep)) throw new BrainError("Choisis un dossier hors de BenLeClone : une copie au même endroit ne protège de rien.");
+    if (dossier === chezLui || dossier.startsWith(chezLui + sep)) throw new BrainError("Choisis un dossier hors de Ben Le Clone : une copie au même endroit ne protège de rien.");
     const avant = await this.lire();
     const r = avant ?? { code: ecrireCode(randomBytes(32)), destinations: [] };
     if (!r.destinations.some((d) => d.dossier === dossier)) r.destinations.push({ dossier, depuis: new Date().toISOString() });

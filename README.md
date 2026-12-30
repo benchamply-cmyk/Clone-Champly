@@ -1,4 +1,9 @@
-# BenLeClone
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="identite/horizontal-fond-sombre.svg" />
+  <img src="identite/horizontal-fond-clair.svg" alt="Ben Le Clone" width="420" />
+</picture>
+
+# Ben Le Clone
 
 Mémoire numérique et secrétaire personnel de Ben. Il tourne sur son Mac, sans service en ligne et sans IA qui rédige ; une
 app iPhone et une extension Chrome s'y relient.
@@ -12,5 +17,6 @@ et le vocabulaire.
 | Connaître l'ordre des travaux | [Plan d'action](cerveau/referentiel/plan-action.md) |
 | Installer, utiliser l'API | [`cerveau/README.md`](cerveau/README.md) |
 | Compiler et envoyer l'app iPhone | [`ios/README.md`](ios/README.md) |
+| Logos, couleurs et polices | [`identite/`](identite/README.md) |
 
 Aucune donnée personnelle ici, que le dépôt soit public ou privé. La mémoire de Ben reste sur ses appareils.

@@ -1,0 +1,24 @@
+/* Identité de Ben Le Clone, commune à toutes les pages. Couleurs et règles : identite/README.md */
+@font-face { font-family: VT323; src: url(/vt323.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/jetbrains-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/jetbrains-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --nuit: #0F1430; --brume: #EEF1F8; --corail: #F5522D;
+  --fond: light-dark(#EEF1F8, #0F1430);
+  --surface: light-dark(#FFFFFF, #1A2147);
+  --texte: light-dark(#0F1430, #EEF1F8);
+  --discret: light-dark(#5B6485, #A9B3D3);
+  --clone: light-dark(#2747C7, #86ACFF);
+  --trait: light-dark(#C9D0E4, #333C6B);
+  --bord: light-dark(#767F9F, #7580AB);
+  --titres: VT323, ui-monospace, monospace;
+}
+html { background: var(--fond); color: var(--texte); }
+body { font: 15px/1.55 "JetBrains Mono", ui-monospace, monospace; }
+h1, h2, h3 { font-family: var(--titres); font-weight: 400; line-height: 1.1; }
+a { color: var(--clone); }
+:focus-visible { outline: 3px solid var(--corail); outline-offset: 2px; }
+button { cursor: pointer; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); }
+input, textarea, select { border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); }
+::placeholder { color: var(--discret); opacity: 1; }

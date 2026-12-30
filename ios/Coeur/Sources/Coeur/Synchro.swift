@@ -82,6 +82,6 @@ public func synchroniser(_ lien: Lien, _ operations: [Geste], session: URLSessio
         let clair = try ouvrir(JSONDecoder().decode(Retour.self, from: donnees).boite, cle: lien.cle, contexte: "benleclone-1:reponse:\(lien.id):\(empreinte(boite))")
         return try JSONDecoder().decode(Reponse.self, from: clair)
     } catch {
-        throw ErreurSynchro("Réponse du Mac illisible. BenLeClone est-il à jour des deux côtés ?")
+        throw ErreurSynchro("Réponse du Mac illisible. Ben Le Clone est-il à jour des deux côtés ?")
     }
 }

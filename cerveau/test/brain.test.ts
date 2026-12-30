@@ -363,6 +363,16 @@ test("connecteur externe fermé par défaut, interface sans ressource extérieur
   const page = await ferme.inject("/");
   assert.equal(page.statusCode, 200);
   assert.match(page.headers["content-security-policy"] as string, /connect-src 'self'/);
+  // Tout ce que la page, le manifeste et la feuille de style citent est bien servi.
+  const css = await app.inject({ url: "/identite.css" });
+  const manifeste = await app.inject({ url: "/manifest.webmanifest" });
+  const cites = [page.body, css.body, manifeste.body].flatMap((t) => [...t.matchAll(/(?:href="|src="|"src": "|url\()(\/[\w.-]+\.\w+)/g)].map((m) => m[1]));
+  assert.ok(cites.length >= 12);
+  for (const f of new Set(cites)) {
+    const r = await app.inject({ url: f });
+    assert.equal(r.statusCode, 200, f);
+    if (f.endsWith(".png")) assert.equal(r.headers["content-type"], "image/png");
+  }
   assert.doesNotMatch(page.body, /https?:\/\//);
   await ferme.close();
 });
@@ -435,11 +445,11 @@ test("rappels : un par créneau, rien si rien à dire, rattrapage au réveil", a
   assert.equal(await passer("2026-12-31T07:31:00Z"), false);
   assert.equal(await passer("2026-12-31T20:00:00Z"), true); // réveil à 21 h : créneau de 18 h
   assert.equal(await passer("2027-01-02T09:00:00Z"), true);
-  assert.deepEqual(envois, ["BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 en retard | Trier"]);
+  assert.deepEqual(envois, ["Ben Le Clone : 1 pour aujourd'hui | Trier", "Ben Le Clone : 1 pour aujourd'hui | Trier", "Ben Le Clone : 1 en retard | Trier"]);
   await b.saveProject({ nom: "Dormeur" });
   envois.length = 0;
   assert.equal(await passer("2027-01-04T08:00:00Z"), true); // lundi matin : tâches, puis projets
-  assert.deepEqual(envois, ["BenLeClone : 1 en retard | Trier", "BenLeClone : 1 projet(s) à relancer | Dormeur : pas de prochain pas"]);
+  assert.deepEqual(envois, ["Ben Le Clone : 1 en retard | Trier", "Ben Le Clone : 1 projet(s) à relancer | Dormeur : pas de prochain pas"]);
   await base.close();
   assert.match(resume([{ titre: "Gros", echeance: "2026-01-01", reports: 3 }], "2026-01-02")!.texte, /reportée 3 fois/);
   assert.throws(() => lireHeures("8h30"), /format/);

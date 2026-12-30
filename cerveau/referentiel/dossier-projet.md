@@ -1,14 +1,14 @@
-# BLC — Dossier du projet — v1.1 — INT
+# BLC — Dossier du projet — v1.2 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.1** | 30/12/2026 | Ce qu'est BenLeClone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **1.2** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
 
 Ce dossier est la seule liste de référence : si un autre document dit autre chose, c'est celui-ci qui compte.
 
 ## 1. En clair
 
-**BenLeClone est ta mémoire numérique et ton secrétaire.** Tu lui dis quoi retenir. Il le retrouve, suit tes projets, te rappelle tes tâches et signale ce qui se contredit.
+**Ben Le Clone est ta mémoire numérique et ton secrétaire.** Tu lui dis quoi retenir. Il le retrouve, suit tes projets, te rappelle tes tâches et signale ce qui se contredit.
 
 | Question | Réponse |
 |---|---|
@@ -25,8 +25,8 @@ Ce dossier est la seule liste de référence : si un autre document dit autre ch
 
 | Mot | Ce que ça veut dire ici | À ne pas confondre avec |
 |---|---|---|
-| **BenLeClone**, « Ben Le Clone » | Le même produit : la deuxième écriture est celle du logo | |
-| **Fonction** | Quelque chose que BenLeClone sait faire, codé dans le programme | Skill |
+| **Ben Le Clone** | Le nom du produit. `BenLeClone`, en un mot, est le même : le nom de son dossier et de ses commandes | |
+| **Fonction** | Quelque chose que Ben Le Clone sait faire, codé dans le programme | Skill |
 | **Skill**, ou compétence | Une méthode écrite dans un fichier, dont les étapes deviennent des tâches | Fonction |
 | **Fiche** | Un texte de conseils qu'il cite dans ses réponses. Rien à lancer | Skill |
 | **Référentiel** | Tous les fichiers qu'il consulte : skills, fiches et tes documents | Mémoire |
@@ -37,7 +37,7 @@ Ce dossier est la seule liste de référence : si un autre document dit autre ch
 | **Sauvegarde** | Fichier quotidien chiffré, déposé hors du Mac | Copie |
 | **Clé d'accès** | Ouvre ta mémoire sur la page, l'extension ou un outil | Code de secours |
 | **Code de secours** | Ouvre tes sauvegardes chiffrées, et rien d'autre | Clé d'accès |
-| **Google Drive** | Un endroit où déposer la sauvegarde chiffrée | Une source que BenLeClone lirait : il ne lit pas ton Drive |
+| **Google Drive** | Un endroit où déposer la sauvegarde chiffrée | Une source que Ben Le Clone lirait : il ne lit pas ton Drive |
 
 ## 3. Les fonctions disponibles
 
@@ -162,9 +162,9 @@ Rien de cette partie n'existe encore. Les numéros ne changent jamais ; 1, 2 et 
 
 Ce que chacune apportera, et ce qu'elle ne fera pas :
 
-- **4. Retenir depuis une autre app.** Partager un texte ou un lien vers BenLeClone, ou dicter une note à Siri. Il ne lira pas le contenu de tes autres apps.
+- **4. Retenir depuis une autre app.** Partager un texte ou un lien vers Ben Le Clone, ou dicter une note à Siri. Il ne lira pas le contenu de tes autres apps.
 - **5. iPhone plus complet.** Lire le point du jour et tes documents, et lancer un skill sans réseau. La vérification croisée restera sur le Mac.
-- **7. Agenda.** Voir tes rendez-vous dans le point du jour et préparer tes réunions. Il ne créera et ne modifiera aucun événement.
+- **7. Agenda.** Voir tes rendez-vous dans le point du jour et préparer tes réunions. Il ne lira que les calendriers que tu choisis, ne créera et ne modifiera aucun événement.
 - **6. Plus de formats.** Chercher dans des fichiers Word, Excel et des PDF scannés. Il ne les modifiera pas.
 - **8. Personnes.** Retrouver le dernier échange, ce qui a été promis et qui relancer, à partir de ta mémoire. Il ne lira pas tes mails ni tes messages.
 - **14. Synchronisation à distance.** Mettre à jour l'iPhone en déplacement. L'app marche déjà partout ; seule la synchronisation attend le Wi-Fi de la maison.
@@ -196,14 +196,17 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 | Modèle de langage | En pause |
 | Sauvegarde | Disque externe et Google Drive, chiffrée avant envoi |
 | Revue de la semaine | Le vendredi, et à la demande |
-| Agenda | Calendrier du Mac, en lecture seule |
-| Dépôt GitHub | S'appelle `BenLeClone`. Aucune donnée personnelle dedans, qu'il soit public ou privé |
+| Agenda | Calendrier du Mac, en lecture seule, uniquement les calendriers que tu choisis |
+| Étape 3 | On commence par « retenir depuis une autre app », Siri ensuite |
+| Nom | « Ben Le Clone » à l'écran, `BenLeClone` pour le dossier et les commandes |
+| Identité visuelle | Logo « bc », couleurs et police rétro : `identite/README.md` |
+| Dépôt GitHub | S'appelle `BenLeClone`. Public, aucune donnée personnelle dedans |
 
 ## 8. Quel document pour quoi
 
 | Tu veux… | Ouvre |
 |---|---|
-| Savoir ce que BenLeClone fait ou fera | Ce dossier |
+| Savoir ce que Ben Le Clone fait ou fera | Ce dossier |
 | Savoir comment faire quelque chose | Le mode d'emploi, onglet **Aide** |
 | Connaître l'ordre des travaux et les risques | Le plan d'action, onglet **Référentiel** |
 | Installer sur un serveur, ou utiliser l'API | `cerveau/README.md` |
@@ -213,5 +216,6 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.2 | 30/12/2026 | Nom « Ben Le Clone », identité visuelle, choix pour l'étape 3 et l'agenda |
 | 1.1 | 30/12/2026 | Dépôt GitHub renommé |
 | 1.0 | 30/12/2026 | Première version |

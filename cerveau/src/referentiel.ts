@@ -75,7 +75,7 @@ async function lireTexte(fichier: string): Promise<string> {
   if (extname(fichier).toLowerCase() !== ".pdf") return octets.toString("utf8").replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
   const { extractText, getDocumentProxy } = await import("unpdf");
   const { text } = await extractText(await getDocumentProxy(new Uint8Array(octets)), { mergePages: false });
-  if (!text.some((p) => p.trim())) throw new BrainError("PDF sans texte, sans doute scanné : BenLeClone ne sait pas lire les images.");
+  if (!text.some((p) => p.trim())) throw new BrainError("PDF sans texte, sans doute scanné : Ben Le Clone ne sait pas lire les images.");
   return text.map((p, i) => `## Page ${i + 1}\n\n${p.trim()}`).join("\n\n");
 }
 

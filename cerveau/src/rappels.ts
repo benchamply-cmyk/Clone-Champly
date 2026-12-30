@@ -32,14 +32,14 @@ export function resume(taches: Row[], jour: string): { titre: string; texte: str
   // 3 reports ou plus : la tâche est sans doute trop grosse, ou inutile.
   const bloquee = liste.find((t) => t.reports >= 3);
   const texte = liste.slice(0, 3).map((t) => t.titre.slice(0, 60)).join(" · ") + (liste.length > 3 ? ` · et ${liste.length - 3} autre(s)` : "");
-  return { titre: `BenLeClone : ${titre}`, texte: bloquee ? `${texte}. « ${bloquee.titre.slice(0, 40)} » a été reportée ${bloquee.reports} fois : la découper ou l'abandonner ?` : texte };
+  return { titre: `Ben Le Clone : ${titre}`, texte: bloquee ? `${texte}. « ${bloquee.titre.slice(0, 40)} » a été reportée ${bloquee.reports} fois : la découper ou l'abandonner ?` : texte };
 }
 
 /** Le lundi matin : les projets « en cours » qui ont besoin d'attention. */
 export function pointProjets(projets: Row[]): { titre: string; texte: string } | null {
   const enAlerte = projets.filter((p) => p.statut === "en cours" && p.alertes.length);
   if (!enAlerte.length) return null;
-  return { titre: `BenLeClone : ${enAlerte.length} projet(s) à relancer`, texte: enAlerte.slice(0, 3).map((p) => `${p.nom.slice(0, 40)} : ${p.alertes[0]}`).join(" · ") };
+  return { titre: `Ben Le Clone : ${enAlerte.length} projet(s) à relancer`, texte: enAlerte.slice(0, 3).map((p) => `${p.nom.slice(0, 40)} : ${p.alertes[0]}`).join(" · ") };
 }
 
 /**

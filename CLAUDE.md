@@ -1,10 +1,10 @@
-# BenLeClone
+# Ben Le Clone
 
 Le code est dans `cerveau/`. Installation et API : `cerveau/README.md`. L'app iPhone est dans `ios/` (`ios/README.md`).
 
 ## Mode d'emploi : à tenir à jour dans le même commit
 
-`cerveau/MODE-EMPLOI.md` est le guide de Ben, affiché sur `/mode-emploi`. Toute modification de BenLeClone le met à jour
+`cerveau/MODE-EMPLOI.md` est le guide de Ben, affiché sur `/mode-emploi`. Toute modification de Ben Le Clone le met à jour
 **dans le même commit que le code** :
 
 1. Corriger les parties concernées, y compris « 9. Ce qu'il ne fait pas encore » quand une fonction arrive.

@@ -1,6 +1,6 @@
-# BenLeClone — le cerveau
+# Ben Le Clone — le cerveau
 
-Document technique : installation, fonctionnement et API. Pour savoir ce que BenLeClone fait et fera :
+Document technique : installation, fonctionnement et API. Pour savoir ce que Ben Le Clone fait et fera :
 [dossier du projet](referentiel/dossier-projet.md).
 
 Base et recherche tournent sur la machine de Ben, aujourd'hui son Mac. Aucun service externe, aucun abonnement, aucune clé
@@ -24,7 +24,7 @@ installés, 2,5 Go libres nécessaires pendant l'installation.
 curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/BenLeClone/main/cerveau/installer-mac.sh | bash
 ```
 
-Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
+Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. Ben Le Clone démarre avec
 la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/BenLeClone/sauvegardes`.
 
 - Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
@@ -54,7 +54,7 @@ git clone https://github.com/benchamply-cmyk/BenLeClone.git /opt/benleclone && /
 Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé
 administrateur une seule fois. Il est relançable sans risque. Pour mettre à jour : `git pull`, puis le relancer.
 
-Seuls les ports 80 et 443 sont ouverts par BenLeClone. La page est visible de tous, mais tout accès à la mémoire exige
+Seuls les ports 80 et 443 sont ouverts par Ben Le Clone. La page est visible de tous, mais tout accès à la mémoire exige
 une clé. Sur un serveur loué, l'hébergeur a techniquement accès à la machine, donc aux données.
 
 ## Installer sur une machine chez soi

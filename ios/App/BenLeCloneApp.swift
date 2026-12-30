@@ -41,9 +41,10 @@ struct EcranVerrouille: View {
     let verrou: Verrou
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "lock").font(.largeTitle).accessibilityHidden(true)
-            Text("BenLeClone est verrouillé")
+            Image("Symbole").accessibilityHidden(true)
+            Text("Ben Le Clone est verrouillé")
             Button("Déverrouiller") { Task { await verrou.demander() } }.buttonStyle(.borderedProminent)
+                .tint(Color(red: 39 / 255, green: 71 / 255, blue: 199 / 255)) // Bleu profond : texte blanc lisible, même en mode sombre.
         }
     }
 }

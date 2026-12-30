@@ -4,7 +4,7 @@ Utiliser Claude sans perdre ce qui s'y décide.
 
 ## Avant
 
-Ouvre le projet dans BenLeClone et clique sur « Copier pour Claude ». Colle le texte au début du chat. Relis-le : ce que tu colles part chez Claude.
+Ouvre le projet dans Ben Le Clone et clique sur « Copier pour Claude ». Colle le texte au début du chat. Relis-le : ce que tu colles part chez Claude.
 
 ## Une demande claire
 

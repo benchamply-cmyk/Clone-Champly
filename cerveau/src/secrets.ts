@@ -3,7 +3,7 @@ const PATTERNS: [string, RegExp][] = [
   ["clé privée", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ["clé d'API", /\b(?:sk|pk|rk)[-_](?:ant|live|test|proj)[-_][\w-]{12,}/],
   ["jeton GitHub", /\b(?:gh[pousr]_\w{30,}|github_pat_\w{30,})/],
-  ["code de secours BenLeClone", /\bBLCS(?:-[0-9A-Z]{4}){13}\b/i],
+  ["code de secours Ben Le Clone", /\bBLCS(?:-[0-9A-Z]{4}){13}\b/i],
   ["clé AWS", /\bAKIA[0-9A-Z]{16}\b/],
   ["clé Google", /\bAIza[\w-]{35}/],
   ["jeton Slack", /\bxox[abprs]-[\w-]{10,}/],

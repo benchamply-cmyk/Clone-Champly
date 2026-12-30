@@ -24,12 +24,16 @@ export async function pageModeEmploi(): Promise<string> {
 <html lang="fr">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mode d'emploi de BenLeClone</title>
+<title>Mode d'emploi de Ben Le Clone</title>
 <link rel="icon" href="/icone.svg" />
+<link rel="apple-touch-icon" href="/icone-apple.png" />
+<link rel="stylesheet" href="/identite.css" />
+<meta name="theme-color" content="#0F1430" />
 <style>
-  :root { color-scheme: light dark; --trait: color-mix(in srgb, currentColor 20%, transparent); }
-  body { margin: 0 auto; max-width: 760px; padding: 16px; font: 16px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
-  h1 { font-size: 1.5rem; line-height: 1.3; }
+  body { margin: 0 auto; max-width: 760px; padding: 16px; overflow-wrap: anywhere; }
+  h1 { font-size: 2.4rem; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.5rem; }
   h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
   nav ul { list-style: none; padding: 0; columns: 2 260px; }
   .table { overflow-x: auto; }
@@ -39,7 +43,7 @@ export async function pageModeEmploi(): Promise<string> {
   pre { overflow-x: auto; padding: 12px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; }
   pre code { background: none; padding: 0; }
 </style>
-<p><a href="/">← Retour à BenLeClone</a></p>
+<p><a href="/">← Retour à Ben Le Clone</a></p>
 <nav aria-label="Sommaire"><ul>${parties.join("")}</ul></nav>
 <main>${corps}</main>
 </html>`;

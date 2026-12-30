@@ -69,13 +69,21 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     ["/texte.js", "texte.js", "text/javascript"],
     ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
     ["/icone.svg", "icone.svg", "image/svg+xml"],
+    ["/icone-192.png", "icone-192.png", "image/png"],
+    ["/icone-512.png", "icone-512.png", "image/png"],
+    ["/icone-masquable.png", "icone-masquable.png", "image/png"],
+    ["/icone-apple.png", "icone-apple.png", "image/png"],
+    ["/identite.css", "identite.css", "text/css"],
+    ["/vt323.woff2", "vt323.woff2", "font/woff2"],
+    ["/jetbrains-400.woff2", "jetbrains-400.woff2", "font/woff2"],
+    ["/jetbrains-700.woff2", "jetbrains-700.woff2", "font/woff2"],
     ["/mode-emploi", null, "text/html"],
   ] as const) {
     const contenu = fichier ? await readFile(new URL(`../web/${fichier}`, import.meta.url)) : await pageModeEmploi();
     app.get(url, { config: { public: true } }, async (_req, reply) =>
       reply
-        .type(`${type}; charset=utf-8`)
-        .header("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        .type(/png|woff2/.test(type) ? type : `${type}; charset=utf-8`)
+        .header("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         .header("x-content-type-options", "nosniff")
         .header("referrer-policy", "no-referrer")
         .header("cache-control", "no-cache")
