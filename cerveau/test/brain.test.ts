@@ -20,7 +20,7 @@ import { ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { etiquette, lireBilan, projetCite } from "../src/projets.js";
 import { lireHeures, rappeler, resume } from "../src/rappels.js";
 import { findSecret } from "../src/secrets.js";
-import { buildSynchro, contexteDemande, contexteReponse, iphoneLie, lierIphone, ouvrir, sceller } from "../src/synchro.js";
+import { buildSynchro, contexteDemande, contexteReponse, imageQr, iphoneLie, lierIphone, ouvrir, sceller } from "../src/synchro.js";
 
 // TEST_DATABASE_URL : vrai PostgreSQL + pgvector (base vide). Sinon, PostgreSQL embarqué.
 const dossier = mkdtempSync(join(tmpdir(), "blc-"));
@@ -523,6 +523,9 @@ test("iPhone : échanges chiffrés, actions appliquées une fois, refus rendus, 
   assert.equal(await iphoneLie(db), false);
   const lien = new URL(await lierIphone(db, "iphone", "http://mac.local:8788"));
   assert.equal(await iphoneLie(db), true);
+  // Pas encore scanné : la même commande redonne le même code, en image.
+  assert.equal(await lierIphone(db, "iphone", "http://mac.local:8788"), lien.href);
+  assert.equal((await imageQr(lien.href)).subarray(1, 4).toString(), "PNG");
   const [id, cle] = [lien.searchParams.get("i")!, Buffer.from(lien.searchParams.get("c")!, "base64url")];
   const porte = await buildSynchro(db, brain);
   const poster = (payload: object) => porte.inject({ method: "POST", url: "/synchro", payload });

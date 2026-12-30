@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.7 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.8 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.7** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **1.8** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -200,14 +200,16 @@ Son installation est expliquée dans [ios/README.md](https://github.com/benchamp
 
 **La relier à ton Mac**, une seule fois et sur le même Wi-Fi :
 
-1. Sur le Mac, lance cette commande. Un QR code s'affiche.
+1. Sur le Mac, lance cette commande. Un QR code s'ouvre dans Aperçu.
 
 ```bash
 ~/BenLeClone/benleclone iphone iphone
 ```
 
 2. Scanne-le avec l'appareil photo de l'iPhone, ouvre le lien et touche **Lier**. Accepte l'accès au réseau local.
-3. Efface l'écran du Terminal avec Cmd + K : ce code donne accès à ta mémoire.
+3. Ferme la fenêtre d'Aperçu : ce code donne accès à ta mémoire. L'image s'efface du Mac au bout de 5 minutes.
+
+Tant que l'iPhone n'est pas relié, tu peux relancer la même commande : elle redonne le même code.
 
 Ensuite, la synchronisation se fait à l'ouverture de l'app et après chaque ajout, si le Mac est allumé sur le même Wi-Fi. Pour la forcer, tire une liste vers le bas. Ce que tu ajoutes dehors attend dans le téléphone : n'efface pas l'app avant d'avoir synchronisé.
 
@@ -287,6 +289,7 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « Le nom a déjà servi » | Choisis un autre nom de clé, par exemple « telephone2 » |
 | « BenLeClone est déjà ouvert » | Attends 10 secondes et relance la commande |
 | « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
+| L'iPhone ne lit pas le QR code | Vérifie que l'app est installée, agrandis la fenêtre d'Aperçu et recule un peu l'iPhone. Touche ensuite le lien jaune qui apparaît |
 | L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
@@ -315,6 +318,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.8 | 30/12/2026 | Lier l'iPhone : le QR code s'ouvre en grand dans Aperçu, et la même commande le réaffiche |
 | 1.7 | 30/12/2026 | App iPhone : identifiant aligné sur celui créé chez Apple |
 | 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats. Envoi de l'app iPhone : erreurs expliquées |
 | 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |

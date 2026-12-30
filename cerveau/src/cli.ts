@@ -9,7 +9,7 @@ import { garderCle, GitHub, oublierCle, verifierCle } from "./github.js";
 import { toString as qrcode } from "qrcode";
 import { ouvrirBase } from "./ouvrir.js";
 import { notifierMac, resume } from "./rappels.js";
-import { adresseLocale, lierIphone } from "./synchro.js";
+import { adresseLocale, lierIphone, montrerQr } from "./synchro.js";
 import { noEmbedder } from "./embed.js";
 import { importClaude, lireExport, lireFiche } from "./import-claude.js";
 
@@ -19,7 +19,7 @@ const AIDE = `Commandes :
   clients                  lister les clients
   import-claude <fichiers> importer un export Claude (.zip ou .json) ; ajouter --essai pour compter sans rien écrire
   rappel                   envoyer tout de suite une notification d'essai (Mac)
-  iphone <nom>             lier un iPhone : affiche un QR code à scanner une fois
+  iphone <nom>             lier un iPhone : affiche un QR code à scanner (relançable tant qu'il n'est pas lié)
   github                   connecter GitHub (clé en lecture seule, saisie masquée)
   github-oublier           effacer la clé GitHub de cette machine
   exporter <fichier>       copier toute la mémoire dans un fichier JSON
@@ -68,8 +68,11 @@ try {
     console.log("Notification envoyée. Si rien ne s'affiche : Réglages Système > Notifications > Éditeur de script > Autoriser.");
   } else if (commande === "iphone" && a) {
     const lien = await lierIphone(db, a, adresseLocale());
-    console.log(await qrcode(lien, { type: "terminal", small: true }));
-    console.log(`Scanne ce code avec l'appareil photo de l'iPhone, puis efface l'écran (Cmd + K) : il contient la clé.\nPour couper cet iPhone plus tard : revoquer ${a}`);
+    if (process.platform === "darwin") {
+      await montrerQr(lien);
+      console.log("Le QR code s'ouvre dans Aperçu. Scanne-le avec l'appareil photo de l'iPhone, puis ferme la fenêtre : il contient la clé.");
+    } else console.log(`${await qrcode(lien, { type: "terminal" })}\nScanne ce code avec l'appareil photo de l'iPhone, puis efface l'écran : il contient la clé.`);
+    console.log(`Rien ne se passe ? Relance la même commande : elle redonne le même code.\nPour couper cet iPhone plus tard : revoquer ${a}`);
   } else if (commande === "github") {
     const cle = await saisirCache("Colle ta clé GitHub (rien ne s'affiche), puis Entrée : ");
     verifierCle(cle);
