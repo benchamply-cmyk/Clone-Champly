@@ -1,7 +1,7 @@
 # BenLeClone — le cerveau
 
 Mémoire numérique de Ben, sur son propre serveur. Claude n'est qu'un client parmi d'autres : tout outil qui sait
-appeler une adresse web peut l'enrichir et l'interroger. Aucun code repris de l'ancien assistant.
+appeler une adresse web peut l'enrichir et l'interroger.
 
 | Porte d'entrée | Pour |
 |---|---|
