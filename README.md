@@ -3,6 +3,8 @@
   <img src="identite/horizontal-fond-clair.svg" alt="Ben Le Clone" width="420" />
 </picture>
 
+<img src="identite/avatars/duo-entier.svg" alt="Ben et son clone" width="320" />
+
 # Ben Le Clone
 
 Secrétaire de Ben, et manager de sa connaissance et de sa mémoire : il lit ses chats et ses documents, liste ses tâches, écrit
@@ -21,6 +23,6 @@ et le vocabulaire.
 | Connaître l'ordre des travaux | [Plan d'action](cerveau/referentiel/plan-action.md) |
 | Installer, utiliser l'API | [`cerveau/README.md`](cerveau/README.md) |
 | Compiler et envoyer l'app iPhone | [`ios/README.md`](ios/README.md) |
-| Logos, couleurs et polices | [`identite/`](identite/README.md) |
+| Logos, avatars, couleurs et polices | [`identite/`](identite/README.md) |
 
-Aucune donnée personnelle ici, que le dépôt soit public ou privé. La mémoire de Ben reste sur ses appareils.
+Aucune donnée personnelle ici, que le dépôt soit public ou privé, à part le portrait dessiné de Ben. La mémoire de Ben reste sur ses appareils.

@@ -1,7 +1,10 @@
 import { mettreEnPage } from "./texte.js";
 
 const $ = (sel) => document.querySelector(sel);
-const etat = (texte = "") => ($("#etat").textContent = texte);
+const etat = (texte = "", genre = texte.startsWith("✓") ? "succes" : "") => {
+  $("#etat").textContent = texte;
+  $("#etat").className = genre;
+};
 
 async function requete(method, path, body) {
   const res = await fetch(path, {
@@ -38,7 +41,7 @@ const essayer = (run) => async (...args) => {
   try {
     await run(...args);
   } catch (err) {
-    etat(err.message);
+    etat(err.message, "erreur");
   }
 };
 
@@ -56,7 +59,7 @@ function ligneLiee(texte, info, lien, ...boutons) {
   }
   return li;
 }
-const remplir = (vue, lignes, vide) => $(`#${vue} .liste`).replaceChildren(...(lignes.length ? lignes : [ligne(vide)]));
+const remplir = (vue, lignes, vide) => $(`#${vue} .liste`).replaceChildren(...(lignes.length ? lignes : [Object.assign(ligne(vide), { className: "vide" })]));
 
 let droits = [];
 const peut = (droit) => droits.includes(droit);
@@ -402,7 +405,7 @@ const vues = {
       etat(`✓ Routine arrêtée : ${r.titre}`);
     };
     remplir("taches", [
-      ...(taches.length ? taches.map((t) => tache(t)) : [ligne("Aucune tâche ouverte.")]),
+      ...(taches.length ? taches.map((t) => tache(t)) : [Object.assign(ligne("Aucune tâche ouverte."), { className: "vide" })]),
       ...(routines.length ? [titre("Routines"), ...routines.map((r) => ligne(r.titre, [r.quand, r.projet].filter(Boolean).join(" · "), ...(peut("ecriture") ? [["Arrêter", arreter(r)]] : [])))] : []),
     ]);
   },
@@ -486,6 +489,7 @@ envoi("discuter", async (form) => {
   const question = ligne(texte);
   question.className = "user";
   const reponse = ligne("");
+  reponse.className = "clone";
   const corps = document.createElement("span");
   const bilan = document.createElement("small");
   reponse.append(corps, bilan);

@@ -368,6 +368,10 @@ test("connecteur externe fermé par défaut, interface sans ressource extérieur
   const manifeste = await app.inject({ url: "/manifest.webmanifest" });
   const cites = [page.body, css.body, manifeste.body].flatMap((t) => [...t.matchAll(/(?:href="|src="|"src": "|url\()(\/[\w.-]+\.\w+)/g)].map((m) => m[1]));
   assert.ok(cites.length >= 12);
+  // Une seule vérité pour les couleurs, espaces et arrondis : identite/tokens.json.
+  const jetons = JSON.parse(readFileSync(new URL("../../identite/tokens.json", import.meta.url), "utf8"));
+  for (const { name, value: v } of [...jetons.color.tokens, ...jetons.spacing.tokens, ...jetons.radius.tokens])
+    assert.ok(css.body.includes(`  --${name}: ${typeof v === "string" ? v : `light-dark(${v.clair}, ${v.sombre})`};`), `jeton différent : ${name}`);
   for (const f of new Set(cites)) {
     const r = await app.inject({ url: f });
     assert.equal(r.statusCode, 200, f);
