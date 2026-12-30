@@ -24,6 +24,8 @@ export const schemas = {
     limite: z.coerce.number().int().min(1).max(50).optional(),
   }),
   correction: z.object({ contenu }),
+  classement: z.object({ projet: court.nullable() }),
+  bilan: z.object({ texte: z.string().trim().min(1).max(20000), projet: court.optional(), appliquer: z.boolean().optional() }),
   avis: z.object({ utile: z.boolean() }),
   oubli: z.object({ raison: z.string().trim().min(1).max(500) }),
   decision: z.object({ approuver: z.boolean() }),

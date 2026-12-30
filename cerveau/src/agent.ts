@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { Client } from "./auth.js";
-import { BrainError, type Brain, type NewMemory, type TaskInput, type TaskPatch } from "./brain.js";
+import { BrainError, type Brain, type TaskPatch } from "./brain.js";
+import type { Row } from "./db.js";
+import { ordreDirect, ordrePas, ordreTache } from "./ordres.js";
+import { etiquette, ligneProjet, norm, point, projetCite } from "./projets.js";
 import { schemas } from "./schemas.js";
 import { brainTools, type Tool } from "./tools.js";
 
@@ -34,42 +37,6 @@ const MAX_TOURS = 4;
 const OUTILS = ["chercher", "retenir", "ajouter_tache", "maj_tache"];
 const ECRITURES: Record<string, string> = { retenir: "Retenu", ajouter_tache: "Tâche ajoutée" };
 
-/** « Retiens que… », « Retiens cette décision : … » : exécuté tel quel, sans passer par le modèle. */
-export function ordreDirect(texte: string) {
-  const m = texte.match(/^\s*retiens(?:\s+(?:bien\s+)?(?:que\s+|qu['’]\s*)|(?:\s+(?:cette|ce|ma|mon|la|le))?(?:\s+(décision|préférence|fait|procédure|note))?\s*:\s*)(\S[\s\S]*)$/i);
-  if (!m) return null;
-  const contenu = m[2].trim();
-  return { type: (m[1]?.toLowerCase() ?? "note") as NewMemory["type"], contenu: contenu[0].toUpperCase() + contenu.slice(1) };
-}
-
-const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-
-/** « Tâche : appeler Léa pour demain » : compris sans modèle. `aujourdhui` au format AAAA-MM-JJ. */
-export function ordreTache(texte: string, aujourdhui: string): TaskInput | null {
-  const m = texte.match(/^\s*(?:(?:ajoute|crée|note|nouvelle)\s+)?(?:une\s+)?t[âa]che\s*:\s*(\S[\s\S]*)$/i);
-  if (!m) return null;
-  const titre = m[1].trim().replace(/[.\s]+$/, "");
-  const q = titre.match(/^(.*?\S)[\s,]+(?:(?:pour|avant|d'ici)\s+(?:le\s+)?)?(aujourd['’]hui|après-demain|demain|dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi|(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?|\d{4}-\d{2}-\d{2})$/i);
-  if (!q) return { titre };
-  const base = new Date(`${aujourdhui}T00:00:00Z`);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const plus = (n: number) => iso(new Date(base.getTime() + n * 86_400_000));
-  const mot = q[2].toLowerCase().replace("’", "'");
-  let echeance: string;
-  if (mot === "aujourd'hui") echeance = plus(0);
-  else if (mot === "demain") echeance = plus(1);
-  else if (mot === "après-demain") echeance = plus(2);
-  else if (JOURS.includes(mot)) echeance = plus((JOURS.indexOf(mot) - base.getUTCDay() + 7) % 7 || 7);
-  else if (q[3]) {
-    const [j, mois] = [q[3].padStart(2, "0"), q[4].padStart(2, "0")];
-    echeance = `${q[5] ?? base.getUTCFullYear()}-${mois}-${j}`;
-    if (!q[5] && echeance < aujourdhui) echeance = `${base.getUTCFullYear() + 1}-${mois}-${j}`; // déjà passé : l'an prochain
-  } else echeance = mot;
-  // 31/02 ou 45/13 : on garde le texte entier plutôt qu'inventer une date.
-  const d = new Date(`${echeance}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) || iso(d) !== echeance ? { titre } : { titre: q[1], echeance };
-}
-
 /** L'agent local : un modèle Ollama qui utilise les outils de la mémoire. */
 export class Agent {
   constructor(
@@ -82,25 +49,37 @@ export class Agent {
   async *discuter(historique: Message[], client: Client, signal: AbortSignal): AsyncGenerator<Evenement> {
     const question = historique.at(-1)!.content;
     const iso = new Date().toLocaleDateString("sv-SE", { timeZone: this.timezone });
-    const ordre = ordreDirect(question);
-    const tache = ordreTache(question, iso);
-    if ((ordre || tache) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    const projets = await this.brain.projects();
+    const { texte: sansProjet, projet } = etiquette(question, projets);
+    const ordre = ordreDirect(sansProjet);
+    const tache = ordreTache(sansProjet, iso);
+    const pas = ordrePas(question);
+    if ((ordre || tache || pas) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    if (pas) {
+      const cible = projets.find((p) => norm(p.nom) === norm(pas.projet));
+      if (!cible) throw new BrainError(`Je ne connais pas de projet « ${pas.projet} ». Crée-le d'abord dans l'onglet Projets.`, 404);
+      const { prochain_pas } = schemas.projet.parse({ nom: cible.nom, prochain_pas: pas.pas });
+      await this.brain.saveProject({ nom: cible.nom, prochain_pas });
+      yield { type: "ecrit", texte: `Prochain pas de ${cible.nom} : ${prochain_pas}` };
+      yield { type: "fin" };
+      return;
+    }
     if (tache) {
-      await this.brain.addTask(tache, client.nom);
-      yield { type: "ecrit", texte: `Tâche ajoutée : ${[tache.titre, tache.echeance].filter(Boolean).join(" · ")}` };
+      await this.brain.addTask({ ...tache, projet }, client.nom);
+      yield { type: "ecrit", texte: `Tâche ajoutée : ${[tache.titre, tache.echeance, projet].filter(Boolean).join(" · ")}` };
       yield { type: "fin" };
       return;
     }
     if (ordre) {
-      const { nouveau, proches } = await this.brain.remember(ordre, client.nom);
-      yield { type: "ecrit", texte: `${nouveau ? "Retenu" : "Déjà connu"} : ${ordre.contenu}` };
+      const { nouveau, proches } = await this.brain.remember({ ...ordre, projet }, client.nom);
+      yield { type: "ecrit", texte: `${nouveau ? "Retenu" : "Déjà connu"} : ${ordre.contenu}${nouveau && projet ? ` · ${projet}` : ""}` };
       if (proches.length) yield { type: "texte", texte: `Attention, déjà en mémoire et très proche : « ${proches[0].contenu} »` };
       yield { type: "fin" };
       return;
     }
 
     if (this.modele === "aucun") {
-      yield { type: "texte", texte: await this.sansModele(question) };
+      yield { type: "texte", texte: await this.sansModele(question, projets) };
       yield { type: "fin" };
       return;
     }
@@ -114,7 +93,7 @@ export class Agent {
     const messages: OllamaMessage[] = [
       { role: "system", content: `${CONSIGNES}\nNous sommes le ${jour} (${iso}).` },
       ...historique.slice(0, -1),
-      { role: "user", content: `${await this.extraits(question)}\n\nMessage de Ben : ${question}` },
+      { role: "user", content: `${await this.extraits(question, projets)}\n\nMessage de Ben : ${question}` },
     ];
 
     for (let tour = 0; tour < MAX_TOURS; tour++) {
@@ -156,12 +135,18 @@ export class Agent {
   }
 
   /** Sans modèle de langage : on montre ce que la mémoire contient, sans rien reformuler. */
-  private async sansModele(question: string): Promise<string> {
+  private async sansModele(question: string, projets: Row[]): Promise<string> {
+    const cite = projetCite(question, projets);
     if (/t[âa]ches?|à faire/i.test(question)) {
-      const taches = await this.brain.tasks();
+      const taches = await this.brain.tasks(cite?.nom);
       return taches.length
         ? taches.slice(0, 20).map((t) => `• ${t.titre}${t.echeance ? ` (${t.echeance}${t.en_retard ? ", en retard" : ""})` : ""}`).join("\n")
-        : "Aucune tâche ouverte.";
+        : `Aucune tâche ouverte${cite ? ` pour ${cite.nom}` : ""}.`;
+    }
+    if (cite && /\b(en est|en sont|point|avancement|avance|etat|statut|projet|prochain pas)\b/.test(norm(question))) return point(await this.brain.project(cite.id));
+    if (/\bprojets\b/i.test(question)) {
+      const suivis = projets.filter((p) => p.statut !== "terminé");
+      return suivis.length ? suivis.slice(0, 30).map(ligneProjet).join("\n") : "Aucun projet suivi. Crées-en un dans l'onglet Projets.";
     }
     const trouves = await this.brain.search({ requete: question.slice(0, 500), limite: 5 });
     return trouves.length
@@ -170,7 +155,7 @@ export class Agent {
   }
 
   /** Ce que la mémoire sait déjà sur le sujet, fourni d'office : la réponse ne dépend pas d'un choix du modèle. */
-  private async extraits(question: string): Promise<string> {
+  private async extraits(question: string, projets: Row[]): Promise<string> {
     const [souvenirs, taches] = await Promise.all([this.brain.search({ requete: question.slice(0, 500), limite: 6 }), this.brain.tasks()]);
     const jour = (d: unknown) => (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10);
     return [
@@ -178,6 +163,8 @@ export class Agent {
       ...(souvenirs.length
         ? souvenirs.map((m) => `- [${[m.type, m.projet, jour(m.maj_le)].filter(Boolean).join(", ")}] ${m.contenu.slice(0, 500)}`)
         : ["(rien sur ce sujet)"]),
+      "Projets en cours :",
+      ...projets.filter((p) => p.statut === "en cours").slice(0, 10).map((p) => ligneProjet(p).replace("•", "-")),
       "Tâches ouvertes :",
       ...(taches.length
         ? taches.slice(0, 10).map((t) => `- ${t.titre}${t.echeance ? ` (pour le ${jour(t.echeance)}${t.en_retard ? ", en retard" : ""})` : ""} [id ${t.id}]`)

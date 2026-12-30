@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.2 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.2** | 30/12/2026 | Version légère pour Mac |
+| **1.3** | 30/12/2026 | Version légère pour Mac |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Tout reste sur ton Mac.
 
@@ -16,6 +16,8 @@ BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve q
 
 - `Retiens que Léa préfère les réunions le matin`
 - `Retiens cette décision : on garde le nom BenLeClone`
+
+Pour ranger dans un projet existant, termine par `#` et son nom : `Retiens que Léa valide les maquettes #Flemme`.
 
 Tu peux préciser le type à la place de « décision » : préférence, fait, procédure ou note.
 
@@ -40,24 +42,30 @@ Si tu enregistres deux fois la même phrase, il répond « Déjà connu ». Si u
 
 Il cherche par mots et par sens : « vélo » peut retrouver « bicyclette ». Il montre toujours ce qu'il a de plus proche, même quand ce n'est pas la réponse : à toi de juger.
 
-Une question qui contient « tâche » ou « à faire » affiche ta liste de tâches.
+Une question qui contient « tâche » ou « à faire » affiche ta liste de tâches. Ajoute le nom d'un projet pour ne voir que les siennes.
+
+`Où en est Flemme ?` affiche l'état du projet, et `Mes projets ?` la liste avec les points à surveiller.
 
 **Corriger ou effacer un souvenir** : cherche-le dans l'onglet Mémoire. Sous chaque résultat :
 
 - **Corriger** : modifie le texte, puis **Enregistrer**. L'ancienne version est gardée dans la base.
+- **Ranger** : place le souvenir dans un projet, ou l'en sort.
 - **Effacer** : supprime le souvenir pour de bon, après confirmation. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7).
 
-## 3. Tâches
+## 3. Tâches et projets
+
+### Tâches
 
 **Dicter une tâche** dans l'onglet Discuter :
 
 - `Tâche : appeler Léa pour demain`
 - `Tâche : payer l'assurance avant le 15/01`
+- `Tâche : relancer Paul pour lundi #Flemme`
 - `Tâche : ranger le bureau`
 
 Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain, un jour de la semaine, `15/01`, `15/01/2027`. Un jour de la semaine désigne toujours le prochain.
 
-**Ou les saisir** dans l'onglet Tâches, avec un calendrier pour la date.
+**Ou les saisir** dans l'onglet Tâches, avec un calendrier pour la date et le choix du projet.
 
 **Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Les plus urgentes sont en haut.
 
@@ -65,9 +73,50 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 
 **Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste, et il n'y a pas de bouton pour revenir en arrière.
 
+### Projets
+
+L'onglet **Projets** montre où tu en es. Les projets « en cours » sont en haut. Le signe ⚠ apparaît quand :
+
+- une tâche est en retard ;
+- un projet « en cours » n'a pas de prochain pas ;
+- un projet « en cours » n'a pas bougé depuis 14 jours.
+
+Clique sur **Ouvrir** pour voir ses tâches, ses décisions et ses chats Claude, et sur **Modifier** pour changer son statut, son but ou son prochain pas. Mets « en pause » ce que tu ne suis pas en ce moment : cela calme les alertes.
+
+Tu peux aussi écrire dans Discuter : `Prochain pas de Flemme : envoyer le devis`.
+
+### Travailler avec Claude
+
+BenLeClone ne se connecte pas à Claude : c'est toi qui fais passer les informations, par copier-coller.
+
+1. Dans le projet, clique sur **Copier pour Claude**, puis colle le texte au début de ton chat. Il contient l'état du projet, ses tâches, ses décisions et ses notes : **ce que tu colles part chez Claude**.
+2. Travaille normalement. À la fin, écris `bilan` : Claude répond avec un résumé dans le bon format.
+3. Copie ce résumé, reviens dans le projet et clique sur **Coller un bilan**, puis **Vérifier**. BenLeClone montre ce qui va changer.
+4. Clique sur **Tout enregistrer**. Les tâches, les décisions et le prochain pas sont à jour.
+
+### Reprendre tes anciens chats Claude
+
+Dans Claude : Réglages > Confidentialité > Exporter les données. Télécharge les archives `projects`, `memories` et `conversations`, sans les décompresser. Compte d'abord, sans rien enregistrer :
+
+```bash
+~/BenLeClone/benleclone import-claude --essai ~/Downloads/{projects,memories,conversations}-*.zip
+```
+
+Si les nombres te semblent justes, lance l'import :
+
+```bash
+~/BenLeClone/benleclone import-claude ~/Downloads/{projects,memories,conversations}-*.zip
+```
+
+- Tes projets Claude arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
+- Pour chaque chat, il garde le titre, la date, le lien et ta première demande, pas toute la conversation.
+- Un chat est rangé dans un projet si Claude l'indique, ou si le nom du projet est dans son titre.
+- Tu peux relancer la commande : rien n'est créé en double. Un souvenir effacé, lui, revient.
+- Si un fichier a un format inconnu, il est signalé et laissé de côté.
+
 ## 4. Rappels
 
-Une notification s'affiche sur ton Mac à **8 h 30** et à **18 h**, s'il y a des tâches pour aujourd'hui ou en retard. Sinon, rien. Une tâche sans date n'est jamais rappelée. Si le Mac dormait, tu reçois seulement le dernier rappel manqué, au réveil.
+Une notification s'affiche sur ton Mac à **8 h 30** et à **18 h**, s'il y a des tâches pour aujourd'hui ou en retard. Sinon, rien. Une tâche sans date n'est jamais rappelée. Le **lundi matin**, une deuxième notification cite les projets « en cours » à relancer. Si le Mac dormait, tu reçois seulement le dernier rappel manqué, au réveil.
 
 **Essayer maintenant**, dans l'application Terminal :
 
@@ -199,14 +248,17 @@ tail -20 ~/BenLeClone/journal.txt
 - **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
 - **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
 - **Fonctionner sur ton téléphone** ou hors de ce Mac : il faudra un serveur.
-- **Lire Notion, Drive, GitHub, tes mails ou ton agenda.**
-- **Gérer ton compte Claude** : tes chats et tes projets Claude restent à gérer dans Claude.
+- **Lire Notion, Drive, tes mails ou ton agenda.**
+- **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
+- **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
+- **Suivre l'avancée du code tout seul** : il ne lit pas GitHub.
 - **Faire le bilan de ta semaine** ou trier la mémoire tout seul.
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
 | 1.2 | 30/12/2026 | Corriger et effacer un souvenir, reporter une tâche depuis la page |
 | 1.1 | 30/12/2026 | Commande de mise à jour plus courte |
 | 1.0 | 30/12/2026 | Première version |

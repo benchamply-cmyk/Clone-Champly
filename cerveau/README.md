@@ -115,6 +115,9 @@ Droits : `lecture`, `ecriture`, `admin`.
 | DELETE | `/api/memoires/:id` (définitif) | admin |
 | GET, POST | `/api/propositions`, `/api/propositions/:id` `{approuver}` | admin |
 | GET, PUT | `/api/projets` `{nom, but?, statut?, prochain_pas?}` | lecture, ecriture |
+| GET | `/api/projets/:id`, `/api/projets/:id/fiche` (texte à coller dans Claude) | lecture |
+| PUT | `/api/memoires/:id/projet` `{projet \| null}` | ecriture |
+| POST | `/api/bilan` `{texte, projet?, appliquer?}` ; sans `appliquer`, montre seulement | ecriture |
 | GET, POST | `/api/taches` `{titre, projet?, echeance?, priorite?}` | lecture, ecriture |
 | PATCH | `/api/taches/:id` `{statut?, echeance?, priorite?}` | ecriture |
 
