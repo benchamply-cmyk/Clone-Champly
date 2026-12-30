@@ -141,3 +141,11 @@ test("l'app Mac ne contient aucune écriture dans le Calendrier", () => {
   const code = readFileSync(new URL("../macos/agenda.js", import.meta.url), "utf8");
   assert.doesNotMatch(code, /saveEvent|removeEvent|saveCalendar|removeCalendar|commit/);
 });
+
+test("base dans un dossier au nom très long : un seul programme à la fois", async () => {
+  const long = join(dossier, "a".repeat(80), "b".repeat(40));
+  const base = await embarquee(long);
+  await assert.rejects(embarquee(long), /déjà ouvert/);
+  await base.close();
+  await (await embarquee(long)).close();
+});

@@ -1,4 +1,5 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, realpathSync, rmSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { connect, createServer, type Server } from "node:net";
 import { join } from "node:path";
@@ -47,7 +48,9 @@ export function postgres(connectionString: string): Db {
  * Le verrou est une prise locale tenue ouverte : le système la ferme même après une coupure brutale.
  */
 async function verrouiller(dossier: string): Promise<() => Promise<void>> {
-  const chemin = join(dossier, "verrou");
+  // macOS coupe au-delà de 103 caractères : un chemin long passe par un nom court, toujours le même pour un même dossier.
+  const direct = join(dossier, "verrou");
+  const chemin = Buffer.byteLength(direct) <= 100 ? direct : `/tmp/benleclone-${createHash("sha256").update(realpathSync(dossier)).digest("hex").slice(0, 24)}`;
   const ecouter = () =>
     new Promise<Server | null>((ok, ko) => {
       const s = createServer((c) => c.destroy());
