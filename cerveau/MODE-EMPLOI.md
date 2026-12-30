@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.6 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.7 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.6** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **1.7** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -315,6 +315,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.7 | 30/12/2026 | App iPhone : identifiant aligné sur celui créé chez Apple |
 | 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats. Envoi de l'app iPhone : erreurs expliquées |
 | 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |
 | 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |

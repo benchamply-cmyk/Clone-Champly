@@ -3,7 +3,7 @@
 import { createPrivateKey, sign } from "node:crypto";
 
 const { CLE, CLE_ID, EMETTEUR, EQUIPE, API = "https://api.appstoreconnect.apple.com" } = process.env;
-const APP = "fr.champly.benleclone";
+const APP = "benleclone";
 
 function arreter(cause, solution) {
   console.log(`::error title=${cause}::${solution}`);

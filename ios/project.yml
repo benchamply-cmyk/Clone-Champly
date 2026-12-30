@@ -20,7 +20,7 @@ targets:
     dependencies: [{ package: Coeur }]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: fr.champly.benleclone
+        PRODUCT_BUNDLE_IDENTIFIER: benleclone
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: build/Info.plist
@@ -31,7 +31,7 @@ targets:
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        CFBundleURLTypes: [{ CFBundleURLName: fr.champly.benleclone, CFBundleURLSchemes: [benleclone] }]
+        CFBundleURLTypes: [{ CFBundleURLName: benleclone, CFBundleURLSchemes: [benleclone] }]
         NSFaceIDUsageDescription: Pour que toi seul puisses ouvrir ta mémoire.
         NSLocalNetworkUsageDescription: Pour synchroniser ta mémoire avec ton Mac, sur le même Wi-Fi.
         # HTTP permis seulement vers le réseau local ; le contenu est chiffré par l'app.
@@ -43,7 +43,7 @@ targets:
     platform: iOS
     sources: [EssaisInterface]
     dependencies: [{ target: BenLeClone }]
-    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: fr.champly.benleclone.essais } }
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: benleclone.essais } }
 schemes:
   BenLeClone:
     build: { targets: { BenLeClone: all } }
