@@ -30,6 +30,18 @@ export function ligneProjet(p: Row): string {
 const puces = (titre: string, lignes: string[]) => (lignes.length ? [`${titre} :`, ...lignes.map((l) => `- ${l}`), ""] : []);
 const tacheEnClair = (t: Row) => [t.titre, t.echeance && `pour le ${fr(t.echeance)}`, t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`].filter(Boolean).join(", ");
 
+/** L'avancée du code d'un dépôt, en quelques lignes. */
+export function code(d: Row): string[] {
+  if (!d.etat) return [];
+  const { pr, fusionnees, commits, issues } = d.etat;
+  return [
+    ...pr.slice(0, 5).map((p: Row) => `PR n° ${p.numero} ouverte le ${fr(p.le)}${p.brouillon ? " (brouillon)" : ""} : ${p.titre}`),
+    ...fusionnees.slice(0, 3).map((p: Row) => `PR n° ${p.numero} fusionnée le ${fr(p.le)} : ${p.titre}`),
+    ...commits.slice(0, 3).map((c: Row) => `Commit du ${fr(c.le)} : ${c.titre}`),
+    ...(issues ? [`${issues} ticket(s) ouvert(s)`] : []),
+  ];
+}
+
 /** L'état d'un projet, tel qu'on le lirait à voix haute. */
 export function point(p: Row): string {
   return [
@@ -40,6 +52,7 @@ export function point(p: Row): string {
     "",
     ...puces("Tâches ouvertes", p.taches.slice(0, 10).map(tacheEnClair)),
     ...puces("Dernières décisions", p.decisions.slice(0, 5).map((m: Row) => `${m.contenu.slice(0, 300)} (${fr(m.maj_le)})`)),
+    ...p.depots.flatMap((d: Row) => puces(`Code (${d.nom})`, code(d))),
     ...puces("Terminé récemment", p.terminees.map((t: Row) => t.titre)),
   ].join("\n").trim();
 }

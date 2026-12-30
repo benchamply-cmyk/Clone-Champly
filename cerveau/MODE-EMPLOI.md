@@ -1,12 +1,12 @@
-# BLC — Mode d'emploi de BenLeClone — v1.3 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.5 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.3** | 30/12/2026 | Version légère pour Mac |
+| **1.5** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
-BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Tout reste sur ton Mac.
+BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
-**Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Il démarre tout seul avec ta session.
+**Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
 
 **À savoir :** seule une ligne qui commence par **✓** prouve que quelque chose a été enregistré.
 
@@ -79,7 +79,8 @@ L'onglet **Projets** montre où tu en es. Les projets « en cours » sont en hau
 
 - une tâche est en retard ;
 - un projet « en cours » n'a pas de prochain pas ;
-- un projet « en cours » n'a pas bougé depuis 14 jours.
+- un projet « en cours » n'a pas bougé depuis 14 jours ;
+- une PR attend depuis plus de 7 jours, si tu suis ton code (plus bas).
 
 Clique sur **Ouvrir** pour voir ses tâches, ses décisions et ses chats Claude, et sur **Modifier** pour changer son statut, son but ou son prochain pas. Mets « en pause » ce que tu ne suis pas en ce moment : cela calme les alertes.
 
@@ -93,6 +94,34 @@ BenLeClone ne se connecte pas à Claude : c'est toi qui fais passer les informat
 2. Travaille normalement. À la fin, écris `bilan` : Claude répond avec un résumé dans le bon format.
 3. Copie ce résumé, reviens dans le projet et clique sur **Coller un bilan**, puis **Vérifier**. BenLeClone montre ce qui va changer.
 4. Clique sur **Tout enregistrer**. Les tâches, les décisions et le prochain pas sont à jour.
+
+### Suivre ton code sur GitHub
+
+C'est facultatif et éteint par défaut. BenLeClone lit les titres des PR et des derniers commits, leurs dates et le nombre de tickets ouverts. Il ne lit pas ton code et ne modifie rien sur GitHub.
+
+**1. Crée une clé en lecture seule** sur [GitHub](https://github.com/settings/personal-access-tokens/new) :
+
+- **Resource owner** : ton compte. **Expiration** : 90 jours par exemple.
+- **Repository access** : **Only select repositories**, puis choisis tes dépôts.
+- **Permissions** : ajoute **Contents** et **Pull requests**, en **Read-only**. N'ajoute rien d'autre : « Metadata » se met tout seul.
+
+**2. Donne-la à BenLeClone.** La clé ne s'affiche pas quand tu la colles, c'est normal. Ne la colle nulle part ailleurs.
+
+```bash
+~/BenLeClone/benleclone github
+```
+
+**3. Choisis les dépôts** : Projets > **Ouvrir** > **Dépôts GitHub**, un par ligne, sous la forme `proprietaire/depot`. Un dépôt n'appartient qu'à un seul projet.
+
+BenLeClone relit GitHub au démarrage, puis toutes les heures quand le Mac est allumé. **Relire GitHub** le fait tout de suite. Du code envoyé sur GitHub compte comme une activité du projet, et **Copier pour Claude** inclut ces informations.
+
+**Pour arrêter**, lance cette commande, puis supprime la clé sur GitHub :
+
+```bash
+~/BenLeClone/benleclone github-oublier
+```
+
+La clé est rangée dans un fichier que seul ton compte Mac peut lire. Elle n'est pas dans les sauvegardes.
 
 ### Reprendre tes anciens chats Claude
 
@@ -147,7 +176,7 @@ Un outil branché à BenLeClone ne peut pas effacer un souvenir : il peut seulem
 
 Cet onglet n'apparaît qu'avec une clé administrateur. **Aujourd'hui, il est normal qu'il soit vide** : aucun outil branché ne propose encore d'oublis.
 
-## 6. Clés d'accès
+## 6. Clés d'accès et iPhone
 
 Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu en perds une, tu coupes celle-là sans toucher aux autres.
 
@@ -162,6 +191,31 @@ Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu e
 ```bash
 ~/BenLeClone/benleclone cle telephone lecture,ecriture
 ```
+
+### Ton iPhone
+
+L'app garde sa propre copie de ta mémoire. Elle marche partout, même sans réseau et Mac éteint : retenir, chercher, corriger, gérer tes tâches et tes projets. Elle s'ouvre avec Face ID ou le code de l'iPhone, et te rappelle tes tâches à 8 h 30.
+
+Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/Clone-Champly/blob/main/ios/README.md).
+
+**La relier à ton Mac**, une seule fois et sur le même Wi-Fi :
+
+1. Sur le Mac, lance cette commande. Un QR code s'affiche.
+
+```bash
+~/BenLeClone/benleclone iphone iphone
+```
+
+2. Scanne-le avec l'appareil photo de l'iPhone, ouvre le lien et touche **Lier**. Accepte l'accès au réseau local.
+3. Efface l'écran du Terminal avec Cmd + K : ce code donne accès à ta mémoire.
+
+Ensuite, la synchronisation se fait à l'ouverture de l'app et après chaque ajout, si le Mac est allumé sur le même Wi-Fi. Pour la forcer, tire une liste vers le bas. Ce que tu ajoutes dehors attend dans le téléphone : n'efface pas l'app avant d'avoir synchronisé.
+
+Si le Mac refuse quelque chose, par exemple un mot de passe, tu le retrouves dans l'onglet Réglages de l'app.
+
+**iPhone perdu ?** Coupe-le avec la commande ci-dessous, en mettant `iphone` à la place de `telephone`. Cela arrête la synchronisation, mais n'efface pas la copie du téléphone : pour cela, efface l'iPhone depuis iCloud.com.
+
+### Voir et couper les accès
 
 **Voir les clés existantes** et leur dernière utilisation :
 
@@ -232,6 +286,8 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « Cette clé n'a pas le droit… » | Utilise une clé avec le bon droit (partie 6) |
 | « Le nom a déjà servi » | Choisis un autre nom de clé, par exemple « telephone2 » |
 | « BenLeClone est déjà ouvert » | Attends 10 secondes et relance la commande |
+| « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
+| L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Il ne retrouve pas un souvenir | Essaie d'autres mots dans l'onglet Mémoire |
@@ -247,17 +303,20 @@ tail -20 ~/BenLeClone/journal.txt
 - **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
 - **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
 - **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
-- **Fonctionner sur ton téléphone** ou hors de ce Mac : il faudra un serveur.
+- **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
+- **Sur iPhone** : chercher par sens, effacer un souvenir ou retenir un texte depuis une autre app.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
-- **Suivre l'avancée du code tout seul** : il ne lit pas GitHub.
+- **Voir si les tests d'une PR passent**, ni agir sur GitHub.
 - **Faire le bilan de ta semaine** ou trier la mémoire tout seul.
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |
+| 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |
 | 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
 | 1.2 | 30/12/2026 | Corriger et effacer un souvenir, reporter une tâche depuis la page |
 | 1.1 | 30/12/2026 | Commande de mise à jour plus courte |

@@ -1,0 +1,38 @@
+# Envoie l'app sur TestFlight. À lancer à la main : Actions > TestFlight > Run workflow.
+name: TestFlight
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  envoyer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      EQUIPE: ${{ secrets.APPLE_TEAM_ID }}
+      CLE_ID: ${{ secrets.ASC_KEY_ID }}
+      EMETTEUR: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && cd ios && xcodegen
+      - name: Archiver
+        working-directory: ios
+        run: |
+          xcodebuild archive -quiet -project BenLeClone.xcodeproj -scheme BenLeClone -destination "generic/platform=iOS" \
+            -archivePath build/app.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO
+      - name: Signer et envoyer
+        working-directory: ios
+        env:
+          CLE: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for v in EQUIPE CLE_ID EMETTEUR CLE; do [ -n "${!v}" ] || { echo "::error::Secret GitHub manquant ($v), voir ios/README.md"; exit 1; }; done
+          p8="$RUNNER_TEMP/cle.p8"
+          trap 'rm -f "$p8"' EXIT
+          (umask 077; printf '%s\n' "$CLE" > "$p8")
+          plutil -create xml1 build/export.plist
+          plutil -insert method -string app-store-connect build/export.plist
+          plutil -insert destination -string upload build/export.plist
+          plutil -insert signingStyle -string automatic build/export.plist
+          plutil -insert teamID -string "$EQUIPE" build/export.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportOptionsPlist build/export.plist -exportPath build/export \
+            -allowProvisioningUpdates -authenticationKeyPath "$p8" -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR"

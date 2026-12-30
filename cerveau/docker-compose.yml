@@ -10,6 +10,7 @@ services:
       OLLAMA_URL: http://ollama:11434
       MODELE: ${MODELE:-qwen3.5:2b}
       MCP_ACTIF: ${MCP_ACTIF:-false}
+      GITHUB_CLE: ${GITHUB_CLE:-} # facultatif : clé fine-grained en lecture seule
     networks: [acces, interne]
     ports:
       - "${ADRESSE:-127.0.0.1}:8787:8787" # proxy ou VPN, jamais exposé en direct sur Internet

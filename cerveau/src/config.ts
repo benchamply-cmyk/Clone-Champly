@@ -11,6 +11,8 @@ export const config = {
   backupDir: process.env.BACKUP_DIR ?? "",
   /** Heures des rappels sur Mac, par exemple « 08:30,18:00 » ; vide = aucun. */
   rappels: process.env.RAPPELS ?? "",
+  /** Clé GitHub en lecture seule. Sur Mac, elle est plutôt rangée dans DATA_DIR par la commande « github ». */
+  githubCle: process.env.GITHUB_CLE ?? "",
   host: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 8787),
   modelDir: process.env.MODEL_DIR ?? "./modeles",

@@ -7,6 +7,7 @@ import type { Agent } from "./agent.js";
 import { authenticate, type Client, type Droit } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
+import { actualiser, GitHub, lireCle, nomDepot } from "./github.js";
 import { mcpServer } from "./mcp.js";
 import { pageModeEmploi } from "./mode-emploi.js";
 import { fiche, traiterBilan } from "./projets.js";
@@ -17,7 +18,7 @@ declare module "fastify" {
   interface FastifyContextConfig { droit?: Droit; public?: boolean }
 }
 
-export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean; mcp?: boolean; agent?: Agent } = {}) {
+export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean; mcp?: boolean; agent?: Agent; github?: () => Promise<GitHub | null> } = {}) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false, bodyLimit: 256 * 1024 });
   await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
   app.decorateRequest("client");
@@ -112,6 +113,16 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.put("/api/projets", ecriture, async (req) => brain.saveProject(body(s.projet, req)));
   app.get("/api/projets/:id", lecture, async (req) => brain.project(id(req)));
   app.get("/api/projets/:id/fiche", lecture, async (req, reply) => reply.type("text/plain; charset=utf-8").send(fiche(await brain.project(id(req)), brain.today())));
+  const github = opts.github ?? (async () => ((cle) => cle && new GitHub(cle))(await lireCle()) || null);
+  app.put("/api/projets/:id/depots", ecriture, async (req) => {
+    await brain.setRepos(id(req), body(s.depots, req).depots.map(nomDepot));
+    return brain.project(id(req));
+  });
+  app.post("/api/projets/:id/actualiser", ecriture, async (req) => {
+    const g = await github();
+    if (!g) throw new BrainError("GitHub n'est pas connecté : voir « Suivre ton code » dans l'aide.", 409);
+    return actualiser(db, g, id(req));
+  });
   app.post("/api/bilan", ecriture, async (req) => {
     const { texte, ...opts } = body(s.bilan, req);
     return traiterBilan(brain, texte, req.client, { ...opts, aujourdhui: brain.today() });
