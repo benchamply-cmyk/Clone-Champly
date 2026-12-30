@@ -12,6 +12,7 @@ import { classer, ordreLancer, reconnaitre } from "../src/competences.js";
 import { exporter } from "../src/copie.js";
 import { embarquee, migrate, type Db } from "../src/db.js";
 import { noEmbedder } from "../src/embed.js";
+import { lireJour, rappelerBilan } from "../src/rappels.js";
 import { decouper, etapes, Referentiel } from "../src/referentiel.js";
 import { valeurs, Verificateur } from "../src/verifier.js";
 
@@ -235,6 +236,81 @@ test("vérification croisée : négation, périmé, incohérences, souvenirs à 
   assert.deepEqual((await verif.aRanger()).map((r) => [r.texte, r.projet]), [["La lampe de Phare est rouge", "Phare"]]);
 });
 
+test("annuler : la dernière demande, en entier, jamais ce qui a changé depuis", async () => {
+  await db.query("TRUNCATE actions");
+  const pour = <T>(f: () => Promise<T>, qui = "ben") => brain.journal.pour(qui, f);
+  const annuler = () => brain.journal.annuler("ben").then((r) => r.libelle);
+  const etat = async () => (await exporter(db));
+  const contenu = async () => { const { historique, le, ...reste } = await etat(); return JSON.stringify(reste); };
+  await brain.saveProject({ nom: "Phare", statut: "en cours", prochain_pas: "peindre" });
+  const t = await brain.addTask({ titre: "Peindre", projet: "Phare", echeance: "2027-01-05" }, "ben");
+  const m = await brain.remember({ contenu: "La porte est verte", tags: ["a", "b"] }, "ben");
+  await assert.rejects(annuler(), /Rien à annuler/); // hors d'une demande, rien n'est noté
+  const gestes: [string, () => Promise<unknown>, RegExp][] = [
+    ["terminer", () => brain.updateTask(t.id, { statut: "terminée" }), /Tâche terminée : Peindre/],
+    ["modifier", () => brain.updateTask(t.id, { titre: "Vernir", projet: null, echeance: null, priorite: "haute" }), /Tâche modifiée : Vernir/],
+    ["projet créé au passage", () => brain.addTask({ titre: "Neuf", projet: "Inconnu" }, "ben"), /Tâche ajoutée : Neuf$/],
+    ["corriger", () => brain.correct(m.id, "La porte est bleue", "ben"), /Correction/],
+    ["ranger", () => brain.file(m.id, "Autre", "ben"), /rangé dans Autre/],
+    ["retenir", () => brain.remember({ contenu: "Nouveau souvenir" }, "ben"), /Souvenir : Nouveau/],
+    ["projet", () => brain.saveProject({ nom: "phare", statut: "en pause", prochain_pas: "" }), /Projet modifié : Phare/],
+    ["routine", () => auto.ajouter("arroser", "jour"), /arroser/],
+    ["liste d'étapes", () => discuter("Lance préparer une réunion"), /\(et 4 de plus\)/],
+  ];
+  const avant = await contenu();
+  for (const [nom, geste, libelle] of gestes) {
+    await pour(geste);
+    assert.notEqual(await contenu(), avant, nom);
+    assert.match(await annuler(), libelle, nom);
+    assert.equal(await contenu(), avant, nom);
+  }
+  // Plusieurs d'affilée se défont dans l'ordre inverse.
+  await pour(() => brain.updateTask(t.id, { echeance: "2027-02-01" }));
+  await pour(() => brain.updateTask(t.id, { statut: "terminée" }));
+  await annuler();
+  assert.equal((await brain.tasks())[0].reports, 1);
+  assert.match((await discuter("Annule")).ecrits[0], /^Annulé : Tâche modifiée/);
+  assert.equal(await contenu(), avant);
+  await assert.rejects(discuter("Annule la dernière action", ["lecture"]), /ne peut pas écrire/);
+  // Chacun les siennes ; et rien si la ligne a bougé entre-temps.
+  await pour(() => brain.updateTask(t.id, { titre: "Par le lecteur" }), "autre");
+  await assert.rejects(annuler(), /Rien à annuler/);
+  await pour(() => brain.updateTask(t.id, { titre: "Par Ben" }));
+  await brain.updateTask(t.id, { statut: "en cours" });
+  await assert.rejects(annuler(), /changé depuis/);
+  assert.equal((await brain.tasks())[0].titre, "Par Ben");
+  // Oubli accepté, puis annulé : la proposition revient.
+  await brain.proposeForget(m.id, "vieux", "ia");
+  await pour(async () => brain.decide((await brain.proposals())[0].id, true, "ben"));
+  assert.equal((await brain.proposals()).length, 0);
+  await annuler();
+  assert.deepEqual([(await brain.proposals()).length, ((await brain.read(m.id)) as any).statut], [1, "active"]);
+  // Un effacement est définitif : il ne laisse aucun texte, et « Annule » ne défait pas autre chose à sa place.
+  await pour(() => brain.correct(m.id, "La porte est rouge", "ben"));
+  await pour(() => brain.erase(m.id));
+  assert.doesNotMatch(JSON.stringify(await db.query("SELECT * FROM actions")), /porte/);
+  await assert.rejects(annuler(), /définitif/);
+  await db.query("UPDATE actions SET le = now() - interval '2 days'");
+  await brain.journal.purger();
+  assert.equal((await db.query("SELECT 1 FROM actions")).length, 0);
+});
+
+test("bilan du vendredi : une fois, au dernier créneau, rattrapé jusqu'au lundi", async () => {
+  assert.deepEqual([lireJour("Vendredi "), lireJour("")], [5, null]);
+  assert.throws(() => lireJour("vendredit"), /BILAN/);
+  await db.query("DELETE FROM etat WHERE cle = 'bilan'");
+  const envois: string[] = [];
+  const passer = (iso: string) => rappelerBilan(db, brain, 5, ["08:30", "18:00"], "Europe/Paris", async (_t, x) => void envois.push(x), new Date(iso));
+  assert.equal(await passer("2026-12-26T09:00:00Z"), false); // installé un samedi : pas de bilan rétroactif
+  assert.equal(await passer("2027-01-01T16:59:00Z"), false); // vendredi, 17 h 59 à Paris
+  assert.equal(await passer("2027-01-01T17:00:00Z"), true);
+  assert.equal(await passer("2027-01-02T09:00:00Z"), false);
+  assert.equal(await passer("2027-01-11T07:00:00Z"), true); // le Mac dormait : lundi matin
+  assert.equal(await passer("2027-01-21T07:00:00Z"), false); // jeudi suivant : trop tard
+  assert.equal(envois.length, 2);
+  assert.match(envois[0], /0 tâche\(s\) terminée\(s\), 0 en retard/);
+});
+
 test("page et droits : référentiel, vérification et routines ; copie complète", async () => {
   const app = await buildApp(db, brain, { agent, ref, auto, verif });
   const lecteur = { authorization: `Bearer ${await createClient(db, "l", ["lecture"])}` };
@@ -247,6 +323,12 @@ test("page et droits : référentiel, vérification et routines ; copie complèt
   for (const [m, u] of [["POST", "/api/documents/lancer"], ["POST", "/api/documents/relire"], ["POST", "/api/verification/ignorer"], ["DELETE", "/api/routines/00000000-0000-4000-8000-000000000000"]])
     assert.equal((await appel(m, u, lecteur)).statusCode, 403, u);
   assert.equal((await appel("POST", "/api/documents/lancer", ben, { chemin: doc.chemin })).json().taches.length > 3, true);
+  // « Lancer » se défait d'un seul clic, et pas par un autre.
+  const { derniere } = (await appel("GET", "/api/annuler", ben)).json();
+  assert.equal((await appel("GET", "/api/annuler", lecteur)).statusCode, 403);
+  assert.equal((await appel("POST", "/api/annuler", ben, { groupe: "00000000-0000-4000-8000-000000000000" })).statusCode, 409);
+  assert.equal((await appel("POST", "/api/annuler", ben, { groupe: derniere.groupe })).statusCode, 200);
+  assert.equal((await brain.tasks()).length, 0);
   assert.deepEqual((await appel("GET", "/api/verification", lecteur)).json(), { ecarts: [], a_ranger: [] });
   await auto.ajouter("trier", "mois:1");
   assert.equal((await exporter(db)).routines.length, 1);

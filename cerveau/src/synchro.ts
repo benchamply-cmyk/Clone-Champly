@@ -71,7 +71,7 @@ const operation = z.discriminatedUnion("action", [
   z.object({ ...base, action: z.literal("retenir"), cible: z.uuid(), contenu: schemas.memoire.shape.contenu, genre: z.enum(TYPES).optional(), projet: schemas.memoire.shape.projet }),
   z.object({ ...base, action: z.literal("corriger"), cible: z.uuid(), contenu: schemas.correction.shape.contenu }),
   z.object({ ...base, action: z.literal("tache"), cible: z.uuid(), titre: schemas.tache.shape.titre, projet: schemas.tache.shape.projet, echeance: schemas.tache.shape.echeance }),
-  z.object({ ...base, action: z.literal("maj_tache"), cible: z.uuid(), statut: z.enum(STATUTS_TACHE).optional(), echeance: schemas.majTache.shape.echeance }),
+  z.object({ ...base, action: z.literal("maj_tache"), cible: z.uuid(), statut: z.enum(STATUTS_TACHE).optional(), echeance: schemas.tache.shape.echeance }),
   z.object({ ...base, action: z.literal("projet"), projet: schemas.projet.shape.nom, statut: z.enum(STATUTS_PROJET).optional(), prochain_pas: schemas.projet.shape.prochain_pas }),
 ]);
 const demande = z.object({ operations: z.array(z.looseObject(base)).max(2000) });

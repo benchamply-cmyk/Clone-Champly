@@ -53,5 +53,12 @@ export const schemas = {
     echeance: date.optional(),
     priorite: z.enum(PRIORITES).optional(),
   }),
-  majTache: z.object({ statut: z.enum(STATUTS_TACHE).optional(), echeance: date.optional(), priorite: z.enum(PRIORITES).optional() }),
+  majTache: z.object({
+    titre: z.string().trim().min(1).max(500).optional(),
+    projet: court.nullable().optional(),
+    statut: z.enum(STATUTS_TACHE).optional(),
+    echeance: date.nullable().optional(),
+    priorite: z.enum(PRIORITES).optional(),
+  }),
+  annulation: z.object({ groupe: z.uuid() }),
 };

@@ -42,6 +42,15 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     return reply.code(500).send({ erreur: "Erreur interne." });
   });
 
+  // Tout ce qu'une demande modifie est noté ensemble, pour pouvoir l'annuler d'un coup.
+  app.addHook("onRoute", (route) => {
+    if (route.method === "GET" || route.method === "HEAD") return;
+    const traiter = route.handler;
+    route.handler = function (req, reply) {
+      return req.client ? brain.journal.pour(req.client.nom, () => traiter.call(this, req, reply)) : traiter.call(this, req, reply);
+    };
+  });
+
   const lecture = { config: { droit: "lecture" as const } };
   const ecriture = { config: { droit: "ecriture" as const } };
   const body = <T>(schema: ZodType<T>, req: FastifyRequest) => schema.parse(req.body ?? {});
@@ -151,6 +160,13 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.get("/api/taches", lecture, async (req) => brain.tasks(query(s.filtre, req).projet));
   app.post("/api/taches", ecriture, async (req, reply) => reply.code(201).send(await brain.addTask(body(s.tache, req), req.client.nom)));
   app.patch("/api/taches/:id", ecriture, async (req) => brain.updateTask(id(req), body(s.majTache, req)));
+
+  app.get("/api/annuler", ecriture, async (req) => ({ derniere: await brain.journal.derniere(req.client.nom) }));
+  app.post("/api/annuler", ecriture, async (req) => {
+    const r = await brain.journal.annuler(req.client.nom, body(s.annulation, req).groupe);
+    void brain.backfill().catch((err) => app.log.error(err));
+    return r;
+  });
 
   if (opts.mcp) {
     app.post("/mcp", lecture, async (req, reply) => {

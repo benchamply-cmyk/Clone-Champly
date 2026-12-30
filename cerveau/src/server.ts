@@ -6,8 +6,9 @@ import { config } from "./config.js";
 import { copieDuJour } from "./copie.js";
 import { actualiser, GitHub, lireCle } from "./github.js";
 import { ouvrirBase } from "./ouvrir.js";
-import { lireHeures, notifierMac, rappeler } from "./rappels.js";
+import { lireHeures, lireJour, notifierMac, rappeler, rappelerBilan } from "./rappels.js";
 import { Referentiel } from "./referentiel.js";
+import { Sauvegardes } from "./sauvegarde.js";
 import { buildSynchro, iphoneLie, PORT_SYNCHRO } from "./synchro.js";
 import { Verificateur } from "./verifier.js";
 import { localEmbedder, noEmbedder } from "./embed.js";
@@ -17,7 +18,8 @@ const brain = new Brain(db, noEmbedder, config.timezone);
 const ref = new Referentiel(db, () => brain.embedder, config.documentsDir);
 const auto = new Automatismes(db, brain, config.automatismes);
 const verif = new Verificateur(db, brain);
-const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone, { ref, auto, verif });
+const sauvegardes = new Sauvegardes(db, config.dataDir, config.documentsDir, config.timezone);
+const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone, { ref, auto, verif, sauvegardes });
 const app = await buildApp(db, brain, { logger: true, trustProxy: config.trustProxy, mcp: config.mcp, agent, ref, auto, verif });
 await app.listen({ port: config.port, host: config.host });
 
@@ -52,6 +54,7 @@ let automatique: Promise<void> = Promise.resolve();
 const passerAutomatismes = () =>
   (automatique = automatique.then(async () => {
     try {
+      await brain.journal.purger();
       const { routines, creees, resolues } = await auto.passer();
       if (routines || creees || resolues) app.log.info(`Automatismes : ${routines + creees} tâche(s) créée(s), ${resolues} retirée(s)`);
     } catch (err) {
@@ -67,6 +70,17 @@ if (config.backupDir) {
   // Toutes les heures : un ordinateur portable dort souvent, une minuterie de 24 h raterait des jours.
   setInterval(copier, 60 * 60_000).unref();
 }
+
+// Hors du Mac, seulement si Ben a choisi une destination. Toutes les dix minutes : un disque externe ne reste pas branché longtemps.
+const sauvegarder = async () => {
+  try {
+    for (const r of await sauvegardes.passer()) if (r.etat === "faite" || r.etat === "échec") app.log[r.etat === "faite" ? "info" : "error"](`Sauvegarde ${r.nom} : ${r.etat}${r.etat === "échec" ? `, ${r.detail}` : ""}`);
+  } catch (err) {
+    app.log.error(`Sauvegarde hors du Mac échouée : ${err instanceof Error ? err.message : err}`);
+  }
+};
+void sauvegarder();
+setInterval(sauvegarder, 10 * 60_000).unref();
 
 // GitHub, seulement si Ben a donné une clé : lecture au démarrage puis toutes les heures.
 const suivreCode = async () => {
@@ -84,12 +98,14 @@ setInterval(suivreCode, 60 * 60_000).unref();
 
 if (config.rappels && process.platform === "darwin") {
   const heures = lireHeures(config.rappels);
+  const jourBilan = lireJour(config.bilan);
   let enCours = false;
   setInterval(async () => {
     if (enCours) return;
     enCours = true;
     try {
-      if (await rappeler(db, brain, heures, config.timezone, notifierMac)) app.log.info("Rappel envoyé");
+      if (await rappeler(db, brain, heures, config.timezone, notifierMac, new Date(), () => sauvegardes.alertes())) app.log.info("Rappel envoyé");
+      if (jourBilan !== null && (await rappelerBilan(db, brain, jourBilan, heures, config.timezone, notifierMac))) app.log.info("Bilan envoyé");
     } catch (err) {
       app.log.error(`Rappel échoué : ${err instanceof Error ? err.message : err}`);
     } finally {

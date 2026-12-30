@@ -61,6 +61,9 @@ main() {
 # Heures des notifications (vide = aucune)
 RAPPELS=08:30,18:00
 
+# Jour du bilan de la semaine, à la dernière heure ci-dessus (vide = aucun)
+BILAN=vendredi
+
 # Modèle de langage Ollama installé sur ce Mac, ou « aucun »
 MODELE=aucun
 

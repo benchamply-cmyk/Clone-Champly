@@ -60,7 +60,8 @@ export class Automatismes {
     if (deja) throw new BrainError("Cette routine existe déjà.", 409);
     const hier = iso(Date.parse(`${this.brain.today()}T00:00:00Z`) - JOUR);
     const [r] = await this.db.query("INSERT INTO routines (titre, projet_id, regle, derniere) VALUES ($1,$2,$3,$4) RETURNING id, titre, regle", [titre.slice(0, 500), p?.id ?? null, regle, hier]);
-    await this.passerRoutines();
+    await this.passerRoutines(r.id);
+    await (await this.brain.journal.suivre(this.db, "routines", null))(`Routine ajoutée : ${r.titre}`, r.id);
     return r;
   }
 
@@ -70,9 +71,13 @@ export class Automatismes {
   }
 
   async arreter(id: string) {
-    const [r] = await this.db.query("DELETE FROM routines WHERE id = $1 RETURNING titre", [id]);
-    if (!r) throw new BrainError("Routine introuvable.", 404);
-    return r;
+    return this.db.tx(async (sql) => {
+      const fait = await this.brain.journal.suivre(sql, "routines", id);
+      const [r] = await sql.query("DELETE FROM routines WHERE id = $1 RETURNING titre", [id]);
+      if (!r) throw new BrainError("Routine introuvable.", 404);
+      await fait(`Routine arrêtée : ${r.titre}`);
+      return r;
+    });
   }
 
   /** Relançable à volonté : une échéance n'est traitée qu'une fois. */
@@ -82,9 +87,9 @@ export class Automatismes {
     return { routines, ...regles };
   }
 
-  private async passerRoutines(): Promise<number> {
+  private async passerRoutines(seule?: string): Promise<number> {
     let creees = 0;
-    for (const r of await this.db.query("SELECT r.*, p.nom AS projet FROM routines r LEFT JOIN projets p ON p.id = r.projet_id WHERE p.statut IS NULL OR p.statut IN ('idée','en cours')")) {
+    for (const r of await this.db.query("SELECT r.*, p.nom AS projet FROM routines r LEFT JOIN projets p ON p.id = r.projet_id WHERE (p.statut IS NULL OR p.statut IN ('idée','en cours')) AND ($1::uuid IS NULL OR r.id = $1)", [seule ?? null])) {
       const due = echeanceArrivee(r.regle, this.brain.today());
       const [aTraiter] = await this.db.query("UPDATE routines SET derniere = $2 WHERE id = $1 AND derniere < $2::date RETURNING tache_id", [r.id, due]);
       if (!aTraiter) continue;
