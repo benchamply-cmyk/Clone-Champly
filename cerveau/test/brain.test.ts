@@ -20,6 +20,7 @@ import { ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { etiquette, lireBilan, projetCite } from "../src/projets.js";
 import { lireHeures, rappeler, resume } from "../src/rappels.js";
 import { findSecret } from "../src/secrets.js";
+import { buildSynchro, contexteDemande, contexteReponse, iphoneLie, lierIphone, ouvrir, sceller } from "../src/synchro.js";
 
 // TEST_DATABASE_URL : vrai PostgreSQL + pgvector (base vide). Sinon, PostgreSQL embarqué.
 const dossier = mkdtempSync(join(tmpdir(), "blc-"));
@@ -516,4 +517,47 @@ test("GitHub : lecture seule, activité et alertes du projet, erreurs claires, c
   }
   for (const n of ["ben/..", "ben/a/b", "a b/c", "../x"]) assert.throws(() => nomDepot(n), /pas un dépôt/);
   assert.throws(() => verifierCle("ghp_" + "a".repeat(36)), /github_pat_/);
+});
+
+test("iPhone : échanges chiffrés, actions appliquées une fois, refus rendus, accès révocable", async () => {
+  assert.equal(await iphoneLie(db), false);
+  const lien = new URL(await lierIphone(db, "iphone", "http://mac.local:8788"));
+  assert.equal(await iphoneLie(db), true);
+  const [id, cle] = [lien.searchParams.get("i")!, Buffer.from(lien.searchParams.get("c")!, "base64url")];
+  const porte = await buildSynchro(db, brain);
+  const poster = (payload: object) => porte.inject({ method: "POST", url: "/synchro", payload });
+  const envoyer = async (operations: object[]) => {
+    const boite = sceller(JSON.stringify({ operations }), cle, contexteDemande(id));
+    const res = await poster({ id, boite });
+    assert.equal(res.statusCode, 200, res.body);
+    return JSON.parse(ouvrir(res.json().boite, cle, contexteReponse(id, boite)));
+  };
+  const u = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
+  const actions = [
+    { id: u(10), action: "projet", projet: "Phare", prochain_pas: "peindre" },
+    { id: u(11), action: "retenir", cible: u(21), contenu: "Le phare a cent marches", genre: "fait", projet: "Phare" },
+    { id: u(12), action: "corriger", cible: u(21), contenu: "Le phare a cent dix marches" },
+    { id: u(13), action: "tache", cible: u(22), titre: "Monter", projet: "Phare", echeance: "2020-01-01" },
+    { id: u(14), action: "maj_tache", cible: u(22), echeance: "2030-01-01" },
+    { id: u(15), action: "retenir", cible: u(23), contenu: "mot de passe : azerty123" },
+    { id: u(16), action: "effacer", cible: u(21) },
+  ];
+  const un = await envoyer(actions);
+  assert.deepEqual(un.refus.map((r: any) => r.id), [u(15), u(16)]);
+  const deux = await envoyer(actions); // réponse perdue en route : le téléphone renvoie tout
+  assert.deepEqual(deux, un);
+  const { taches, souvenirs, projets } = deux.instantane;
+  assert.deepEqual(taches.find((t: any) => t.id === u(22)), { id: u(22), titre: "Monter", projet: "Phare", echeance: "2030-01-01", priorite: "moyenne", statut: "à faire", reports: 1 });
+  assert.equal(souvenirs.find((m: any) => m.id === u(21)).contenu, "Le phare a cent dix marches");
+  assert.equal(projets.find((p: any) => p.nom === "Phare").prochain_pas, "peindre");
+
+  const boite = sceller("{}", cle, contexteDemande(id));
+  for (const faux of [{ id, boite: sceller("{}", Buffer.alloc(32), contexteDemande(id)) }, { id: u(99), boite }, { id, boite: "AAAA" }, {}])
+    assert.equal((await poster(faux)).statusCode, 403);
+  assert.equal((await porte.inject("/")).statusCode, 404);
+  assert.equal((await porte.inject("/api/moi")).statusCode, 404);
+  assert.doesNotMatch(JSON.stringify(await exporter(db)), new RegExp(cle.toString("base64").slice(0, 20).replace(/[+/]/g, ".")));
+  await revokeClient(db, "iphone");
+  assert.equal((await poster({ id, boite })).statusCode, 403);
+  await porte.close();
 });

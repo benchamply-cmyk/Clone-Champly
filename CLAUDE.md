@@ -1,6 +1,6 @@
 # BenLeClone
 
-Le code est dans `cerveau/`. Installation et API : `cerveau/README.md`.
+Le code est dans `cerveau/`. Installation et API : `cerveau/README.md`. L'app iPhone est dans `ios/` (`ios/README.md`).
 
 ## Mode d'emploi : à tenir à jour dans le même commit
 

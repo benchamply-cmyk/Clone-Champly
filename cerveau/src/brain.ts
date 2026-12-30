@@ -103,7 +103,8 @@ export class Brain {
     }
   }
 
-  async remember(input: NewMemory, client: string) {
+  /** `idVoulu` : identifiant choisi par un téléphone hors ligne, pour que ses actions suivantes retrouvent le souvenir. */
+  async remember(input: NewMemory, client: string, idVoulu?: string) {
     const contenu = input.contenu.trim();
     if (!contenu) throw new BrainError("Contenu vide.");
     refuseSecrets(contenu, input.titre, input.source_url, ...(input.tags ?? []));
@@ -113,11 +114,12 @@ export class Brain {
     const { id, nouveau } = await this.db.tx(async (sql) => {
       const projet = await this.projectId(sql, input.projet);
       const empreinte = hash(contenu);
+      if (idVoulu && (await sql.query("SELECT 1 FROM memoires WHERE id = $1", [idVoulu])).length) return { id: idVoulu, nouveau: false };
       const [created] = await sql.query(
-        `INSERT INTO memoires (type, titre, contenu, projet_id, tags, origine, source_url, empreinte, vecteur)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        `INSERT INTO memoires (type, titre, contenu, projet_id, tags, origine, source_url, empreinte, vecteur, id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,coalesce($10::uuid, gen_random_uuid()))
          ON CONFLICT (empreinte) WHERE statut = 'active' DO NOTHING RETURNING id`,
-        [input.type ?? "note", titre, contenu, projet, input.tags ?? [], client, input.source_url ?? null, empreinte, vec(vecteur)],
+        [input.type ?? "note", titre, contenu, projet, input.tags ?? [], client, input.source_url ?? null, empreinte, vec(vecteur), idVoulu ?? null],
       );
       if (!created) {
         const [same] = await sql.query("SELECT id FROM memoires WHERE empreinte = $1 AND statut = 'active'", [empreinte]);
@@ -314,15 +316,16 @@ export class Brain {
     return this.read(id);
   }
 
-  addTask(input: TaskInput, client: string) {
+  addTask(input: TaskInput, client: string, idVoulu?: string): Promise<Row> {
     refuseSecrets(input.titre);
     return this.db.tx(async (sql) => {
       const projet = await this.projectId(sql, input.projet);
       const [row] = await sql.query(
-        "INSERT INTO taches (titre, projet_id, echeance, priorite, origine) VALUES ($1,$2,$3,$4,$5) RETURNING *",
-        [input.titre.trim(), projet, input.echeance ?? null, input.priorite ?? "moyenne", client],
+        `INSERT INTO taches (titre, projet_id, echeance, priorite, origine, id) VALUES ($1,$2,$3,$4,$5,coalesce($6::uuid, gen_random_uuid()))
+         ON CONFLICT (id) DO NOTHING RETURNING *`,
+        [input.titre.trim(), projet, input.echeance ?? null, input.priorite ?? "moyenne", client, idVoulu ?? null],
       );
-      return row;
+      return row ?? (await sql.query("SELECT * FROM taches WHERE id = $1", [idVoulu]))[0];
     });
   }
 
@@ -347,6 +350,23 @@ export class Brain {
        ORDER BY t.echeance NULLS LAST, array_position(ARRAY['haute','moyenne','basse'], t.priorite), t.cree_le LIMIT 100`,
       [projet ?? null, this.timezone],
     );
+  }
+
+  /** Tout ce qu'un téléphone doit garder pour fonctionner seul. */
+  async snapshot() {
+    const [projets, taches, souvenirs] = await Promise.all([
+      this.projects(),
+      this.db.query(
+        `SELECT t.id, t.titre, p.nom AS projet, t.echeance, t.priorite, t.statut, t.reports FROM taches t LEFT JOIN projets p ON p.id = t.projet_id
+         WHERE t.statut IN ('à faire','en cours') ORDER BY t.cree_le`,
+      ),
+      this.db.query(`SELECT m.id, m.type, m.titre, m.contenu, p.nom AS projet, m.source_url, to_char(m.maj_le AT TIME ZONE $1, 'YYYY-MM-DD') AS le ${FROM} WHERE m.statut = 'active' ORDER BY m.maj_le DESC`, [this.timezone]),
+    ]);
+    return {
+      projets: projets.map(({ id, nom, but, statut, prochain_pas, alertes }) => ({ id, nom, but, statut, prochain_pas, alertes })),
+      taches,
+      souvenirs,
+    };
   }
 
   /** De quoi reprendre le fil au début d'une conversation, n'importe où. */

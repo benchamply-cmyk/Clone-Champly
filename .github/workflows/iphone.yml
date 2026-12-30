@@ -1,0 +1,34 @@
+name: iPhone
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/iphone.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  coeur:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: ios/Coeur
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - name: Compiler et essayer dans le simulateur
+        working-directory: ios
+        run: |
+          set -o pipefail
+          mkdir -p build
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for l in json.load(sys.stdin)['devices'].values() for d in l if d['name'].startswith('iPhone')))")
+          xcodebuild test -project BenLeClone.xcodeproj -scheme BenLeClone -destination "id=$id" -derivedDataPath build/dd CODE_SIGN_IDENTITY=- 2>&1 | tee build/journal.txt | grep -E "error:|warning: |Test Case|\*\*" || {
+            # Les erreurs apparaissent sur la page du commit, sans ouvrir le journal.
+            grep -E "error:" build/journal.txt | sort -u | head -9 | sed "s|$PWD/||; s/^/::error::/"
+            exit 1
+          }

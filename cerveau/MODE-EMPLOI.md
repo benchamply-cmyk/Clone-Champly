@@ -1,12 +1,12 @@
-# BLC — Mode d'emploi de BenLeClone — v1.4 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.5 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.4** | 30/12/2026 | Version légère pour Mac |
+| **1.5** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
-**Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Il démarre tout seul avec ta session.
+**Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
 
 **À savoir :** seule une ligne qui commence par **✓** prouve que quelque chose a été enregistré.
 
@@ -176,7 +176,7 @@ Un outil branché à BenLeClone ne peut pas effacer un souvenir : il peut seulem
 
 Cet onglet n'apparaît qu'avec une clé administrateur. **Aujourd'hui, il est normal qu'il soit vide** : aucun outil branché ne propose encore d'oublis.
 
-## 6. Clés d'accès
+## 6. Clés d'accès et iPhone
 
 Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu en perds une, tu coupes celle-là sans toucher aux autres.
 
@@ -191,6 +191,31 @@ Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu e
 ```bash
 ~/BenLeClone/benleclone cle telephone lecture,ecriture
 ```
+
+### Ton iPhone
+
+L'app garde sa propre copie de ta mémoire. Elle marche partout, même sans réseau et Mac éteint : retenir, chercher, corriger, gérer tes tâches et tes projets. Elle s'ouvre avec Face ID ou le code de l'iPhone, et te rappelle tes tâches à 8 h 30.
+
+Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/Clone-Champly/blob/main/ios/README.md).
+
+**La relier à ton Mac**, une seule fois et sur le même Wi-Fi :
+
+1. Sur le Mac, lance cette commande. Un QR code s'affiche.
+
+```bash
+~/BenLeClone/benleclone iphone iphone
+```
+
+2. Scanne-le avec l'appareil photo de l'iPhone, ouvre le lien et touche **Lier**. Accepte l'accès au réseau local.
+3. Efface l'écran du Terminal avec Cmd + K : ce code donne accès à ta mémoire.
+
+Ensuite, la synchronisation se fait à l'ouverture de l'app et après chaque ajout, si le Mac est allumé sur le même Wi-Fi. Pour la forcer, tire une liste vers le bas. Ce que tu ajoutes dehors attend dans le téléphone : n'efface pas l'app avant d'avoir synchronisé.
+
+Si le Mac refuse quelque chose, par exemple un mot de passe, tu le retrouves dans l'onglet Réglages de l'app.
+
+**iPhone perdu ?** Coupe-le avec la commande ci-dessous, en mettant `iphone` à la place de `telephone`. Cela arrête la synchronisation, mais n'efface pas la copie du téléphone : pour cela, efface l'iPhone depuis iCloud.com.
+
+### Voir et couper les accès
 
 **Voir les clés existantes** et leur dernière utilisation :
 
@@ -262,6 +287,7 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « Le nom a déjà servi » | Choisis un autre nom de clé, par exemple « telephone2 » |
 | « BenLeClone est déjà ouvert » | Attends 10 secondes et relance la commande |
 | « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
+| L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Il ne retrouve pas un souvenir | Essaie d'autres mots dans l'onglet Mémoire |
@@ -277,7 +303,8 @@ tail -20 ~/BenLeClone/journal.txt
 - **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
 - **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
 - **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
-- **Fonctionner sur ton téléphone** ou hors de ce Mac : il faudra un serveur.
+- **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
+- **Sur iPhone** : chercher par sens, effacer un souvenir ou retenir un texte depuis une autre app.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
@@ -288,6 +315,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |
 | 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |
 | 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
 | 1.2 | 30/12/2026 | Corriger et effacer un souvenir, reporter une tâche depuis la page |
