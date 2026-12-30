@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Db, Row, Sql } from "./db.js";
 import type { Embedder } from "./embed.js";
+import { BrainError } from "./erreurs.js";
+import { Journal } from "./journal.js";
 import { findSecret } from "./secrets.js";
 
 export const TYPES = ["fait", "préférence", "décision", "note", "source", "procédure", "conversation"] as const;
@@ -8,12 +10,7 @@ export const STATUTS_PROJET = ["idée", "en cours", "en pause", "terminé"] as c
 export const STATUTS_TACHE = ["à faire", "en cours", "terminée", "abandonnée"] as const;
 export const PRIORITES = ["haute", "moyenne", "basse"] as const;
 
-/** Erreur dont le message est destiné à l'appelant. */
-export class BrainError extends Error {
-  constructor(message: string, readonly status = 400) {
-    super(message);
-  }
-}
+export { BrainError };
 
 export interface NewMemory {
   contenu: string;
@@ -41,9 +38,12 @@ export interface TaskInput {
   echeance?: string;
   priorite?: (typeof PRIORITES)[number];
 }
+/** `null` retire la date ou sort la tâche de son projet ; absent = inchangé. */
 export interface TaskPatch {
+  titre?: string;
+  projet?: string | null;
   statut?: (typeof STATUTS_TACHE)[number];
-  echeance?: string;
+  echeance?: string | null;
   priorite?: (typeof PRIORITES)[number];
 }
 
@@ -75,7 +75,10 @@ function alertes(p: Row): string[] {
 }
 
 export class Brain {
-  constructor(private readonly db: Db, public embedder: Embedder, private readonly timezone = "Europe/Paris") {}
+  readonly journal: Journal;
+  constructor(private readonly db: Db, public embedder: Embedder, private readonly timezone = "Europe/Paris") {
+    this.journal = new Journal(db);
+  }
 
   /** La date du jour chez Ben, AAAA-MM-JJ. */
   today() {
@@ -85,11 +88,13 @@ export class Brain {
   private async projectId(sql: Sql, nom?: string): Promise<string | null> {
     if (!nom?.trim()) return null;
     refuseSecrets(nom);
-    // DO UPDATE sans effet : renvoie l'id que le projet existe déjà ou non.
+    const fait = await this.journal.suivre(sql, "projets", null);
+    // DO UPDATE sans effet : renvoie l'id que le projet existe déjà ou non. xmax = 0 : il vient d'être créé.
     const [row] = await sql.query(
-      "INSERT INTO projets (nom) VALUES ($1) ON CONFLICT (lower(nom)) DO UPDATE SET nom = projets.nom RETURNING id",
+      "INSERT INTO projets (nom) VALUES ($1) ON CONFLICT (lower(nom)) DO UPDATE SET nom = projets.nom RETURNING id, xmax = 0 AS cree",
       [nom.trim()],
     );
+    if (row.cree) await fait(`Projet créé : ${nom.trim()}`, row.id);
     return row.id;
   }
 
@@ -126,6 +131,7 @@ export class Brain {
         return { id: same.id as string, nouveau: false };
       }
       await sql.query("INSERT INTO historique (memoire_id, action, client) VALUES ($1,'création',$2)", [created.id, client]);
+      await (await this.journal.suivre(sql, "memoires", null))(`Souvenir : ${contenu}`, created.id);
       return { id: created.id as string, nouveau: true };
     });
 
@@ -187,10 +193,12 @@ export class Brain {
       if (!before) throw new BrainError("Souvenir introuvable ou oublié.", 404);
       const [twin] = await sql.query("SELECT id FROM memoires WHERE empreinte = $1 AND statut = 'active' AND id <> $2", [hash(contenu), id]);
       if (twin) throw new BrainError(`Un souvenir identique existe déjà (${twin.id}).`, 409);
+      const fait = await this.journal.suivre(sql, "memoires", id);
       await sql.query("INSERT INTO historique (memoire_id, action, avant, client) VALUES ($1,'correction',$2,$3)", [
         id, JSON.stringify({ contenu: before.contenu }), client,
       ]);
       await sql.query("UPDATE memoires SET contenu=$2, empreinte=$3, vecteur=$4, maj_le=now() WHERE id=$1", [id, contenu, hash(contenu), vec(vecteur)]);
+      await fait(`Correction : ${contenu}`);
     });
     return this.read(id);
   }
@@ -221,6 +229,9 @@ export class Brain {
 
   decide(id: string, approuver: boolean, client: string) {
     return this.db.tx(async (sql) => {
+      const [x] = await sql.query("SELECT memoire_id FROM propositions WHERE id = $1", [id]);
+      const decidee = await this.journal.suivre(sql, "propositions", id);
+      const oubliee = x && (await this.journal.suivre(sql, "memoires", x.memoire_id));
       const [p] = await sql.query("UPDATE propositions SET statut = $2 WHERE id = $1 AND statut = 'en attente' RETURNING memoire_id, statut", [
         id, approuver ? "approuvée" : "refusée",
       ]);
@@ -229,6 +240,8 @@ export class Brain {
         await sql.query("UPDATE memoires SET statut = 'oubliée', maj_le = now() WHERE id = $1", [p.memoire_id]);
         await sql.query("INSERT INTO historique (memoire_id, action, client) VALUES ($1,'oubli',$2)", [p.memoire_id, client]);
       }
+      await oubliee?.("Souvenir oublié");
+      await decidee(approuver ? "Oubli accepté" : "Oubli refusé");
       return { statut: p.statut };
     });
   }
@@ -245,6 +258,7 @@ export class Brain {
           await sql.query("INSERT INTO effaces (empreinte) VALUES ($1) ON CONFLICT DO NOTHING", [hash(texte)]);
       }
       await sql.query("DELETE FROM memoires WHERE id = $1", [id]);
+      await this.journal.definitif(sql, id, "Souvenir effacé");
       return { efface: id };
     });
   }
@@ -254,11 +268,13 @@ export class Brain {
     return this.db.tx(async (sql) => {
       const id = await this.projectId(sql, input.nom);
       if (!id) throw new BrainError("Nom de projet vide.");
+      const fait = await this.journal.suivre(sql, "projets", id);
       const [row] = await sql.query(
         `UPDATE projets SET but = coalesce($2, but), statut = coalesce($3, statut),
            prochain_pas = coalesce($4, prochain_pas), maj_le = now() WHERE id = $1 RETURNING *`,
         [id, input.but ?? null, input.statut ?? null, input.prochain_pas ?? null],
       );
+      await fait(`Projet modifié : ${row.nom}`);
       return row;
     });
   }
@@ -341,8 +357,10 @@ export class Brain {
     await this.db.tx(async (sql) => {
       const [avant] = await sql.query("SELECT p.nom AS projet FROM memoires m LEFT JOIN projets p ON p.id = m.projet_id WHERE m.id = $1 AND m.statut = 'active' FOR UPDATE OF m", [id]);
       if (!avant) throw new BrainError("Souvenir introuvable ou oublié.", 404);
+      const fait = await this.journal.suivre(sql, "memoires", id);
       await sql.query("INSERT INTO historique (memoire_id, action, avant, client) VALUES ($1,'classement',$2,$3)", [id, JSON.stringify(avant), client]);
       await sql.query("UPDATE memoires SET projet_id = $2 WHERE id = $1", [id, await this.projectId(sql, projet ?? undefined)]);
+      await fait(projet ? `Souvenir rangé dans ${projet}` : "Souvenir sorti de son projet");
     });
     return this.read(id);
   }
@@ -356,19 +374,27 @@ export class Brain {
          ON CONFLICT (id) DO NOTHING RETURNING *`,
         [input.titre.trim(), projet, input.echeance ?? null, input.priorite ?? "moyenne", client, idVoulu ?? null],
       );
+      if (row) await (await this.journal.suivre(sql, "taches", null))(`Tâche ajoutée : ${row.titre}`, row.id);
       return row ?? (await sql.query("SELECT * FROM taches WHERE id = $1", [idVoulu]))[0];
     });
   }
 
-  async updateTask(id: string, patch: TaskPatch) {
-    const [row] = await this.db.query(
-      `UPDATE taches SET reports = reports + CASE WHEN $3::date > echeance THEN 1 ELSE 0 END,
-         statut = coalesce($2, statut), echeance = coalesce($3::date, echeance), priorite = coalesce($4, priorite), maj_le = now()
-       WHERE id = $1 RETURNING *`,
-      [id, patch.statut ?? null, patch.echeance ?? null, patch.priorite ?? null],
-    );
-    if (!row) throw new BrainError("Tâche introuvable.", 404);
-    return row;
+  updateTask(id: string, patch: TaskPatch): Promise<Row> {
+    refuseSecrets(patch.titre);
+    return this.db.tx(async (sql) => {
+      const fait = await this.journal.suivre(sql, "taches", id);
+      const projet = patch.projet ? await this.projectId(sql, patch.projet) : null;
+      const [row] = await sql.query(
+        `UPDATE taches SET reports = reports + CASE WHEN $3::date > echeance THEN 1 ELSE 0 END,
+           statut = coalesce($2, statut), echeance = CASE WHEN $5::boolean THEN $3::date ELSE echeance END, priorite = coalesce($4, priorite),
+           titre = coalesce($6, titre), projet_id = CASE WHEN $7::boolean THEN $8::uuid ELSE projet_id END, maj_le = now()
+         WHERE id = $1 RETURNING *`,
+        [id, patch.statut ?? null, patch.echeance ?? null, patch.priorite ?? null, patch.echeance !== undefined, patch.titre?.trim() || null, patch.projet !== undefined, projet],
+      );
+      if (!row) throw new BrainError("Tâche introuvable.", 404);
+      await fait(`${patch.statut ? `Tâche ${patch.statut}` : "Tâche modifiée"} : ${row.titre}`);
+      return row;
+    });
   }
 
   /** Tâches ouvertes, les plus urgentes d'abord. */

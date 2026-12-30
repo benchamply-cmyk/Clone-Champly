@@ -4,7 +4,7 @@ import { enClair, ordreRoutine, type Automatismes } from "./automatismes.js";
 import { BrainError, type Brain, type TaskPatch } from "./brain.js";
 import { lancer, ordreLancer, ordreMontrer, reconnaitre, repondre } from "./competences.js";
 import type { Row } from "./db.js";
-import { ordreDirect, ordrePas, ordreTache } from "./ordres.js";
+import { ordreAnnuler, ordreDirect, ordrePas, ordreTache } from "./ordres.js";
 import { etiquette, ligneProjet, norm, point, projetCite } from "./projets.js";
 import type { Referentiel } from "./referentiel.js";
 import { schemas } from "./schemas.js";
@@ -68,7 +68,15 @@ export class Agent {
     const routine = this.moyens.auto && ordreRoutine(sansProjet);
     const pas = ordrePas(question);
     const lance = ordreLancer(sansProjet, projets);
-    if ((ordre || tache || pas || lance || routine) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    const annule = ordreAnnuler(question);
+    if ((ordre || tache || pas || lance || routine || annule) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    if (annule) {
+      const { libelle } = await this.brain.journal.annuler(client.nom);
+      void this.brain.backfill().catch((err) => console.error(err));
+      yield { type: "ecrit", texte: `Annulé : ${libelle}` };
+      yield { type: "fin" };
+      return;
+    }
     if (pas) {
       const cible = projets.find((p) => norm(p.nom) === norm(pas.projet));
       if (!cible) throw new BrainError(`Je ne connais pas de projet « ${pas.projet} ». Crée-le d'abord dans l'onglet Projets.`, 404);
@@ -224,7 +232,7 @@ export class Agent {
     const { id, ...maj } = lu.data;
     const tache = (await this.brain.tasks()).find((t) => t.id === id);
     if (!tache || !Object.keys(maj).length) return null;
-    return { type: "proposer", texte: `${tache.titre} → ${Object.values(maj).join(" · ")}`, tache: id, maj };
+    return { type: "proposer", texte: `${tache.titre} → ${Object.entries(maj).map(([quoi, v]) => v ?? `sans ${quoi === "echeance" ? "date" : quoi}`).join(" · ")}`, tache: id, maj };
   }
 
   // Une erreur d'outil revient au modèle, qui peut se corriger ou l'expliquer.

@@ -88,6 +88,8 @@ Tout fonctionne sans modèle de langage.
   n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est une compétence, qui se lance en tâches.
 - **Automatismes** (`src/automatismes.ts`) : routines dictées, et tâches créées par règles pour les projets « en cours »,
   cinq ouvertes au plus. `AUTOMATISMES=non` éteint les règles, pas les routines.
+- **Annulation** (`src/journal.ts`) : chaque demande faite par l'API est notée et se défait en entier, pendant un jour.
+  Un effacement est définitif et purge ces notes.
 - **Vérification croisée** (`src/verifier.ts`) : compare les phrases proches de sources différentes et signale les valeurs
   ou négations qui s'opposent. Elle montre l'écart et ses sources, sans dire laquelle est vraie.
 - **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).

@@ -16,7 +16,7 @@ export function reconnaitre(question: string): Demande | null {
   const q = norm(question);
   if (/^(mes |tes |les |quelles sont tes )?(competences|procedures)( disponibles)?$|^que sais tu faire$/.test(q)) return "liste";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?(point du jour|brief( du (jour|matin))?)$/.test(q)) return "jour";
-  if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$/.test(q)) return "semaine";
+  if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$|^(fais |fais moi )?(la |ma )?revue (de |de la |de ma )?semaine$/.test(q)) return "semaine";
   if (/^par quoi (je |dois je )?commence(r)?( aujourd hui)?$|^(que|qu est ce que je) (dois je )?(fais je |fais |faire )(maintenant|aujourd hui|en premier)$|^(mes |quelles sont mes )?priorites( du jour)?$/.test(q)) return "commencer";
   if (/^(mes |les |quelles sont mes )?routines$/.test(q)) return "routines";
   if (/^(verifie|verification|croise)( (de )?(mes |les |tes )?(infos?|informations?|sources?|souvenirs?))?$/.test(q)) return "verification";
@@ -135,6 +135,7 @@ async function catalogue(ref?: Referentiel): Promise<string> {
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",
+    "• Annule (ta dernière action)",
     "• Vérifie mes infos, ou : Vérifie que …",
     "• Mes routines ?, et pour en créer une : Chaque lundi : …",
     "",

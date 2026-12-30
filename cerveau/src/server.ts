@@ -6,7 +6,7 @@ import { config } from "./config.js";
 import { copieDuJour } from "./copie.js";
 import { actualiser, GitHub, lireCle } from "./github.js";
 import { ouvrirBase } from "./ouvrir.js";
-import { lireHeures, notifierMac, rappeler } from "./rappels.js";
+import { lireHeures, lireJour, notifierMac, rappeler, rappelerBilan } from "./rappels.js";
 import { Referentiel } from "./referentiel.js";
 import { buildSynchro, iphoneLie, PORT_SYNCHRO } from "./synchro.js";
 import { Verificateur } from "./verifier.js";
@@ -52,6 +52,7 @@ let automatique: Promise<void> = Promise.resolve();
 const passerAutomatismes = () =>
   (automatique = automatique.then(async () => {
     try {
+      await brain.journal.purger();
       const { routines, creees, resolues } = await auto.passer();
       if (routines || creees || resolues) app.log.info(`Automatismes : ${routines + creees} tâche(s) créée(s), ${resolues} retirée(s)`);
     } catch (err) {
@@ -84,12 +85,14 @@ setInterval(suivreCode, 60 * 60_000).unref();
 
 if (config.rappels && process.platform === "darwin") {
   const heures = lireHeures(config.rappels);
+  const jourBilan = lireJour(config.bilan);
   let enCours = false;
   setInterval(async () => {
     if (enCours) return;
     enCours = true;
     try {
       if (await rappeler(db, brain, heures, config.timezone, notifierMac)) app.log.info("Rappel envoyé");
+      if (jourBilan !== null && (await rappelerBilan(db, brain, jourBilan, heures, config.timezone, notifierMac))) app.log.info("Bilan envoyé");
     } catch (err) {
       app.log.error(`Rappel échoué : ${err instanceof Error ? err.message : err}`);
     } finally {

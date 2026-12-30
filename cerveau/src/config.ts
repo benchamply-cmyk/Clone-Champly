@@ -13,6 +13,8 @@ export const config = {
   backupDir: process.env.BACKUP_DIR ?? "",
   /** Heures des rappels sur Mac, par exemple « 08:30,18:00 » ; vide = aucun. */
   rappels: process.env.RAPPELS ?? "",
+  /** Jour de la notification du bilan de la semaine, au dernier rappel de la journée ; vide = aucune. */
+  bilan: process.env.BILAN ?? "vendredi",
   /** Tâches créées par des règles (projet sans prochain pas, silence, PR qui attend). Les routines ne sont pas concernées. */
   automatismes: process.env.AUTOMATISMES !== "non",
   /** Clé GitHub en lecture seule. Sur Mac, elle est plutôt rangée dans DATA_DIR par la commande « github ». */
