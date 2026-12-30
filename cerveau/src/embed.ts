@@ -6,11 +6,15 @@ export interface Embedder {
 
 export const noEmbedder: Embedder = { embed: async () => null, ready: () => false };
 
-/** Modèle multilingue local (384 dimensions), téléchargé au premier démarrage puis gardé en cache. */
-export async function localEmbedder(cacheDir: string, model = "Xenova/multilingual-e5-small"): Promise<Embedder> {
+/**
+ * Modèle multilingue local (384 dimensions). Il est téléchargé une seule fois, à l'installation (telecharger = true) ;
+ * ensuite, tout accès au réseau est interdit.
+ */
+export async function localEmbedder(dossier: string, telecharger = false): Promise<Embedder> {
   const { env, pipeline } = await import("@huggingface/transformers");
-  env.cacheDir = cacheDir;
-  const extract = await pipeline("feature-extraction", model, { dtype: "q8" });
+  env.cacheDir = dossier;
+  env.allowRemoteModels = telecharger;
+  const extract = await pipeline("feature-extraction", "Xenova/multilingual-e5-small", { dtype: "q8" });
   return {
     ready: () => true,
     async embed(text, role) {

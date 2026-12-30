@@ -4,6 +4,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { createServer, type Server } from "node:http";
+import { Agent, ordreDirect } from "../src/agent.js";
 import { buildApp } from "../src/app.js";
 import { createClient, revokeClient } from "../src/auth.js";
 import { Brain } from "../src/brain.js";
@@ -36,6 +38,11 @@ const fakeEmbedder: Embedder = {
   },
 };
 
+// Faux Ollama : rejoue les réponses prévues et garde les demandes reçues.
+const scenario: object[][] = [];
+const recu: any[] = [];
+let ollama: Server;
+
 let db: Db, brain: Brain, app: Awaited<ReturnType<typeof buildApp>>, url: string;
 const keys: Record<string, string> = {};
 before(async () => {
@@ -43,7 +50,19 @@ before(async () => {
   await migrate(db);
   await migrate(db); // relançable
   brain = new Brain(db, fakeEmbedder);
-  app = await buildApp(db, brain);
+  ollama = createServer(async (req, res) => {
+    let corps = "";
+    for await (const c of req) corps += c;
+    recu.push(JSON.parse(corps));
+    const flux = (scenario.shift() ?? []).map((m) => JSON.stringify({ message: m })).join("\n") + "\n";
+    // Coupé n'importe où, même au milieu d'une ligne ou d'un accent.
+    const octets = Buffer.from(flux);
+    for (let i = 0; i < octets.length; i += 7) res.write(octets.subarray(i, i + 7));
+    res.end();
+  });
+  await new Promise<void>((ok) => ollama.listen(0, "127.0.0.1", ok));
+  const agent = new Agent(brain, `http://127.0.0.1:${(ollama.address() as any).port}`, "essai");
+  app = await buildApp(db, brain, { mcp: true, agent });
   url = await app.listen({ port: 0, host: "127.0.0.1" });
   keys.lecteur = await createClient(db, "lecteur", ["lecture"]);
   keys.claude = await createClient(db, "claude", ["lecture", "ecriture"]);
@@ -51,6 +70,7 @@ before(async () => {
 });
 after(async () => {
   await app.close();
+  ollama.close();
   await db.close();
 });
 
@@ -176,4 +196,86 @@ test("MCP : outils filtrés par droit, écriture puis recherche", async () => {
   await assert.rejects(new McpClient({ name: "x", version: "1" }).connect(new StreamableHTTPClientTransport(new URL(url + "/mcp")) as any));
   await reader.close();
   await claude.close();
+});
+
+async function discuter(who: string, texte: string) {
+  const res = await fetch(url + "/api/discuter", {
+    method: "POST",
+    headers: { authorization: `Bearer ${keys[who]}`, "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: texte }] }),
+  });
+  return (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+}
+const outil = (name: string, args: object) => ({ content: "", tool_calls: [{ function: { name, arguments: args } }] });
+
+test("agent local : utilise la mémoire, se corrige, répond au fil de l'eau", async () => {
+  recu.length = 0;
+  scenario.push([outil("retenir", { contenu: "" })], [outil("retenir", { contenu: "Le cerveau tourne en local", type: "décision" })], [{ content: "C'est " }, { content: "noté, à été." }]);
+  const ev = await discuter("claude", "Tout est local maintenant");
+  assert.deepEqual(ev.map((e) => e.type), ["ecrit", "texte", "texte", "fin"]);
+  assert.equal(ev[2].texte, "noté, à été.");
+  assert.match(recu[1].messages.at(-1).content, /arguments invalides/);
+  assert.equal((await brain.search({ requete: "cerveau local" }))[0].contenu, "Le cerveau tourne en local");
+});
+
+test("agent local : une clé de lecture ne peut rien écrire, même si le modèle essaie", async () => {
+  recu.length = 0;
+  scenario.push([outil("retenir", { contenu: "Écriture interdite zzz" })], [{ content: "Impossible." }]);
+  await discuter("lecteur", "Note ça");
+  assert.ok(!recu[0].tools.some((o: any) => o.function.name === "retenir"));
+  assert.match(recu[1].messages.at(-1).content, /outil inconnu/);
+  assert.equal((await db.query("SELECT 1 FROM memoires WHERE contenu LIKE '%zzz%'")).length, 0);
+});
+
+test("agent local : « retiens » n'a pas besoin du modèle, et la mémoire est fournie d'office", async () => {
+  assert.deepEqual(ordreDirect("Retiens cette décision : on garde tout"), { type: "décision", contenu: "On garde tout" });
+  assert.deepEqual(ordreDirect("retiens que Léa arrive mardi"), { type: "note", contenu: "Léa arrive mardi" });
+  assert.equal(ordreDirect("Retiens qu’il pleut")?.contenu, "Il pleut");
+  assert.equal(ordreDirect("Tu retiens quoi de moi ?"), null);
+  assert.equal(ordreDirect("Retiens-tu mes projets ?"), null);
+  recu.length = 0;
+  const ev = await discuter("claude", "Retiens que le girafon habite à Nantes");
+  assert.deepEqual(ev.map((e) => e.type), ["ecrit", "fin"]);
+  assert.equal(recu.length, 0);
+  assert.equal((await discuter("lecteur", "Retiens que non")).at(-1).type, "erreur");
+  scenario.push([{ content: "À Nantes." }]);
+  await discuter("claude", "Où habite le girafon ?");
+  assert.match(recu[0].messages.at(-1).content, /girafon habite à Nantes/);
+});
+
+test("agent local : une question n'écrit rien, modifier une tâche demande confirmation", async () => {
+  recu.length = 0;
+  const { id } = await brain.addTask({ titre: "Peindre le portail" }, "t");
+  scenario.push([outil("maj_tache", { id, statut: "terminée" })], [{ content: "✓ Fait" }]);
+  const q = await discuter("claude", "Et le portail ?");
+  assert.deepEqual(q.map((e) => e.type), ["texte", "fin"]);
+  assert.equal(q[0].texte, " Fait");
+  assert.deepEqual(recu[0].tools.map((o: any) => o.function.name), ["chercher"]);
+  scenario.push([outil("maj_tache", { id, statut: "terminée" })], [{ content: "À confirmer." }]);
+  const p = await discuter("claude", "J'ai fini le portail.");
+  assert.deepEqual(p[0], { type: "proposer", texte: "Peindre le portail → terminée", tache: id, maj: { statut: "terminée" } });
+  assert.equal((await brain.tasks()).find((t) => t.id === id)?.statut, "à faire");
+});
+
+test("agent local : s'arrête s'il tourne en rond, signale un modèle éteint", async () => {
+  recu.length = 0;
+  for (let i = 0; i < 6; i++) scenario.push([outil("chercher", { requete: "x" })]);
+  assert.equal((await discuter("lecteur", "Boucle")).at(-1).type, "fin");
+  assert.equal(recu.length, 4);
+  assert.equal(recu[3].tools.length, 0);
+  scenario.length = 0;
+  const eteint = new Agent(brain, "http://127.0.0.1:1", "essai");
+  await assert.rejects(async () => {
+    for await (const _ of eteint.discuter([{ role: "user", content: "x" }], { nom: "t", droits: ["lecture"] }, new AbortController().signal));
+  }, /ne répond pas/);
+});
+
+test("connecteur externe fermé par défaut, interface sans ressource extérieure", async () => {
+  const ferme = await buildApp(db, brain);
+  assert.equal((await ferme.inject({ method: "POST", url: "/mcp", headers: { authorization: `Bearer ${keys.ben}` } })).statusCode, 404);
+  const page = await ferme.inject("/");
+  assert.equal(page.statusCode, 200);
+  assert.match(page.headers["content-security-policy"] as string, /connect-src 'self'/);
+  assert.doesNotMatch(page.body, /https?:\/\//);
+  await ferme.close();
 });

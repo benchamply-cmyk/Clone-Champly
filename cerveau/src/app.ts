@@ -1,7 +1,9 @@
+import { readFile } from "node:fs/promises";
 import rateLimit from "@fastify/rate-limit";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import { ZodError, type ZodType } from "zod";
+import type { Agent } from "./agent.js";
 import { authenticate, type Client, type Droit } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
@@ -13,7 +15,7 @@ declare module "fastify" {
   interface FastifyContextConfig { droit?: Droit; public?: boolean }
 }
 
-export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean } = {}) {
+export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean; mcp?: boolean; agent?: Agent } = {}) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false, bodyLimit: 256 * 1024 });
   await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
   app.decorateRequest("client");
@@ -47,6 +49,45 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     return { ok: true };
   });
 
+  // L'interface : fichiers du serveur, aucune ressource extérieure (imposé au navigateur par la CSP).
+  for (const [url, fichier, type] of [
+    ["/", "index.html", "text/html"],
+    ["/app.js", "app.js", "text/javascript"],
+    ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
+    ["/icone.svg", "icone.svg", "image/svg+xml"],
+  ] as const) {
+    const contenu = await readFile(new URL(`../web/${fichier}`, import.meta.url));
+    app.get(url, { config: { public: true } }, async (_req, reply) =>
+      reply
+        .type(`${type}; charset=utf-8`)
+        .header("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        .header("x-content-type-options", "nosniff")
+        .header("referrer-policy", "no-referrer")
+        .header("cache-control", "no-cache")
+        .send(contenu),
+    );
+  }
+
+  // Une ligne JSON par événement : la réponse s'affiche au fil de l'eau, même avec un modèle lent.
+  app.post("/api/discuter", lecture, async (req, reply) => {
+    const { messages } = body(s.discussion, req);
+    if (!opts.agent) throw new BrainError("Aucun modèle local configuré.", 503);
+    const stop = new AbortController();
+    reply.hijack();
+    reply.raw.on("close", () => stop.abort());
+    reply.raw.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" });
+    const envoyer = (e: unknown) => reply.raw.write(JSON.stringify(e) + "\n");
+    try {
+      for await (const e of opts.agent.discuter(messages, req.client, stop.signal)) envoyer(e);
+    } catch (err) {
+      if (!stop.signal.aborted) {
+        req.log.error(err);
+        envoyer({ type: "erreur", texte: err instanceof BrainError ? err.message : "Erreur interne." });
+      }
+    }
+    reply.raw.end();
+  });
+
   app.get("/api/moi", lecture, async (req) => ({ ...req.client, ...(await brain.stats()) }));
   app.get("/api/contexte", lecture, async (req) => brain.context(query(s.filtre, req).projet));
   app.get("/api/memoires", lecture, async (req) => brain.search(query(s.recherche, req)));
@@ -69,21 +110,23 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.post("/api/taches", ecriture, async (req, reply) => reply.code(201).send(await brain.addTask(body(s.tache, req), req.client.nom)));
   app.patch("/api/taches/:id", ecriture, async (req) => brain.updateTask(id(req), body(s.majTache, req)));
 
-  app.post("/mcp", lecture, async (req, reply) => {
-    const server = mcpServer(brain, req.client);
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    reply.hijack();
-    reply.raw.on("close", () => void server.close());
-    try {
-      await server.connect(transport as any);
-      await transport.handleRequest(req.raw, reply.raw, req.body);
-    } catch (err) {
-      req.log.error(err);
-      if (!reply.raw.headersSent) reply.raw.writeHead(500);
-      reply.raw.end();
-    }
-  });
-  // Sans session, il n'y a ni flux à ouvrir ni session à fermer.
-  app.route({ method: ["GET", "DELETE"], url: "/mcp", ...lecture, handler: async (_req, reply) => reply.code(405).header("allow", "POST").send() });
+  if (opts.mcp) {
+    app.post("/mcp", lecture, async (req, reply) => {
+      const server = mcpServer(brain, req.client);
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      reply.hijack();
+      reply.raw.on("close", () => void server.close());
+      try {
+        await server.connect(transport as any);
+        await transport.handleRequest(req.raw, reply.raw, req.body);
+      } catch (err) {
+        req.log.error(err);
+        if (!reply.raw.headersSent) reply.raw.writeHead(500);
+        reply.raw.end();
+      }
+    });
+    // Sans session, il n'y a ni flux à ouvrir ni session à fermer.
+    app.route({ method: ["GET", "DELETE"], url: "/mcp", ...lecture, handler: async (_req, reply) => reply.code(405).header("allow", "POST").send() });
+  }
   return app;
 }

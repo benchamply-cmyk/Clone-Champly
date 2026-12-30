@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "start": "node dist/server.js",
-    "cli": "node dist/cli.js"
+    "cli": "node dist/cli.js",
+    "modele": "tsx src/installer-modele.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.1",

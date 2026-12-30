@@ -33,6 +33,13 @@ export const schemas = {
     statut: z.enum(STATUTS_PROJET).optional(),
     prochain_pas: z.string().max(500).optional(),
   }),
+  discussion: z.object({
+    messages: z
+      .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(20000) }))
+      .min(1)
+      .max(40)
+      .refine((m) => m.at(-1)!.role === "user", "le dernier message doit venir de l'utilisateur"),
+  }),
   filtre: z.object({ projet: court.optional() }),
   tache: z.object({
     titre: z.string().trim().min(1).max(500),

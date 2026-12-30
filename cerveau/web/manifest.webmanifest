@@ -1,0 +1,2 @@
+{ "name": "BenLeClone", "short_name": "BenLeClone", "lang": "fr", "start_url": "/", "display": "standalone",
+  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" }] }

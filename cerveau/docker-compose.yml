@@ -4,18 +4,37 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://cerveau:${POSTGRES_PASSWORD:?à renseigner dans .env}@db:5432/cerveau
-      TRUST_PROXY: ${TRUST_PROXY:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       TZ_BEN: ${TZ_BEN:-Europe/Paris}
-    volumes:
-      - modeles:/modeles
+      OLLAMA_URL: http://ollama:11434
+      MODELE: ${MODELE:-qwen3.5:2b}
+      MCP_ACTIF: ${MCP_ACTIF:-false}
+    networks: [acces, interne]
     ports:
-      - "127.0.0.1:8787:8787" # jamais exposé en direct : le proxy HTTPS ou le tunnel se place devant
+      - "${ADRESSE:-127.0.0.1}:8787:8787" # proxy ou VPN, jamais exposé en direct sur Internet
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped
 
-  db: # aucun port ouvert vers l'extérieur
+  ollama: # le modèle de langage, sans aucun accès à Internet
+    image: ollama/ollama:latest
+    networks: [interne]
+    volumes:
+      - modeles:/root/.ollama
+    restart: unless-stopped
+
+  installer-modele: # à lancer une fois : docker compose run --rm installer-modele
+    profiles: [installation]
+    image: ollama/ollama:latest
+    networks: [acces]
+    volumes:
+      - modeles:/root/.ollama
+    entrypoint: ["bash", "-c"]
+    command: ["ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${MODELE:-qwen3.5:2b}"]
+
+  db: # aucun port ouvert, aucun accès à Internet
     image: pgvector/pgvector:pg17
+    networks: [interne]
     environment:
       POSTGRES_DB: cerveau
       POSTGRES_USER: cerveau
@@ -30,6 +49,7 @@ services:
 
   sauvegarde: # une copie par jour, 14 jours gardés, dans ./sauvegardes
     image: pgvector/pgvector:pg17
+    networks: [interne]
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
     volumes:
@@ -51,6 +71,11 @@ services:
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped
+
+networks:
+  acces:
+  interne:
+    internal: true
 
 volumes:
   base:

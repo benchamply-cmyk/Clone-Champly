@@ -1,36 +1,50 @@
 # BenLeClone — le cerveau
 
-Mémoire numérique de Ben, sur son propre serveur. Claude n'est qu'un client parmi d'autres : tout outil qui sait
-appeler une adresse web peut l'enrichir et l'interroger.
+Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
+Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
 
 | Porte d'entrée | Pour |
 |---|---|
-| `/mcp` (connecteur) | Claude, Claude Code et les autres outils compatibles MCP |
+| Page web `/` | Ordinateur et téléphone : discuter, chercher, tâches, oublis à valider |
 | `/api/*` | Raccourcis du téléphone, scripts, automatisations |
 | `extension/` | Navigateurs Chrome, Edge, Brave, Arc |
+| `/mcp` | IA externes compatibles. **Fermé par défaut** (`MCP_ACTIF=true` pour l'ouvrir) |
 
 ## Installer
 
-Prérequis : Docker, et un proxy HTTPS ou un tunnel qui pointe vers `127.0.0.1:8787`.
+Prérequis : Docker. Internet sert seulement ici, pour récupérer les programmes et les modèles.
 
 ```bash
 cp .env.example .env   # puis renseigner POSTGRES_PASSWORD
+docker compose run --rm installer-modele
 docker compose up -d --build
 ```
 
-Créer une clé par appareil ou outil. Elle ne s'affiche qu'une fois ; ne jamais donner `admin` à une IA.
+Créer une clé par appareil. Elle ne s'affiche qu'une fois.
 
 ```bash
 docker compose exec cerveau node dist/cli.js cle ben lecture,ecriture,admin
-docker compose exec cerveau node dist/cli.js cle claude lecture,ecriture
-docker compose exec cerveau node dist/cli.js revoquer claude
+docker compose exec cerveau node dist/cli.js cle telephone lecture,ecriture
+docker compose exec cerveau node dist/cli.js revoquer telephone
 ```
 
-- **Claude** : Customize > Connectors, ajouter un connecteur personnalisé vers `https://<adresse>/mcp`, avec la clé en `Bearer`.
-- **Navigateur** : `chrome://extensions` > mode développeur > charger le dossier `extension/`.
-- **Téléphone** : un raccourci qui fait `POST /api/memoires` avec `{"contenu":"…"}` et l'en-tête `Authorization: Bearer <clé>`.
+- **Accès de partout** : un VPN personnel (WireGuard) vers le serveur, avec `ADRESSE` réglée sur son adresse VPN.
+  Rien n'est alors exposé sur Internet.
+- **Navigateur** : `chrome://extensions` > mode développeur > charger le dossier `extension/`. L'extension exige HTTPS,
+  sauf sur le serveur lui-même.
+- **Téléphone** : la page web, ou un raccourci qui fait `POST /api/memoires` avec `{"contenu":"…"}` et l'en-tête
+  `Authorization: Bearer <clé>`.
 
-Importer l'inventaire des chats d'un export Claude (titre, date, lien, première demande) :
+## L'agent local
+
+- « Retiens que… » ou « Retiens cette décision : … » est exécuté par le serveur sans passer par le modèle : immédiat et sûr.
+- Pour le reste, le modèle reçoit d'office les souvenirs et tâches liés à la question.
+- Un petit modèle se trompe et peut affirmer à tort avoir agi. Seules les lignes « ✓ », écrites par le serveur, font foi.
+  Une question n'écrit jamais rien, et modifier une tâche existante demande un clic.
+- `MODELE` accepte tout modèle Ollama qui gère les outils. Éviter `qwen3:4b`, qui raisonne à voix haute et répond
+  en plus d'une minute sans carte graphique.
+
+Facultatif : récupérer l'inventaire de ses anciens chats depuis un export Claude (titre, date, lien, première demande) :
 
 ```bash
 docker compose cp conversations.json cerveau:/tmp/c.json
@@ -46,6 +60,7 @@ Droits : `lecture`, `ecriture`, `admin`.
 |---|---|---|
 | GET | `/sante` | public |
 | GET | `/api/moi` | lecture |
+| POST | `/api/discuter` `{messages}` (réponse en flux NDJSON) | lecture |
 | GET | `/api/contexte?projet=` | lecture |
 | GET | `/api/memoires?requete=&projet=&type=&limite=` | lecture |
 | GET | `/api/memoires/:id` | lecture |
@@ -61,8 +76,9 @@ Droits : `lecture`, `ecriture`, `admin`.
 
 ## Fonctionnement
 
-- **Recherche** : mots (français) et sens, fusionnés, puis pondérés par les avis. Le modèle de sens tourne sur le
-  serveur ; il est téléchargé depuis Hugging Face au premier démarrage. Sans lui, la recherche par mots continue.
+- **Recherche** : mots (français) et sens, fusionnés, puis pondérés par les avis. Le modèle de sens est
+  intégré à l'image Docker. Sans lui, la recherche par mots continue.
+- **Isolement** : la base et le modèle de langage sont sur un réseau Docker sans accès à Internet.
 - **Doublons** : identiques refusés, proches signalés.
 - **Historique** : une correction garde l'ancienne version. Un oubli demandé par un client attend la validation admin.
 - **Secrets** : clés, mots de passe, cartes et IBAN évidents sont refusés. C'est un filet, pas une garantie. L'exclusion
