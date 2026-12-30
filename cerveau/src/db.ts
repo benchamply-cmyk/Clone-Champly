@@ -64,7 +64,7 @@ async function verrouiller(dossier: string): Promise<() => Promise<void>> {
     rmSync(chemin, { force: true });
     prise = await ecouter();
   }
-  if (!prise) throw new Error("BenLeClone est déjà ouvert : arrête-le avant d'utiliser cette commande.");
+  if (!prise) throw new Error("Ben Le Clone est déjà ouvert : arrête-le avant d'utiliser cette commande.");
   prise.unref();
   return () => new Promise((ok) => prise.close(() => ok()));
 }

@@ -2,7 +2,7 @@
 
 Choisir quoi faire en premier, et quoi ne pas faire.
 
-## Comment BenLeClone classe tes tâches
+## Comment Ben Le Clone classe tes tâches
 
 « Par quoi je commence ? » applique des règles fixes, dans cet ordre d'importance : en retard, pour aujourd'hui, dans les trois jours, dans la semaine, priorité haute, reportée trois fois ou plus. Les tâches des projets en pause descendent. Il ne connaît ni l'enjeu réel ni ta fatigue : son classement est un point de départ.
 

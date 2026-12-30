@@ -28,7 +28,7 @@ public struct Lien: Codable, Equatable, Sendable {
               let adresse = champ("a").flatMap(URL.init(string:)), adresse.scheme == "http",
               // Jamais une adresse sur Internet : la mémoire ne va que vers une machine du réseau local.
               let hote = adresse.host?.lowercased(), hote.hasSuffix(".local") || hote == "localhost"
-        else { throw ErreurSynchro("Ce code ne vient pas de BenLeClone.") }
+        else { throw ErreurSynchro("Ce code ne vient pas de Ben Le Clone.") }
         (self.adresse, self.id, self.cle) = (adresse, id.lowercased(), cle)
     }
 
@@ -82,6 +82,6 @@ public func synchroniser(_ lien: Lien, _ operations: [Geste], session: URLSessio
         let clair = try ouvrir(JSONDecoder().decode(Retour.self, from: donnees).boite, cle: lien.cle, contexte: "benleclone-1:reponse:\(lien.id):\(empreinte(boite))")
         return try JSONDecoder().decode(Reponse.self, from: clair)
     } catch {
-        throw ErreurSynchro("Réponse du Mac illisible. BenLeClone est-il à jour des deux côtés ?")
+        throw ErreurSynchro("Réponse du Mac illisible. Ben Le Clone est-il à jour des deux côtés ?")
     }
 }

@@ -107,13 +107,13 @@ async function dechiffrer(fichier: string, cle: Buffer, sortie: Writable) {
   const sceau = Buffer.alloc(SCEAU);
   try {
     taille = (await h.stat()).size;
-    if (taille < ENTETE + SCEAU) throw new BrainError("Ce fichier n'est pas une sauvegarde de BenLeClone.");
+    if (taille < ENTETE + SCEAU) throw new BrainError("Ce fichier n'est pas une sauvegarde de Ben Le Clone.");
     await h.read(debut, 0, ENTETE, 0);
     await h.read(sceau, 0, SCEAU, taille - SCEAU);
   } finally {
     await h.close();
   }
-  if (!debut.subarray(0, MARQUE.length).equals(MARQUE)) throw new BrainError("Ce fichier n'est pas une sauvegarde de BenLeClone.");
+  if (!debut.subarray(0, MARQUE.length).equals(MARQUE)) throw new BrainError("Ce fichier n'est pas une sauvegarde de Ben Le Clone.");
   if (!debut.subarray(MARQUE.length, MARQUE.length + 8).equals(empreinte(cle))) throw new BrainError("Ce code n'ouvre pas cette sauvegarde : elle a été faite avec un autre code.");
   const d = createDecipheriv("aes-256-gcm", cle, debut.subarray(-12), { authTagLength: SCEAU }).setAAD(debut).setAuthTag(sceau);
   try {
@@ -283,7 +283,7 @@ export class Sauvegardes {
     const dossier = resolve(chemin);
     if (!(await disponible(dossier))) throw new BrainError(`Dossier introuvable, ou disque non branché : ${dossier}`);
     const chezLui = resolve(this.donnees, "..");
-    if (dossier === chezLui || dossier.startsWith(chezLui + sep)) throw new BrainError("Choisis un dossier hors de BenLeClone : une copie au même endroit ne protège de rien.");
+    if (dossier === chezLui || dossier.startsWith(chezLui + sep)) throw new BrainError("Choisis un dossier hors de Ben Le Clone : une copie au même endroit ne protège de rien.");
     const avant = await this.lire();
     const r = avant ?? { code: ecrireCode(randomBytes(32)), destinations: [] };
     if (!r.destinations.some((d) => d.dossier === dossier)) r.destinations.push({ dossier, depuis: new Date().toISOString() });

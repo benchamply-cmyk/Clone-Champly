@@ -249,9 +249,10 @@ export class Brain {
   /** Effacement réel et définitif, historique compris. D'un souvenir importé, il reste une empreinte. Réservé à l'accès admin. */
   async erase(id: string) {
     return this.db.tx(async (sql) => {
-      const [m] = await sql.query("SELECT contenu, source_url, origine FROM memoires WHERE id = $1 FOR UPDATE", [id]);
+      const [m] = await sql.query("SELECT contenu, type, source_url, origine FROM memoires WHERE id = $1 FOR UPDATE", [id]);
       if (!m) throw new BrainError("Souvenir introuvable.", 404);
-      if (m.origine === "import-claude") {
+      // Sans cela, l'extension ou un prochain import ramènerait un chat effacé.
+      if (m.origine === "import-claude" || (m.type === "conversation" && m.source_url)) {
         // Ses versions d'avant correction aussi : c'est l'une d'elles que l'export contient.
         const avant = await sql.query("SELECT avant->>'contenu' AS contenu FROM historique WHERE memoire_id = $1 AND action = 'correction'", [id]);
         for (const texte of [m.contenu, m.source_url, ...avant.map((a) => a.contenu)].filter(Boolean))
@@ -259,7 +260,7 @@ export class Brain {
       }
       await sql.query("DELETE FROM memoires WHERE id = $1", [id]);
       await this.journal.definitif(sql, id, "Souvenir effacé");
-      return { efface: id };
+      return { efface: id, ...(m.type === "conversation" && m.source_url && { chat: m.source_url as string }) };
     });
   }
 
@@ -332,10 +333,15 @@ export class Brain {
   async importedChat(url: string): Promise<Row | undefined> {
     const [row] = await this.db.query(
       `SELECT id, contenu, EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.client <> 'import-claude') OR statut = 'oubliée' AS corrige
-       FROM memoires m WHERE source_url = $1 AND origine = 'import-claude' ORDER BY (statut = 'active') DESC LIMIT 1`,
+       FROM memoires m WHERE source_url = $1 AND (origine = 'import-claude' OR type = 'conversation') ORDER BY (statut = 'active') DESC LIMIT 1`,
       [url],
     );
     return row;
+  }
+
+  /** Un chat que Ben a effacé ou fait oublier ne revient pas, ni son texte. */
+  async chatEcarte(url: string): Promise<boolean> {
+    return (await this.db.query("SELECT 1 FROM effaces WHERE empreinte = $1 UNION ALL SELECT 1 FROM memoires WHERE source_url = $2 AND statut = 'oubliée' LIMIT 1", [hash(url), url])).length > 0;
   }
 
   /** Remplace la liste des dépôts GitHub suivis par un projet. */

@@ -43,14 +43,14 @@ test("code de secours : relisible malgré les fautes de copie, refusé par la m�
   const cle = Buffer.alloc(32);
   assert.deepEqual(lireCode(ecrireCode(cle).toLowerCase().replaceAll("0", "o").replaceAll("-", " ")), cle);
   assert.throws(() => lireCode("BLCS-1234"), /complet/);
-  assert.equal(findSecret(`mon code ${ecrireCode(randomBytes(32))}`), "code de secours BenLeClone");
+  assert.equal(findSecret(`mon code ${ecrireCode(randomBytes(32))}`), "code de secours Ben Le Clone");
 });
 
 test("sauvegarde : chiffrée, une par jour, 14 gardées, rechargée à l'identique ailleurs", async () => {
   const s = new Sauvegardes(db, ici("mac", "donnees"), ici("mac", "documents"));
   assert.deepEqual([await s.passer(), await s.alertes(), await s.plusRecente()], [[], [], null]);
   await assert.rejects(s.ajouter(ici("absent")), /non branché/);
-  await assert.rejects(s.ajouter(ici("mac", "documents")), /hors de BenLeClone/);
+  await assert.rejects(s.ajouter(ici("mac", "documents")), /hors de Ben Le Clone/);
   assert.equal((await s.ajouter(ici("disque"))).nouveau, true);
   const code = (await s.code())!;
   assert.equal(statSync(ici("mac", "donnees", "sauvegarde.json")).mode & 0o777, 0o600);

@@ -34,7 +34,7 @@ main() {
 
   echo "→ BenLeClone ($branche)"
   mkdir "$tmp/source"
-  curl -fsSL "https://codeload.github.com/benchamply-cmyk/Clone-Champly/tar.gz/refs/heads/$branche" | tar -xz -C "$tmp/source" --strip-components 1
+  curl -fsSL "https://codeload.github.com/benchamply-cmyk/BenLeClone/tar.gz/refs/heads/$branche" | tar -xz -C "$tmp/source" --strip-components 1
   local app="$tmp/source/cerveau"
   cd "$app"
   npm ci --no-audit --no-fund --loglevel=error

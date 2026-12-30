@@ -45,6 +45,11 @@ export const schemas = {
   }),
   filtre: z.object({ projet: court.optional() }),
   ecart: z.object({ cle: z.string().regex(/^[0-9a-f]{64}$/) }),
+  chat: z.object({
+    titre: z.string().max(300),
+    url: z.url({ protocol: /^https$/ }).max(500),
+    messages: z.array(z.object({ qui: z.enum(["Ben", "Claude", "Page"]), texte: z.string().min(1).max(400_000) })).min(1).max(2000),
+  }),
   document: z.object({ chemin: z.string().min(1).max(1000) }),
   lancement: z.object({ chemin: z.string().min(1).max(1000), projet: court.optional() }),
   tache: z.object({
