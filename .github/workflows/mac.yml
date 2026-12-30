@@ -47,3 +47,22 @@ jobs:
           open -W "$creer"; cat /tmp/creer.txt
       - name: Lire l'agenda
         run: npx tsx test/mac/agenda.ts "$HOME/BenLeClone"
+  installation:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults: { run: { working-directory: cerveau } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installer comme sur le Mac de Ben
+        env:
+          BENLECLONE_BRANCHE: ${{ github.ref_name }}
+        run: |
+          # La clé affichée ne va pas dans le journal public.
+          ./installer-mac.sh > "$RUNNER_TEMP/sortie.txt" || { sed -E 's/blc_[^ ]+/***/g' "$RUNNER_TEMP/sortie.txt"; exit 1; }
+          grep -oE 'blc_[A-Za-z0-9_-]+' "$RUNNER_TEMP/sortie.txt" | head -1 > "$RUNNER_TEMP/cle"
+          sed -E 's/blc_[^ ]+/***/g' "$RUNNER_TEMP/sortie.txt"
+      - name: Répondre à la vraie demande d'accès de macOS
+        run: test/mac/autoriser.sh "$RUNNER_TEMP/cle"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: vues, path: "${{ runner.temp }}/vues", if-no-files-found: ignore, retention-days: 3 }
