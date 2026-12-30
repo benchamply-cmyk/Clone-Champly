@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.8 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.9 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.8** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **1.9** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -140,7 +140,7 @@ Si les nombres te semblent justes, lance l'import :
 - Tes projets Claude et les sujets que Claude suit dans sa mémoire deviennent des projets. Ils arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
 - Pour chaque chat, il garde le titre, la date, le lien, ta première demande et le résumé, pas toute la conversation.
 - Un chat est rangé dans un projet si Claude l'indique, ou s'il parle d'un seul projet. Sinon, range-le avec **Ranger**.
-- Tu peux relancer la commande : rien n'est créé en double, et le résumé d'un chat continué est mis à jour, sauf si tu l'as corrigé. Un souvenir effacé, lui, revient.
+- Tu peux relancer la commande : rien n'est créé en double, et le résumé d'un chat continué est mis à jour, sauf si tu l'as corrigé. Un souvenir que tu as corrigé ou accepté d'oublier ne revient pas. Un souvenir effacé avec le bouton **Effacer**, lui, revient.
 - Si un fichier a un format inconnu, il est signalé et laissé de côté.
 
 ## 4. Rappels
@@ -318,6 +318,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.9 | 30/12/2026 | Relancer l'import ne ramène plus un souvenir corrigé ou oublié |
 | 1.8 | 30/12/2026 | Lier l'iPhone : le QR code s'ouvre en grand dans Aperçu, et la même commande le réaffiche |
 | 1.7 | 30/12/2026 | App iPhone : identifiant aligné sur celui créé chez Apple |
 | 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats. Envoi de l'app iPhone : erreurs expliquées |

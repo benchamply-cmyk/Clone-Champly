@@ -291,11 +291,22 @@ export class Brain {
     return { ...projet, taches, depots, terminees, decisions, notes, conversations };
   }
 
-  /** Un chat déjà importé, et si quelqu'un d'autre que l'import l'a corrigé depuis. */
+  /** Un texte déjà importé, que Ben a depuis corrigé ou fait oublier : l'import ne doit pas le ramener. */
+  async importedBefore(contenu: string): Promise<boolean> {
+    const rows = await this.db.query(
+      `SELECT 1 FROM memoires m WHERE origine = 'import-claude' AND (
+         (statut = 'oubliée' AND empreinte = $1)
+         OR EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.avant->>'contenu' = $2)) LIMIT 1`,
+      [hash(contenu.trim()), contenu.trim()],
+    );
+    return rows.length > 0;
+  }
+
+  /** Un chat déjà importé, et si Ben l'a corrigé ou fait oublier depuis. */
   async importedChat(url: string): Promise<Row | undefined> {
     const [row] = await this.db.query(
-      `SELECT id, contenu, EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.client <> 'import-claude') AS corrige
-       FROM memoires m WHERE source_url = $1 AND origine = 'import-claude' AND statut = 'active' LIMIT 1`,
+      `SELECT id, contenu, EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.client <> 'import-claude') OR statut = 'oubliée' AS corrige
+       FROM memoires m WHERE source_url = $1 AND origine = 'import-claude' ORDER BY (statut = 'active') DESC LIMIT 1`,
       [url],
     );
     return row;
