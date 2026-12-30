@@ -1,0 +1,99 @@
+name: benleclone
+services:
+  cerveau:
+    build: .
+    environment:
+      DATABASE_URL: postgres://cerveau:${POSTGRES_PASSWORD:?à renseigner dans .env}@db:5432/cerveau
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      TZ_BEN: ${TZ_BEN:-Europe/Paris}
+      HOST: 0.0.0.0
+      OLLAMA_URL: http://ollama:11434
+      MODELE: ${MODELE:-qwen3.5:2b}
+      MCP_ACTIF: ${MCP_ACTIF:-false}
+    networks: [acces, interne]
+    ports:
+      - "${ADRESSE:-127.0.0.1}:8787:8787" # proxy ou VPN, jamais exposé en direct sur Internet
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  https: # seule porte ouverte sur Internet, sur un serveur loué : COMPOSE_PROFILES=internet
+    profiles: [internet]
+    image: caddy:2
+    environment:
+      DOMAINE: ${DOMAINE:-localhost}
+    networks: [acces]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+    depends_on: [cerveau]
+    restart: unless-stopped
+
+  ollama: # le modèle de langage, sans aucun accès à Internet
+    image: ollama/ollama:latest
+    networks: [interne]
+    volumes:
+      - modeles:/root/.ollama
+    restart: unless-stopped
+
+  installer-modele: # à lancer une fois : docker compose run --rm installer-modele
+    profiles: [installation]
+    image: ollama/ollama:latest
+    networks: [acces]
+    volumes:
+      - modeles:/root/.ollama
+    entrypoint: ["bash", "-c"]
+    command: ["ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${MODELE:-qwen3.5:2b}"]
+
+  db: # aucun port ouvert, aucun accès à Internet
+    image: pgvector/pgvector:pg17
+    networks: [interne]
+    environment:
+      POSTGRES_DB: cerveau
+      POSTGRES_USER: cerveau
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cerveau -d cerveau"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  sauvegarde: # une copie par jour, 14 jours gardés, dans ./sauvegardes
+    image: pgvector/pgvector:pg17
+    networks: [interne]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+    volumes:
+      - ./sauvegardes:/sauvegardes
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          f=/sauvegardes/cerveau-$$(date +%F).dump
+          if pg_dump -h db -U cerveau -Fc cerveau > $$f.tmp; then
+            mv $$f.tmp $$f
+            find /sauvegardes -name 'cerveau-*.dump' -mtime +14 -delete
+          else
+            rm -f $$f.tmp; echo "Sauvegarde échouée" >&2
+          fi
+          sleep 86400
+        done
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+networks:
+  acces:
+  interne:
+    internal: true
+
+volumes:
+  certificats:
+  base:
+  modeles:

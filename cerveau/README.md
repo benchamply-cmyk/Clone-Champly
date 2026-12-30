@@ -1,0 +1,149 @@
+# BenLeClone — le cerveau
+
+Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
+Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
+
+| Porte d'entrée | Pour |
+|---|---|
+| Page web `/` | Ordinateur et téléphone : discuter, chercher, tâches, oublis à valider |
+| `/api/*` | Raccourcis du téléphone, scripts, automatisations |
+| `extension/` | Navigateurs Chrome, Edge, Brave, Arc |
+| `/mcp` | IA externes compatibles. **Fermé par défaut** (`MCP_ACTIF=true` pour l'ouvrir) |
+
+## Installer sur un Mac (version légère)
+
+Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans modèle de langage : environ 650 Mo
+installés, 2,5 Go libres nécessaires pendant l'installation.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/claude/dreamy-euler-hxiop0/cerveau/installer-mac.sh | BENLECLONE_BRANCHE=claude/dreamy-euler-hxiop0 bash
+```
+
+Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
+la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/BenLeClone/sauvegardes`.
+
+- Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
+  montre ce qu'il trouve sans reformuler.
+- Ajouter un modèle plus tard : installer Ollama, puis remplacer `aucun` par son nom (`MODELE`) dans
+  `~/Library/LaunchAgents/fr.champly.benleclone.plist`. Une mise à jour remet `aucun`.
+- Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
+  fichier `.plist`.
+
+Passer plus tard sur un serveur : `~/BenLeClone/benleclone exporter ~/memoire.json` sur le Mac, puis sur le serveur
+`docker compose cp memoire.json cerveau:/tmp/m.json` et `docker compose exec cerveau node dist/cli.js importer /tmp/m.json`,
+suivi de `docker compose restart cerveau`. Les clés d'accès ne sont pas copiées.
+
+## Installer sur un serveur loué
+
+Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseillés), connexion par clé SSH.
+
+1. DNS de champly.fr (chez Netlify) : ajouter un enregistrement **A**, nom `cerveau`, valeur = adresse IPv4 du serveur.
+   Ne rien changer d'autre : champly.fr reste sur Netlify.
+2. Sur le serveur, connecté en `root` (tant que la PR n'est pas fusionnée, d'où le nom de branche) :
+
+```bash
+git clone -b claude/dreamy-euler-hxiop0 https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+```
+
+Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé
+administrateur une seule fois. Il est relançable sans risque. Pour mettre à jour : `git pull`, puis le relancer.
+
+Seuls les ports 80 et 443 sont ouverts par BenLeClone. La page est visible de tous, mais tout accès à la mémoire exige
+une clé. Sur un serveur loué, l'hébergeur a techniquement accès à la machine, donc aux données.
+
+## Installer sur une machine chez soi
+
+Prérequis : Docker. Internet sert seulement ici, pour récupérer les programmes et les modèles.
+
+```bash
+cp .env.example .env   # puis renseigner POSTGRES_PASSWORD
+docker compose run --rm installer-modele
+docker compose up -d --build
+```
+
+Créer une clé par appareil. Elle ne s'affiche qu'une fois.
+
+```bash
+docker compose exec cerveau node dist/cli.js cle ben lecture,ecriture,admin
+docker compose exec cerveau node dist/cli.js cle telephone lecture,ecriture
+docker compose exec cerveau node dist/cli.js revoquer telephone
+```
+
+- **Accès de partout** : un VPN personnel (WireGuard) vers le serveur, avec `ADRESSE` réglée sur son adresse VPN.
+  Rien n'est alors exposé sur Internet.
+- **Navigateur** : `chrome://extensions` > mode développeur > charger le dossier `extension/`. L'extension exige HTTPS,
+  sauf sur le serveur lui-même.
+- **Téléphone** : la page web, ou un raccourci qui fait `POST /api/memoires` avec `{"contenu":"…"}` et l'en-tête
+  `Authorization: Bearer <clé>`.
+
+## L'agent local
+
+- « Retiens que… » ou « Retiens cette décision : … » est exécuté par le serveur sans passer par le modèle : immédiat et sûr.
+- Pour le reste, le modèle reçoit d'office les souvenirs et tâches liés à la question.
+- Un petit modèle se trompe et peut affirmer à tort avoir agi. Seules les lignes « ✓ », écrites par le serveur, font foi.
+  Une question n'écrit jamais rien, et modifier une tâche existante demande un clic.
+- `MODELE` accepte tout modèle Ollama qui gère les outils. Éviter `qwen3:4b`, qui raisonne à voix haute et répond
+  en plus d'une minute sans carte graphique.
+
+Facultatif : récupérer l'inventaire de ses anciens chats depuis un export Claude (titre, date, lien, première demande) :
+
+```bash
+docker compose cp conversations.json cerveau:/tmp/c.json
+docker compose exec cerveau node dist/cli.js import-claude /tmp/c.json
+docker compose restart cerveau
+```
+
+## API
+
+Droits : `lecture`, `ecriture`, `admin`.
+
+| Méthode | Chemin | Droit |
+|---|---|---|
+| GET | `/sante` | public |
+| GET | `/api/moi` | lecture |
+| POST | `/api/discuter` `{messages}` (réponse en flux NDJSON) | lecture |
+| GET | `/api/contexte?projet=` | lecture |
+| GET | `/api/memoires?requete=&projet=&type=&limite=` | lecture |
+| GET | `/api/memoires/:id` | lecture |
+| POST | `/api/memoires` `{contenu, type?, titre?, projet?, tags?, source_url?}` | ecriture |
+| PATCH | `/api/memoires/:id` `{contenu}` | ecriture |
+| POST | `/api/memoires/:id/avis` `{utile}` | ecriture |
+| POST | `/api/memoires/:id/oubli` `{raison}` | ecriture |
+| DELETE | `/api/memoires/:id` (définitif) | admin |
+| GET, POST | `/api/propositions`, `/api/propositions/:id` `{approuver}` | admin |
+| GET, PUT | `/api/projets` `{nom, but?, statut?, prochain_pas?}` | lecture, ecriture |
+| GET, POST | `/api/taches` `{titre, projet?, echeance?, priorite?}` | lecture, ecriture |
+| PATCH | `/api/taches/:id` `{statut?, echeance?, priorite?}` | ecriture |
+
+## Fonctionnement
+
+- **Recherche** : mots (français) et sens, fusionnés, puis pondérés par les avis. Le modèle de sens est
+  intégré à l'image Docker. Sans lui, la recherche par mots continue.
+- **Isolement** : la base et le modèle de langage sont sur un réseau Docker sans accès à Internet.
+- **Doublons** : identiques refusés, proches signalés.
+- **Historique** : une correction garde l'ancienne version. Un oubli demandé par un client attend la validation admin.
+- **Secrets** : clés, mots de passe, cartes et IBAN évidents sont refusés. C'est un filet, pas une garantie. L'exclusion
+  des données de santé et de finances repose sur la consigne donnée aux IA, sans blocage technique.
+
+## Sauvegardes
+
+Une copie par jour dans `./sauvegardes`, 14 jours gardés. **Elles ne sont pas chiffrées et restent sur le même serveur** :
+en copier ailleurs, par exemple depuis son ordinateur :
+
+```bash
+scp -r root@cerveau.champly.fr:/opt/benleclone/cerveau/sauvegardes ~/Documents/BenLeClone-sauvegardes
+```
+
+Un effacement définitif reste présent dans les copies antérieures jusqu'à leur expiration.
+
+```bash
+docker compose exec -T db pg_restore -U cerveau -d cerveau --clean --if-exists < sauvegardes/cerveau-AAAA-MM-JJ.dump
+```
+
+## Développer
+
+```bash
+npm ci && npm run typecheck && npm test
+```
+
+`TEST_DATABASE_URL` lance les mêmes tests sur un vrai PostgreSQL avec pgvector (base vide) au lieu du PostgreSQL embarqué.

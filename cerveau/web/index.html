@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BenLeClone</title>
+<link rel="icon" href="/icone.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<style>
+  :root { color-scheme: light dark; --trait: color-mix(in srgb, currentColor 20%, transparent); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 760px; height: 100dvh; display: flex; flex-direction: column; font: 16px/1.5 system-ui, sans-serif; }
+  nav { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--trait); overflow-x: auto; }
+  nav button[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+  button, input, textarea { font: inherit; padding: 10px 12px; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; gap: 12px; }
+  [hidden] { display: none !important; }
+  .liste { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  .liste > li { padding: 10px 0; border-bottom: 1px solid var(--trait); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .liste > li.user { font-weight: 600; }
+  form { display: flex; gap: 8px; }
+  form > input, form > textarea { flex: 1; min-width: 0; }
+  small { opacity: .7; display: block; font-weight: 400; }
+  li button { margin: 6px 6px 0 0; padding: 6px 10px; }
+  #etat { padding: 0 12px 8px; min-height: 1.5em; }
+</style>
+<nav hidden>
+  <button data-vue="discuter">Discuter</button>
+  <button data-vue="memoire">Mémoire</button>
+  <button data-vue="taches">Tâches</button>
+  <button data-vue="valider">À valider</button>
+  <button id="sortir">Sortir</button>
+</nav>
+<main>
+  <section id="connexion" hidden>
+    <h1>BenLeClone</h1>
+    <form><input name="cle" type="password" aria-label="Clé d'accès" placeholder="Clé blc_…" autocomplete="current-password" required /><button>Entrer</button></form>
+  </section>
+  <section id="discuter" hidden>
+    <ul class="liste" aria-live="polite"></ul>
+    <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire…" maxlength="20000" required></textarea><button>Envoyer</button></form>
+  </section>
+  <section id="memoire" hidden>
+    <form><input name="requete" type="search" aria-label="Chercher" placeholder="Chercher dans ma mémoire" maxlength="500" required /><button>Chercher</button></form>
+    <ul class="liste"></ul>
+  </section>
+  <section id="taches" hidden>
+    <form><input name="titre" aria-label="Nouvelle tâche" placeholder="Nouvelle tâche" maxlength="500" required /><input name="echeance" type="date" aria-label="Échéance" /><button>Ajouter</button></form>
+    <ul class="liste"></ul>
+  </section>
+  <section id="valider" hidden><ul class="liste"></ul></section>
+</main>
+<div id="etat" role="status"></div>
+<script type="module" src="/app.js"></script>
+</html>

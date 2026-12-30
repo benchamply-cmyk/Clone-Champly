@@ -1,0 +1,322 @@
+import { createHash } from "node:crypto";
+import type { Db, Row, Sql } from "./db.js";
+import type { Embedder } from "./embed.js";
+import { findSecret } from "./secrets.js";
+
+export const TYPES = ["fait", "préférence", "décision", "note", "source", "procédure", "conversation"] as const;
+export const STATUTS_PROJET = ["idée", "en cours", "en pause", "terminé"] as const;
+export const STATUTS_TACHE = ["à faire", "en cours", "terminée", "abandonnée"] as const;
+export const PRIORITES = ["haute", "moyenne", "basse"] as const;
+
+/** Erreur dont le message est destiné à l'appelant. */
+export class BrainError extends Error {
+  constructor(message: string, readonly status = 400) {
+    super(message);
+  }
+}
+
+export interface NewMemory {
+  contenu: string;
+  type?: (typeof TYPES)[number];
+  titre?: string;
+  projet?: string;
+  tags?: string[];
+  source_url?: string;
+}
+export interface Search {
+  requete: string;
+  projet?: string;
+  type?: (typeof TYPES)[number];
+  limite?: number;
+}
+export interface ProjectInput {
+  nom: string;
+  but?: string;
+  statut?: (typeof STATUTS_PROJET)[number];
+  prochain_pas?: string;
+}
+export interface TaskInput {
+  titre: string;
+  projet?: string;
+  echeance?: string;
+  priorite?: (typeof PRIORITES)[number];
+}
+export interface TaskPatch {
+  statut?: (typeof STATUTS_TACHE)[number];
+  echeance?: string;
+  priorite?: (typeof PRIORITES)[number];
+}
+
+const COLS = `m.id, m.type, m.titre, m.contenu, p.nom AS projet, m.tags, m.origine, m.source_url,
+  m.statut, m.utilite, m.cree_le, m.maj_le`;
+const FROM = "FROM memoires m LEFT JOIN projets p ON p.id = m.projet_id";
+
+const hash = (text: string) =>
+  createHash("sha256").update(text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
+const vec = (v: number[] | null) => (v ? JSON.stringify(v) : null);
+
+function refuseSecrets(...texts: (string | undefined)[]) {
+  const found = findSecret(texts.filter(Boolean).join("\n"));
+  if (found) throw new BrainError(`Refusé : le texte semble contenir un secret (${found}). Range-le dans un gestionnaire de mots de passe.`, 422);
+}
+
+export class Brain {
+  constructor(private readonly db: Db, public embedder: Embedder, private readonly timezone = "Europe/Paris") {}
+
+  private async projectId(sql: Sql, nom?: string): Promise<string | null> {
+    if (!nom?.trim()) return null;
+    refuseSecrets(nom);
+    // DO UPDATE sans effet : renvoie l'id que le projet existe déjà ou non.
+    const [row] = await sql.query(
+      "INSERT INTO projets (nom) VALUES ($1) ON CONFLICT (lower(nom)) DO UPDATE SET nom = projets.nom RETURNING id",
+      [nom.trim()],
+    );
+    return row.id;
+  }
+
+  // Le calcul du sens est facultatif : une panne du modèle ne doit jamais faire perdre un souvenir.
+  private async vector(text: string, role: "query" | "passage") {
+    try {
+      return await this.embedder.embed(text, role);
+    } catch (err) {
+      console.error("Vecteur non calculé :", err instanceof Error ? err.message : err);
+      return null;
+    }
+  }
+
+  async remember(input: NewMemory, client: string) {
+    const contenu = input.contenu.trim();
+    if (!contenu) throw new BrainError("Contenu vide.");
+    refuseSecrets(contenu, input.titre, input.source_url, ...(input.tags ?? []));
+    const titre = input.titre?.trim() ?? "";
+    const vecteur = await this.vector(`${titre} ${contenu}`, "passage");
+
+    const { id, nouveau } = await this.db.tx(async (sql) => {
+      const projet = await this.projectId(sql, input.projet);
+      const empreinte = hash(contenu);
+      const [created] = await sql.query(
+        `INSERT INTO memoires (type, titre, contenu, projet_id, tags, origine, source_url, empreinte, vecteur)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         ON CONFLICT (empreinte) WHERE statut = 'active' DO NOTHING RETURNING id`,
+        [input.type ?? "note", titre, contenu, projet, input.tags ?? [], client, input.source_url ?? null, empreinte, vec(vecteur)],
+      );
+      if (!created) {
+        const [same] = await sql.query("SELECT id FROM memoires WHERE empreinte = $1 AND statut = 'active'", [empreinte]);
+        return { id: same.id as string, nouveau: false };
+      }
+      await sql.query("INSERT INTO historique (memoire_id, action, client) VALUES ($1,'création',$2)", [created.id, client]);
+      return { id: created.id as string, nouveau: true };
+    });
+
+    // Signaler les souvenirs proches : c'est l'appelant qui juge s'il y a doublon ou contradiction.
+    const proches = vecteur && nouveau
+      ? await this.db.query(
+          `SELECT id, titre, contenu FROM memoires
+           WHERE id <> $2 AND statut = 'active' AND vecteur IS NOT NULL AND vecteur <=> $1 < 0.08
+           ORDER BY vecteur <=> $1 LIMIT 3`,
+          [vec(vecteur), id],
+        )
+      : [];
+    return { id, nouveau, proches };
+  }
+
+  /** Recherche hybride : mots (français) + sens, fusionnés par rang, pondérés par les retours de Ben. */
+  async search({ requete, projet, type, limite = 10 }: Search): Promise<Row[]> {
+    const vecteur = vec(await this.vector(requete, "query"));
+    return this.db.query(
+      `WITH q AS (SELECT replace(plainto_tsquery('french', $1)::text, '&', '|')::tsquery AS mots),
+       base AS (
+         SELECT m.id, m.recherche, m.vecteur ${FROM}
+         WHERE m.statut = 'active' AND ($3::text IS NULL OR lower(p.nom) = lower($3)) AND ($4::text IS NULL OR m.type = $4)
+       ),
+       mots AS (
+         SELECT b.id, row_number() OVER (ORDER BY ts_rank(b.recherche, q.mots) DESC) AS rang
+         FROM base b, q WHERE b.recherche @@ q.mots ORDER BY rang LIMIT 50
+       ),
+       sens AS (
+         SELECT id, row_number() OVER (ORDER BY vecteur <=> $2::vector) AS rang
+         FROM base WHERE $2::vector IS NOT NULL AND vecteur IS NOT NULL ORDER BY rang LIMIT 50
+       ),
+       fusion AS (
+         SELECT id, sum(1.0 / (60 + rang)) AS score
+         FROM (SELECT * FROM mots UNION ALL SELECT * FROM sens) r GROUP BY id
+       )
+       SELECT ${COLS} ${FROM} JOIN fusion f ON f.id = m.id
+       ORDER BY f.score * (1 + 0.1 * greatest(-5, least(5, m.utilite))) DESC, m.maj_le DESC LIMIT $5`,
+      [requete, vecteur, projet ?? null, type ?? null, limite],
+    );
+  }
+
+  async read(id: string) {
+    const [memoire] = await this.db.query(`SELECT ${COLS} ${FROM} WHERE m.id = $1`, [id]);
+    if (!memoire) throw new BrainError("Souvenir introuvable.", 404);
+    const historique = await this.db.query("SELECT action, avant, client, le FROM historique WHERE memoire_id = $1 ORDER BY id", [id]);
+    return { ...memoire, historique };
+  }
+
+  async correct(id: string, contenu: string, client: string) {
+    contenu = contenu.trim();
+    if (!contenu) throw new BrainError("Contenu vide.");
+    refuseSecrets(contenu);
+    const [current] = await this.db.query("SELECT titre FROM memoires WHERE id = $1 AND statut = 'active'", [id]);
+    if (!current) throw new BrainError("Souvenir introuvable ou oublié.", 404);
+    const vecteur = await this.vector(`${current.titre} ${contenu}`, "passage");
+    await this.db.tx(async (sql) => {
+      const [before] = await sql.query("SELECT contenu FROM memoires WHERE id = $1 AND statut = 'active' FOR UPDATE", [id]);
+      if (!before) throw new BrainError("Souvenir introuvable ou oublié.", 404);
+      const [twin] = await sql.query("SELECT id FROM memoires WHERE empreinte = $1 AND statut = 'active' AND id <> $2", [hash(contenu), id]);
+      if (twin) throw new BrainError(`Un souvenir identique existe déjà (${twin.id}).`, 409);
+      await sql.query("INSERT INTO historique (memoire_id, action, avant, client) VALUES ($1,'correction',$2,$3)", [
+        id, JSON.stringify({ contenu: before.contenu }), client,
+      ]);
+      await sql.query("UPDATE memoires SET contenu=$2, empreinte=$3, vecteur=$4, maj_le=now() WHERE id=$1", [id, contenu, hash(contenu), vec(vecteur)]);
+    });
+    return this.read(id);
+  }
+
+  async feedback(id: string, utile: boolean) {
+    const [row] = await this.db.query("UPDATE memoires SET utilite = utilite + $2 WHERE id = $1 RETURNING id, utilite", [id, utile ? 1 : -1]);
+    if (!row) throw new BrainError("Souvenir introuvable.", 404);
+    return row;
+  }
+
+  async proposeForget(id: string, raison: string, client: string) {
+    refuseSecrets(raison);
+    const [found] = await this.db.query("SELECT id FROM memoires WHERE id = $1 AND statut = 'active'", [id]);
+    if (!found) throw new BrainError("Souvenir introuvable ou déjà oublié.", 404);
+    const [row] = await this.db.query(
+      "INSERT INTO propositions (memoire_id, raison, client) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id",
+      [id, raison, client],
+    );
+    return { statut: "en attente de validation par Ben", deja_proposee: !row };
+  }
+
+  proposals() {
+    return this.db.query(
+      `SELECT x.id, x.raison, x.client, x.cree_le, m.id AS memoire_id, m.titre, m.contenu
+       FROM propositions x JOIN memoires m ON m.id = x.memoire_id WHERE x.statut = 'en attente' ORDER BY x.cree_le`,
+    );
+  }
+
+  decide(id: string, approuver: boolean, client: string) {
+    return this.db.tx(async (sql) => {
+      const [p] = await sql.query("UPDATE propositions SET statut = $2 WHERE id = $1 AND statut = 'en attente' RETURNING memoire_id, statut", [
+        id, approuver ? "approuvée" : "refusée",
+      ]);
+      if (!p) throw new BrainError("Proposition introuvable ou déjà traitée.", 404);
+      if (approuver) {
+        await sql.query("UPDATE memoires SET statut = 'oubliée', maj_le = now() WHERE id = $1", [p.memoire_id]);
+        await sql.query("INSERT INTO historique (memoire_id, action, client) VALUES ($1,'oubli',$2)", [p.memoire_id, client]);
+      }
+      return { statut: p.statut };
+    });
+  }
+
+  /** Effacement réel et définitif, historique compris. Réservé à l'accès admin. */
+  async erase(id: string) {
+    const rows = await this.db.query("DELETE FROM memoires WHERE id = $1 RETURNING id", [id]);
+    if (!rows.length) throw new BrainError("Souvenir introuvable.", 404);
+    return { efface: id };
+  }
+
+  async saveProject(input: ProjectInput) {
+    refuseSecrets(input.but, input.prochain_pas);
+    return this.db.tx(async (sql) => {
+      const id = await this.projectId(sql, input.nom);
+      if (!id) throw new BrainError("Nom de projet vide.");
+      const [row] = await sql.query(
+        `UPDATE projets SET but = coalesce($2, but), statut = coalesce($3, statut),
+           prochain_pas = coalesce($4, prochain_pas), maj_le = now() WHERE id = $1 RETURNING *`,
+        [id, input.but ?? null, input.statut ?? null, input.prochain_pas ?? null],
+      );
+      return row;
+    });
+  }
+
+  projects() {
+    return this.db.query(
+      `SELECT p.*, (SELECT count(*)::int FROM memoires m WHERE m.projet_id = p.id AND m.statut = 'active') AS souvenirs,
+         (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')) AS taches_ouvertes
+       FROM projets p ORDER BY p.maj_le DESC`,
+    );
+  }
+
+  addTask(input: TaskInput, client: string) {
+    refuseSecrets(input.titre);
+    return this.db.tx(async (sql) => {
+      const projet = await this.projectId(sql, input.projet);
+      const [row] = await sql.query(
+        "INSERT INTO taches (titre, projet_id, echeance, priorite, origine) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+        [input.titre.trim(), projet, input.echeance ?? null, input.priorite ?? "moyenne", client],
+      );
+      return row;
+    });
+  }
+
+  async updateTask(id: string, patch: TaskPatch) {
+    const [row] = await this.db.query(
+      `UPDATE taches SET reports = reports + CASE WHEN $3::date > echeance THEN 1 ELSE 0 END,
+         statut = coalesce($2, statut), echeance = coalesce($3::date, echeance), priorite = coalesce($4, priorite), maj_le = now()
+       WHERE id = $1 RETURNING *`,
+      [id, patch.statut ?? null, patch.echeance ?? null, patch.priorite ?? null],
+    );
+    if (!row) throw new BrainError("Tâche introuvable.", 404);
+    return row;
+  }
+
+  /** Tâches ouvertes, les plus urgentes d'abord. */
+  tasks(projet?: string) {
+    return this.db.query(
+      `SELECT t.id, t.titre, p.nom AS projet, t.echeance, t.priorite, t.statut, t.reports,
+         coalesce(t.echeance < (now() AT TIME ZONE $2)::date, false) AS en_retard
+       FROM taches t LEFT JOIN projets p ON p.id = t.projet_id
+       WHERE t.statut IN ('à faire','en cours') AND ($1::text IS NULL OR lower(p.nom) = lower($1))
+       ORDER BY t.echeance NULLS LAST, array_position(ARRAY['haute','moyenne','basse'], t.priorite), t.cree_le LIMIT 100`,
+      [projet ?? null, this.timezone],
+    );
+  }
+
+  /** De quoi reprendre le fil au début d'une conversation, n'importe où. */
+  async context(projet?: string) {
+    const [projets, taches, souvenirs, propositions] = await Promise.all([
+      this.projects(),
+      this.tasks(projet),
+      this.db.query(
+        `SELECT ${COLS} ${FROM} WHERE m.statut = 'active' AND m.type IN ('préférence','décision','fait')
+           AND ($1::text IS NULL OR lower(p.nom) = lower($1) OR (m.projet_id IS NULL AND m.type = 'préférence'))
+         ORDER BY m.utilite DESC, m.maj_le DESC LIMIT 25`,
+        [projet ?? null],
+      ),
+      this.proposals(),
+    ]);
+    return {
+      projets: projets.filter((p) => (projet ? p.nom.toLowerCase() === projet.toLowerCase() : p.statut !== "terminé")),
+      taches: taches.slice(0, 20),
+      souvenirs,
+      oublis_a_valider: propositions.length,
+    };
+  }
+
+  /** Calcule les vecteurs manquants (modèle arrivé après coup, ou panne). */
+  async backfill(): Promise<number> {
+    let done = 0;
+    for (;;) {
+      const rows = await this.db.query("SELECT id, titre, contenu, empreinte FROM memoires WHERE vecteur IS NULL AND statut = 'active' LIMIT 50");
+      if (!rows.length) return done;
+      for (const r of rows) {
+        const v = await this.vector(`${r.titre} ${r.contenu}`, "passage");
+        if (!v) return done;
+        // L'empreinte évite d'écrire le vecteur d'un texte corrigé entre-temps.
+        await this.db.query("UPDATE memoires SET vecteur = $2 WHERE id = $1 AND empreinte = $3", [r.id, vec(v), r.empreinte]);
+        done++;
+      }
+    }
+  }
+
+  async stats() {
+    const [row] = await this.db.query(
+      "SELECT count(*)::int AS souvenirs, count(vecteur)::int AS avec_vecteur FROM memoires WHERE statut = 'active'",
+    );
+    return { ...row, recherche_par_sens: this.embedder.ready() };
+  }
+}
