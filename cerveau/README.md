@@ -92,6 +92,9 @@ Tout fonctionne sans modèle de langage.
   Un effacement est définitif et purge ces notes.
 - **Vérification croisée** (`src/verifier.ts`) : compare les phrases proches de sources différentes et signale les valeurs
   ou négations qui s'opposent. Elle montre l'écart et ses sources, sans dire laquelle est vraie.
+- **Sauvegarde hors du Mac** (`src/sauvegarde.ts`) : mémoire et documents, compressés puis chiffrés en AES-256-GCM avec une
+  clé de 256 bits générée sur le Mac, déposés dans un dossier (disque externe, dossier de l'app Google Drive). Aucune
+  connexion à Google. Le code est dans `donnees/sauvegarde.json`, lisible par le seul compte du Mac.
 - **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).
 
 `referentiel/` est public : ne rien y mettre de personnel.
@@ -159,7 +162,8 @@ en copier ailleurs, par exemple depuis son ordinateur :
 scp -r root@cerveau.champly.fr:/opt/benleclone/cerveau/sauvegardes ~/Documents/BenLeClone-sauvegardes
 ```
 
-Un effacement définitif reste présent dans les copies antérieures jusqu'à leur expiration.
+Un effacement définitif reste présent dans les copies antérieures, sauvegardes chiffrées comprises, jusqu'à leur
+expiration.
 
 ```bash
 docker compose exec -T db pg_restore -U cerveau -d cerveau --clean --if-exists < sauvegardes/cerveau-AAAA-MM-JJ.dump

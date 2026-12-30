@@ -85,8 +85,8 @@ async function commencer(brain: Brain): Promise<string> {
   return [`Commence par : ${nomTache(top[0].tache)}`, `Pourquoi : ${top[0].raisons.join(", ") || "la plus ancienne sans date"}.`, "", ...bloc("Ensuite", top.slice(1).map((x) => `${nomTache(x.tache)}${x.raisons.length ? ` : ${x.raisons.join(", ")}` : ""}`))].join("\n").trim();
 }
 
-async function pointDuJour(brain: Brain, { verif }: Moyens): Promise<string> {
-  const [taches, projets, ecarts] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts()]);
+async function pointDuJour(brain: Brain, { verif, sauvegardes }: Moyens): Promise<string> {
+  const [taches, projets, ecarts, alertes] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts(), sauvegardes?.alertes()]);
   const jour = brain.today();
   const retard = taches.filter((t) => t.en_retard);
   const auj = taches.filter((t) => t.echeance && jourDe(t.echeance) === jour);
@@ -99,6 +99,7 @@ async function pointDuJour(brain: Brain, { verif }: Moyens): Promise<string> {
     ...bloc("En retard", retard.map((t) => `${nomTache(t)}, prévue le ${fr(t.echeance)}`)),
     ...bloc("Aujourd'hui", auj.map(nomTache)),
     ...bloc("Projets en cours", actifs.map((p) => ligneProjet(p).replace("• ", ""))),
+    ...bloc("⚠ Sauvegarde hors du Mac", alertes ?? []),
     ...(ecarts?.length ? [`${ecarts.length} écart(s) entre tes sources : écris « Vérifie mes infos ».`] : []),
     ...(retard.length || auj.length ? [] : ["Rien d'urgent aujourd'hui."]),
     ...(actifs.length ? [] : ["Aucun projet « en cours » : active ceux que tu suis dans l'onglet Projets."]),

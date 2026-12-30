@@ -7,6 +7,7 @@ import type { Row } from "./db.js";
 import { ordreAnnuler, ordreDirect, ordrePas, ordreTache } from "./ordres.js";
 import { etiquette, ligneProjet, norm, point, projetCite } from "./projets.js";
 import type { Referentiel } from "./referentiel.js";
+import type { Sauvegardes } from "./sauvegarde.js";
 import { schemas } from "./schemas.js";
 import { brainTools, type Tool } from "./tools.js";
 import type { Verificateur } from "./verifier.js";
@@ -16,6 +17,7 @@ export interface Moyens {
   ref?: Referentiel;
   auto?: Automatismes;
   verif?: Verificateur;
+  sauvegardes?: Sauvegardes;
 }
 
 export interface Message {

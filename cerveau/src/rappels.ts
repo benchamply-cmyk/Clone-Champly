@@ -46,7 +46,7 @@ export function pointProjets(projets: Row[]): { titre: string; texte: string } |
  * À appeler chaque minute. Un seul rappel par créneau et par jour, même après une mise en veille ou un redémarrage :
  * si l'ordinateur dormait, seul le créneau le plus récent est envoyé au réveil.
  */
-export async function rappeler(db: Db, brain: Brain, heures: string[], timezone: string, notifier: Notifier, maintenant = new Date()): Promise<boolean> {
+export async function rappeler(db: Db, brain: Brain, heures: string[], timezone: string, notifier: Notifier, maintenant = new Date(), alertesCopie: () => Promise<string[]> = async () => []): Promise<boolean> {
   const [jour, heure] = maintenant.toLocaleString("sv-SE", { timeZone: timezone }).split(" ");
   const creneau = heures.filter((h) => h <= heure.slice(0, 5)).at(-1);
   if (!creneau) return false;
@@ -54,7 +54,12 @@ export async function rappeler(db: Db, brain: Brain, heures: string[], timezone:
   const [dernier] = await db.query("SELECT valeur FROM etat WHERE cle = 'rappel'");
   if (dernier && dernier.valeur >= repere) return false;
   const lundiMatin = creneau === heures[0] && new Date(`${jour}T00:00:00Z`).getUTCDay() === 1;
-  const messages = [resume(await brain.tasks(), jour), lundiMatin ? pointProjets(await brain.projects()) : null].filter((m) => m !== null);
+  const copies = lundiMatin ? await alertesCopie() : [];
+  const messages = [
+    resume(await brain.tasks(), jour),
+    lundiMatin ? pointProjets(await brain.projects()) : null,
+    copies.length ? { titre: "BenLeClone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
+  ].filter((m) => m !== null);
   for (const m of messages) await notifier(m.titre, m.texte);
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('rappel', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [repere]);
   return messages.length > 0;

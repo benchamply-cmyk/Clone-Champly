@@ -79,7 +79,7 @@ export class Journal {
   annuler(client: string, attendu?: string): Promise<{ libelle: string }> {
     return this.db.tx(async (sql) => {
       const d = await this.derniere(client, sql);
-      if (!d) throw new BrainError("Rien à annuler depuis hier.", 404);
+      if (!d) throw new BrainError("Rien à annuler sur les dernières 24 heures.", 404);
       if (attendu && attendu !== d.groupe) throw new BrainError("Une autre action a eu lieu depuis. Recharge la page.", 409);
       if (!d.possible) throw new BrainError(`${d.libelle} : c'est définitif, cela ne s'annule pas.`, 409);
       const lignes = await sql.query("SELECT nom_table, cible, avant::text AS avant, apres, libelle FROM actions WHERE groupe = $1 ORDER BY id DESC", [d.groupe]);
