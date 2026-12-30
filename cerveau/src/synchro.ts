@@ -1,8 +1,11 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { hostname } from "node:os";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { hostname, tmpdir } from "node:os";
+import { join } from "node:path";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
+import { toBuffer } from "qrcode";
 import { z } from "zod";
 import { BrainError, STATUTS_PROJET, STATUTS_TACHE, TYPES, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
@@ -36,15 +39,30 @@ export function adresseLocale(): string {
   return `http://${nom.toLowerCase()}.local:${PORT_SYNCHRO}`;
 }
 
-/** Crée l'accès d'un iPhone et renvoie le lien à afficher en QR code. */
+/** Crée l'accès d'un iPhone et renvoie le lien à afficher en QR code. Tant que l'iPhone ne s'est jamais présenté, redonne le même. */
 export async function lierIphone(db: Db, nom: string, adresse: string): Promise<string> {
+  const lien = (id: string, cle: Buffer) => `benleclone://lier?${new URLSearchParams({ a: adresse, i: id, c: cle.toString("base64url") })}`;
+  const [attendu] = await db.query("SELECT id, cle_synchro FROM clients WHERE nom = $1 AND cle_synchro IS NOT NULL AND vu_le IS NULL AND revoque_le IS NULL", [nom]);
+  if (attendu) return lien(attendu.id, Buffer.from(attendu.cle_synchro, "base64"));
   const cle = randomBytes(32);
   // cle_hash au hasard : cet accès ne peut pas servir sur la page ni sur l'API, seulement pour la synchronisation.
   const [{ id }] = await db.query(
     "INSERT INTO clients (nom, cle_hash, droits, cle_synchro) VALUES ($1,$2,ARRAY['lecture','ecriture'],$3) RETURNING id",
     [nom, randomBytes(32).toString("hex"), cle.toString("base64")],
   );
-  return `benleclone://lier?${new URLSearchParams({ a: adresse, i: id, c: cle.toString("base64url") })}`;
+  return lien(id, cle);
+}
+
+/** Une vraie image : les caractères du Terminal, espacés et sur fond gris, sont souvent illisibles pour l'appareil photo. */
+export const imageQr = (lien: string) => toBuffer(lien, { width: 900, margin: 4, errorCorrectionLevel: "M" });
+
+/** Ouvre l'image dans Aperçu (Mac), puis l'efface au bout de cinq minutes : elle contient la clé. */
+export async function montrerQr(lien: string): Promise<void> {
+  const dossier = await mkdtemp(join(tmpdir(), "benleclone-"));
+  const image = join(dossier, "scanne-moi.png");
+  await writeFile(image, await imageQr(lien), { mode: 0o600 });
+  spawn("/bin/sh", ["-c", 'sleep 300; rm -f "$1"; rmdir "$2"', "sh", image, dossier], { detached: true, stdio: "ignore" }).unref();
+  execFileSync("/usr/bin/open", ["-a", "Preview", image]);
 }
 export const iphoneLie = async (db: Db) => (await db.query("SELECT 1 FROM clients WHERE cle_synchro IS NOT NULL AND revoque_le IS NULL LIMIT 1")).length > 0;
 
