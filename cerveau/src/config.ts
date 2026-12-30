@@ -7,10 +7,14 @@ export const config = {
   /** Sans DATABASE_URL, la base est embarquée et rangée dans DATA_DIR. */
   databaseUrl: process.env.DATABASE_URL ?? "",
   dataDir: process.env.DATA_DIR ?? "./donnees",
+  /** Dossier où Ben dépose ses propres documents ; vide = seulement ceux livrés avec BenLeClone. */
+  documentsDir: process.env.DOCUMENTS_DIR ?? "",
   /** Copies quotidiennes au format JSON ; vide = pas de copie. */
   backupDir: process.env.BACKUP_DIR ?? "",
   /** Heures des rappels sur Mac, par exemple « 08:30,18:00 » ; vide = aucun. */
   rappels: process.env.RAPPELS ?? "",
+  /** Tâches créées par des règles (projet sans prochain pas, silence, PR qui attend). Les routines ne sont pas concernées. */
+  automatismes: process.env.AUTOMATISMES !== "non",
   /** Clé GitHub en lecture seule. Sur Mac, elle est plutôt rangée dans DATA_DIR par la commande « github ». */
   githubCle: process.env.GITHUB_CLE ?? "",
   host: process.env.HOST ?? "127.0.0.1",

@@ -44,6 +44,9 @@ export const schemas = {
       .refine((m) => m.at(-1)!.role === "user", "le dernier message doit venir de l'utilisateur"),
   }),
   filtre: z.object({ projet: court.optional() }),
+  ecart: z.object({ cle: z.string().regex(/^[0-9a-f]{64}$/) }),
+  document: z.object({ chemin: z.string().min(1).max(1000) }),
+  lancement: z.object({ chemin: z.string().min(1).max(1000), projet: court.optional() }),
   tache: z.object({
     titre: z.string().trim().min(1).max(500),
     projet: court.optional(),

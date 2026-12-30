@@ -16,7 +16,7 @@ main() {
     exit 1
   fi
 
-  mkdir -p "$racine/donnees" "$racine/sauvegardes" "$HOME/Library/LaunchAgents"
+  mkdir -p "$racine/donnees" "$racine/sauvegardes" "$racine/documents" "$HOME/Library/LaunchAgents"
   chmod 700 "$racine"
   local tmp
   tmp=$(mktemp -d "$racine/.installation.XXXXXX")
@@ -63,12 +63,15 @@ RAPPELS=08:30,18:00
 
 # Modèle de langage Ollama installé sur ce Mac, ou « aucun »
 MODELE=aucun
+
+# Tâches créées toutes seules par les règles : oui ou non
+AUTOMATISMES=oui
 REGLAGES
 
   cat > "$racine/benleclone" <<CMD
 #!/usr/bin/env bash
 # Commandes : ~/BenLeClone/benleclone (sans argument pour l'aide). Le service est arrêté le temps de la commande.
-export DATA_DIR="$racine/donnees" REGLAGES="$racine/reglages.txt"
+export DATA_DIR="$racine/donnees" DOCUMENTS_DIR="$racine/documents" REGLAGES="$racine/reglages.txt"
 launchctl bootout "gui/\$UID/$service" 2>/dev/null; sleep 2
 "$racine/node/bin/node" "$racine/app/dist/cli.js" "\$@"; code=\$?
 for _ in 1 2 3 4 5; do launchctl bootstrap "gui/\$UID" "$plist" 2>/dev/null && break; sleep 2; done
@@ -86,6 +89,7 @@ CMD
     <key>NODE_ENV</key><string>production</string>
     <key>DATA_DIR</key><string>$racine/donnees</string>
     <key>BACKUP_DIR</key><string>$racine/sauvegardes</string>
+    <key>DOCUMENTS_DIR</key><string>$racine/documents</string>
     <key>MODEL_DIR</key><string>$racine/modeles</string>
     <key>REGLAGES</key><string>$racine/reglages.txt</string>
   </dict>

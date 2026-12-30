@@ -28,7 +28,7 @@ la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/
   montre ce qu'il trouve sans reformuler.
 - **Rappels** : notification à 8 h 30 et 18 h s'il y a des tâches du jour ou en retard. Au réveil du Mac, seul le dernier
   créneau manqué est envoyé. Essai immédiat : `~/BenLeClone/benleclone rappel`.
-- **Réglages** (`~/BenLeClone/reglages.txt`) : heures des rappels, modèle Ollama. Conservés lors des mises à jour.
+- **Réglages** (`~/BenLeClone/reglages.txt`) : heures des rappels, modèle Ollama, tâches automatiques. Conservés lors des mises à jour.
 - Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
   fichier `.plist`.
 
@@ -78,6 +78,21 @@ docker compose exec cerveau node dist/cli.js revoquer telephone
   sauf sur le serveur lui-même.
 - **Téléphone** : la page web, ou un raccourci qui fait `POST /api/memoires` avec `{"contenu":"…"}` et l'en-tête
   `Authorization: Bearer <clé>`.
+
+## Référentiel, automatismes et vérification
+
+Tout fonctionne sans modèle de langage.
+
+- **Référentiel** (`src/referentiel.ts`) : fichiers `.md`, `.txt` et `.pdf` de `referentiel/` (livrés, publics) et de
+  `DOCUMENTS_DIR` (ceux de Ben : `~/BenLeClone/documents` sur Mac, `./documents` avec Docker), relus chaque minute. La base
+  n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est une compétence, qui se lance en tâches.
+- **Automatismes** (`src/automatismes.ts`) : routines dictées, et tâches créées par règles pour les projets « en cours »,
+  cinq ouvertes au plus. `AUTOMATISMES=non` éteint les règles, pas les routines.
+- **Vérification croisée** (`src/verifier.ts`) : compare les phrases proches de sources différentes et signale les valeurs
+  ou négations qui s'opposent. Elle montre l'écart et ses sources, sans dire laquelle est vraie.
+- **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).
+
+`referentiel/` est public : ne rien y mettre de personnel.
 
 ## L'agent local
 

@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.10 — INT
+# BLC — Mode d'emploi de BenLeClone — v2.0 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.10** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.0** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -40,11 +40,36 @@ Si tu enregistres deux fois la même phrase, il répond « Déjà connu ». Si u
 - **Onglet Mémoire** : tape quelques mots. Il affiche jusqu'à 30 souvenirs, avec leur type, leur projet et leur date.
 - **Extension Chrome** : le champ de recherche fait la même chose, sans quitter ta page.
 
-Il cherche par mots et par sens : « vélo » peut retrouver « bicyclette ». Il montre toujours ce qu'il a de plus proche, même quand ce n'est pas la réponse : à toi de juger.
+Il cherche par mots et par sens : « vélo » peut retrouver « bicyclette ». Il montre toujours ses souvenirs les plus proches, même quand ce n'est pas la réponse : à toi de juger.
 
-Une question qui contient « tâche » ou « à faire » affiche ta liste de tâches. Ajoute le nom d'un projet pour ne voir que les siennes.
+Une question qui contient « tâche » ou « à faire » affiche ta liste de tâches, sauf si elle commence par « Comment ». Ajoute le nom d'un projet pour ne voir que les siennes.
 
 `Où en est Flemme ?` affiche l'état du projet, et `Mes projets ?` la liste avec les points à surveiller.
+
+### Tes documents
+
+BenLeClone lit aussi des fichiers. Quand l'un d'eux répond à ta question, il affiche le passage et le nom du document.
+
+**Ajouter les tiens** : dépose tes fichiers `.md`, `.txt` ou `.pdf` dans ce dossier. Ils sont lus en une minute environ. Tu peux créer des sous-dossiers.
+
+```bash
+open ~/BenLeClone/documents
+```
+
+L'onglet **Référentiel** les montre tous, avec les fiches et les listes d'étapes livrées avec BenLeClone. **Relire le dossier** le met à jour tout de suite.
+
+- Si tu modifies ou supprimes un fichier, BenLeClone suit. Le fichier reste l'original.
+- Un fichier qui semble contenir un mot de passe, un PDF scanné ou un fichier de plus de 20 Mo n'est pas lu. L'onglet dit pourquoi.
+- `Montre Nommer et versionner ses documents` affiche un document dans Discuter.
+
+### Vérifier une information
+
+- `Vérifie mes infos` compare tes souvenirs, tes documents, tes tâches et tes projets, et montre ce qui se contredit.
+- `Vérifie que le lancement est prévu le 12 mars` montre les sources d'accord et celles qui disent autre chose.
+
+BenLeClone compare des phrases qui se ressemblent : dates, montants, versions, « oui » contre « non ». Il ne sait pas laquelle est vraie, et une phrase tournée autrement peut lui échapper. Tu tranches dans l'onglet **À valider** (partie 5).
+
+### Corriger, ranger, effacer
 
 **Corriger ou effacer un souvenir** : cherche-le dans l'onglet Mémoire. Sous chaque résultat :
 
@@ -55,6 +80,12 @@ Une question qui contient « tâche » ou « à faire » affiche ta liste de tâ
 ## 3. Tâches et projets
 
 ### Tâches
+
+**Savoir quoi faire** : dans Discuter, écris
+
+- `Point du jour` : ce qui est en retard, ce qui est pour aujourd'hui et tes projets en cours ;
+- `Par quoi je commence ?` : la tâche à faire en premier, et pourquoi ;
+- `Bilan de la semaine` : ce que tu as terminé et décidé en 7 jours, ce qui bloque et ce qui arrive.
 
 **Dicter une tâche** dans l'onglet Discuter :
 
@@ -72,6 +103,43 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 **Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. BenLeClone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
 
 **Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste, et il n'y a pas de bouton pour revenir en arrière.
+
+### Tâches qui reviennent
+
+Dans Discuter, écris le rythme, deux-points, puis la tâche :
+
+- `Chaque lundi : préparer la semaine`
+- `Tous les jours : lire mon point du jour`
+- `Chaque jour ouvré : relever le courrier` (du lundi au vendredi)
+- `Le 5 de chaque mois : envoyer les factures #Flemme`
+
+La tâche apparaît le jour venu. Si la précédente n'est pas finie, il n'en ajoute pas une deuxième. Les routines sont en bas de l'onglet Tâches, avec **Arrêter**. Celles d'un projet en pause ou terminé s'arrêtent avec lui.
+
+### Listes d'étapes
+
+BenLeClone connaît huit méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Compétences ?` pour la liste.
+
+`Lance Préparer une réunion pour Flemme` ajoute chaque étape à tes tâches, avec ses dates. Tu peux aussi cliquer sur **Lancer** dans l'onglet Référentiel. La relancer n'ajoute pas les étapes encore ouvertes.
+
+**Créer la tienne** : dépose dans ton dossier `documents` un fichier `.md` avec un titre et des lignes comme celles-ci. `(J+2)` veut dire « dans deux jours » et reste facultatif.
+
+```text
+# Préparer un voyage
+- [ ] Réserver le train
+- [ ] Faire la valise (J+2)
+```
+
+### Tâches créées toutes seules
+
+Pour tes projets « en cours » seulement, BenLeClone ajoute une tâche quand :
+
+- le projet n'a pas de prochain pas ;
+- il n'a pas bougé depuis 14 jours ;
+- une PR attend depuis plus de 7 jours, si tu suis ton code.
+
+Il en garde cinq ouvertes au maximum. Quand la situation est réglée, il retire la tâche. Si tu l'abandonnes, il n'insiste pas tant que la situation dure.
+
+**Pour les arrêter**, ajoute la ligne `AUTOMATISMES=non` dans tes réglages, ou remplace `oui` par `non` si elle existe, puis applique le changement comme pour les heures de rappel (partie 4). Tes routines continuent.
 
 ### Projets
 
@@ -169,12 +237,19 @@ Laisse `RAPPELS=` vide pour ne plus rien recevoir. Applique ensuite le changemen
 
 ## 5. À valider
 
-Un outil branché à BenLeClone ne peut pas effacer un souvenir : il peut seulement proposer de l'oublier. La proposition arrive dans l'onglet **À valider**, avec sa raison.
+Cet onglet réunit ce que BenLeClone ne décide pas à ta place. Il n'apparaît qu'avec une clé administrateur.
+
+**Écarts entre tes sources** : contradictions, dates passées, doublons, projet terminé avec des tâches ouvertes, document illisible. Chaque source est affichée.
+
+- **Ouvrir** : le souvenir s'affiche, avec **Corriger**, **Ranger** et **Effacer**. Pour un document, corrige le fichier.
+- **C'est normal** : l'écart n'est plus signalé, sauf si un des textes change.
+
+**Souvenirs à ranger** : un souvenir sans projet qui n'en cite qu'un. Un clic le range.
+
+**Oublis proposés** : un outil branché à BenLeClone ne peut pas effacer un souvenir, il peut seulement proposer de l'oublier. Aucun ne le fait encore.
 
 - **Oublier** : le souvenir ne sort plus dans les recherches. Il reste archivé dans la base.
 - **Garder** : rien ne change.
-
-Cet onglet n'apparaît qu'avec une clé administrateur. **Aujourd'hui, il est normal qu'il soit vide** : aucun outil branché ne propose encore d'oublis.
 
 ## 6. Clés d'accès et iPhone
 
@@ -245,6 +320,8 @@ Un nom ne sert qu'une fois : pour remplacer « telephone », crée par exemple �
 
 **Attention :** ces copies sont sur le même Mac et ne sont pas chiffrées. Si le Mac est perdu, elles le sont aussi. Copie-les de temps en temps sur un disque externe, ou utilise Time Machine.
 
+**Ton dossier `documents` n'est pas dans ces copies.** Garde tes fichiers ailleurs aussi, et recopie le dossier si tu changes de Mac. Une copie contient tes routines.
+
 **Faire une copie maintenant** (choisis un nom de fichier qui n'existe pas encore) :
 
 ```bash
@@ -293,6 +370,8 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
+| Un document n'apparaît pas | Vérifie qu'il finit par `.md`, `.txt` ou `.pdf`, puis clique sur **Relire le dossier** dans l'onglet Référentiel |
+| Trop d'écarts signalés | Clique sur **C'est normal** : ils ne reviennent pas |
 | Il ne retrouve pas un souvenir | Essaie d'autres mots dans l'onglet Mémoire |
 
 **Toujours bloqué ?** Affiche la fin du journal :
@@ -304,20 +383,26 @@ tail -20 ~/BenLeClone/journal.txt
 ## 9. Ce qu'il ne fait pas encore
 
 - **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
+- **Savoir quelle source dit vrai**, ou vérifier sur Internet : il montre les écarts entre tes propres sources.
+- **Lire Word, Excel ou un PDF scanné.**
+- **Sauvegarder ton dossier `documents`.**
 - **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
 - **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
 - **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
-- **Sur iPhone** : chercher par sens, effacer un souvenir ou retenir un texte depuis une autre app.
+- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents, lancer une liste d'étapes ou créer une routine. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
-- **Faire le bilan de ta semaine** ou trier la mémoire tout seul.
+- **Trier la mémoire tout seul**, ou t'envoyer le bilan de la semaine : il faut le demander.
+
+La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétences et plan d'action ».
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.0 | 30/12/2026 | Onglet Référentiel et dossier `documents`, listes d'étapes, point du jour, bilan de la semaine, priorités, routines, tâches créées par des règles et vérification croisée des sources |
 | 1.10 | 30/12/2026 | Un souvenir importé puis effacé ne revient plus à l'import suivant |
 | 1.9 | 30/12/2026 | Relancer l'import ne ramène plus un souvenir corrigé ou oublié |
 | 1.8 | 30/12/2026 | Lier l'iPhone : le QR code s'ouvre en grand dans Aperçu, et la même commande le réaffiche |
