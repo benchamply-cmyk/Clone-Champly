@@ -158,7 +158,7 @@ export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconn
   };
   const retenir = (m: NewMemory) =>
     tenter(async () => {
-      if (await brain.importedBefore(m.contenu)) bilan.deja_la++;
+      if (await brain.importedBefore(m.contenu, m.source_url)) bilan.deja_la++;
       else (await brain.remember({ ...m, tags: ["claude"] }, "import-claude")).nouveau ? bilan.importes++ : bilan.deja_la++;
     });
 

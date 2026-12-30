@@ -594,6 +594,9 @@ test("import Claude : fiches de mémoire et résumés de chats (format de fin 20
   const notes = (await brain.project(k.id)).notes;
   await brain.correct(notes[0].id, "Note revue", "ben");
   await db.query("UPDATE memoires SET statut = 'oubliée' WHERE id = $1 OR source_url LIKE '%/k3'", [notes[1].id]);
+  // Effacés : une note déjà corrigée et un chat. Ni le texte d'origine ni le chat ne reviennent, et il n'en reste aucun texte.
+  await brain.erase(notes[0].id);
+  await brain.erase(k.conversations.find((c: any) => c.source_url.endsWith("k1")).id);
   assert.deepEqual(await importer(), { projets_crees: 0, projets_deja_la: 2, importes: 0, mis_a_jour: 0, deja_la: 8, refuses: 0, vides: 0 });
   assert.match(textes, /Ma version/);
 });

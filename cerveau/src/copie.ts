@@ -10,6 +10,7 @@ const TABLES = {
   historique: ["memoire_id", "action", "avant", "client", "le"],
   taches: ["id", "titre", "projet_id", "echeance", "priorite", "statut", "reports", "origine", "cree_le", "maj_le"],
   propositions: ["id", "memoire_id", "raison", "client", "statut", "cree_le"],
+  effaces: ["empreinte", "le"],
 } as const;
 type Copie = { format: "benleclone-1"; le: string } & Record<keyof typeof TABLES, Row[]>;
 
