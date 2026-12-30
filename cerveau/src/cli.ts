@@ -49,7 +49,10 @@ try {
     process.exitCode = 1;
   }
 } catch (err) {
-  console.error(err instanceof Error ? err.message : err);
+  const code = (err as { code?: string }).code;
+  if (code === "23505" && commande === "cle") console.error(`Le nom « ${a} » a déjà servi, même s'il est coupé : choisis-en un autre, par exemple « ${a}2 ».`);
+  else if (code === "EEXIST") console.error(`Le fichier ${a} existe déjà : choisis un autre nom.`);
+  else console.error(err instanceof Error ? err.message : err);
   process.exitCode = 1;
 } finally {
   await db.close();

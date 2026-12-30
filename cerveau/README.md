@@ -3,6 +3,8 @@
 Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
 Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
 
+**Pour s'en servir au quotidien : [mode d'emploi](MODE-EMPLOI.md)**, aussi affiché sur `/mode-emploi`.
+
 | Porte d'entrée | Pour |
 |---|---|
 | Page web `/` | Ordinateur et téléphone : discuter, chercher, tâches, oublis à valider |

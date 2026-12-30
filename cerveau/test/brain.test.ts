@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -349,4 +349,25 @@ test("rappels : un par créneau, rien si rien à dire, rattrapage au réveil", a
   await base.close();
   assert.match(resume([{ titre: "Gros", echeance: "2026-01-01", reports: 3 }], "2026-01-02")!.texte, /reportée 3 fois/);
   assert.throws(() => lireHeures("8h30"), /format/);
+});
+
+test("mode d'emploi : 9 parties, versions cohérentes, commandes réelles, page affichée", async () => {
+  const lire = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const guide = lire("MODE-EMPLOI.md");
+  const parties = [...guide.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(parties.map((p) => p.split(".")[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Historique"]);
+  const titre = guide.match(/^# BLC — .+ — v(\d+\.\d+) — INT$/m)?.[1];
+  const tete = guide.match(/^\| \*\*(\d+\.\d+)\*\* \| (\S+) \|/m);
+  const versions = [...guide.split("## Historique")[1].matchAll(/^\| (\d+\.\d+) \| (\S+) \|/gm)];
+  assert.ok(titre);
+  assert.deepEqual([tete?.[1], tete?.[2]], [titre, versions[0][2]]);
+  assert.equal(versions[0][1], titre);
+  const rang = (v: string) => v.split(".").reduce((n, x) => n * 1000 + Number(x), 0);
+  versions.slice(1).forEach((v, i) => assert.ok(rang(v[1]) < rang(versions[i][1]), `version ${v[1]} mal rangée`));
+  const cli = lire("src/cli.ts");
+  for (const [, c] of guide.matchAll(/BenLeClone\/benleclone (\w[\w-]*)/g)) assert.ok(cli.includes(`commande === "${c}"`), `commande inconnue : ${c}`);
+  const page = await fetch(url + "/mode-emploi");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  for (let i = 1; i <= 10; i++) assert.ok(html.includes(`id="p${i}"`) && html.includes(`href="#p${i}"`));
 });
