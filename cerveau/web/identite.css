@@ -110,12 +110,12 @@ label { display: grid; gap: var(--espace-1); font: var(--petit); color: var(--di
 .liste > li.user, .liste > li.clone { position: relative; width: fit-content; max-width: calc(100% - 56px); min-height: 48px; margin-bottom: var(--espace-3); border: 0; }
 .liste > li.user { margin-left: auto; margin-right: 56px; background: var(--bulle-ben); font: var(--fort); }
 .liste > li.clone { margin-left: 56px; background: var(--bulle-clone); }
-.liste > li.user::before, .liste > li.clone::before { content: ""; position: absolute; top: 0; width: 46px; height: 46px; border-radius: var(--rayon-rond); box-shadow: 0 0 0 2px var(--trait); background: url(/avatar-clone.svg) center / cover; left: -56px; }
+.liste > li.user::before, .liste > li.clone::before { content: ""; position: absolute; top: 0; width: 46px; height: 46px; border-radius: var(--rayon-rond); box-shadow: inset 0 0 0 2px var(--trait); background: url(/avatar-clone.svg) center / cover; left: -56px; }
 .liste > li.user::before { background-image: url(/avatar-ben.svg); left: auto; right: -56px; }
 
 /* Rien à afficher, et accueil */
 .liste > li.vide { display: grid; justify-items: center; gap: var(--espace-3); padding: var(--espace-6) var(--espace-4); background: none; border: 0; color: var(--discret); text-align: center; }
-.liste > li.vide::before { content: ""; width: 104px; height: 104px; border-radius: var(--rayon-rond); box-shadow: 0 0 0 3px var(--trait); background: url(/avatar-clone.svg) center / cover; }
+.liste > li.vide::before { content: ""; width: 104px; height: 104px; border-radius: var(--rayon-rond); box-shadow: inset 0 0 0 3px var(--trait); background: url(/avatar-clone.svg) center / cover; }
 .accueil { display: grid; justify-items: center; align-content: center; gap: var(--espace-4); text-align: center; }
 .accueil img { width: min(100%, 340px); }
 .accueil h1, .accueil h2 { font: var(--titre-1); }
