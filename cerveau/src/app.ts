@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import Fastify, { type FastifyRequest } from "fastify";
 import { ZodError, type ZodType } from "zod";
 import type { Agent, Moyens } from "./agent.js";
+import { avancement } from "./avancement.js";
 import { authenticate, type Client, type Droit } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
@@ -140,6 +141,7 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.post("/api/propositions/:id", async (req) => brain.decide(id(req), body(s.decision, req).approuver, req.client.nom));
 
   app.get("/api/projets", lecture, async () => brain.projects());
+  app.get("/api/avancement", lecture, async () => avancement(brain));
   app.put("/api/projets", ecriture, async (req) => brain.saveProject(body(s.projet, req)));
   app.get("/api/projets/:id", lecture, async (req) => brain.project(id(req)));
   app.get("/api/projets/:id/fiche", lecture, async (req, reply) => reply.type("text/plain; charset=utf-8").send(fiche(await brain.project(id(req)), brain.today())));

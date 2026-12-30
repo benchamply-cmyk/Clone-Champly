@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de Ben Le Clone — v3.3 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v4.0 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **3.3** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **4.0** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats et tes documents, liste tes tâches, prépare tes plannings et tes plans d'action, contrôle et corrige tes fichiers. Tout reste sur ton Mac.
 
@@ -10,6 +10,7 @@ Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats 
 
 | Moment | Écris | Tu obtiens |
 |---|---|---|
+| À tout moment | `/ou` | Où tu en es sur chaque projet, et par quoi commencer |
 | Le matin | `/jour` | Le retard, le jour même, tes projets |
 | Pour t'organiser | `/planning` | Une répartition de tes tâches, jour par jour, autour de tes rendez-vous |
 | Avant un rendez-vous | `Prépare mon prochain rendez-vous` | Ce que ta mémoire en sait |
@@ -119,6 +120,7 @@ Le résultat est classé : à traiter d'abord, à compléter, à ranger. Chaque 
 
 **Savoir quoi faire** : dans Discuter, écris
 
+- `Où j'en suis ?` : chaque projet « en cours », avec ce qui est fait, la suite et ce qui bloque ;
 - `Point du jour` : tes rendez-vous, ce qui est en retard, ce qui est pour aujourd'hui et tes projets en cours ;
 - `Par quoi je commence ?` : la tâche à faire en premier, et pourquoi ;
 - `Bilan de la semaine` : ce que tu as terminé et décidé en 7 jours, ce qui bloque et ce qui arrive. Une notification te le rappelle le vendredi (partie 4).
@@ -236,7 +238,29 @@ Il en garde cinq ouvertes au maximum. Quand la situation est réglée, il retire
 
 ### Projets
 
-L'onglet **Projets** montre où tu en es. Les projets « en cours » sont en haut. Le signe ⚠ apparaît quand :
+La page s'ouvre sur l'onglet **Projets**. Il montre où tu en es, de haut en bas.
+
+**1. Maintenant, une seule chose** : la tâche la plus urgente, et pourquoi.
+
+- **C'est fait** la termine et montre la suivante.
+- **Commencer 10 min** la marque comme commencée et lance un compte à rebours sur la page. Rien ne sonne, et fermer ou recharger la page l'arrête.
+- **Trop gros** te demande le tout premier geste, faisable en 10 minutes. Il devient une tâche du jour et passe devant ; la grosse tâche reste ouverte.
+
+Une tâche commencée passe avant les autres, pour finir ce qui est entamé.
+
+**2. Tes projets « en cours »**, une carte chacun :
+
+| Sur la carte | Ce que c'est |
+|---|---|
+| **Fait (7 j)** | Tâches terminées, PR fusionnées et décisions des 7 derniers jours |
+| **Ensuite** | Le prochain pas, ou à défaut la première tâche |
+| **Bloque** | Ce qui demande ton attention |
+
+L'étiquette dit « à débloquer », « avance » ou « calme » (rien d'enregistré en 7 jours). « Rien d'enregistré » ne veut pas dire que tu n'as rien fait : il ne voit que ce qui est noté chez lui, ou sur GitHub si tu suis ton code.
+
+**3. Les autres** : en pause, idées et terminés.
+
+Un projet est « à débloquer » quand :
 
 - une tâche est en retard ;
 - un projet « en cours » n'a pas de prochain pas ;
@@ -560,6 +584,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 4.0 | 30/12/2026 | La page s'ouvre sur **Projets**, qui montre où tu en es et une seule tâche à faire maintenant, avec un départ de 10 minutes. La même vue s'écrit `/ou` dans Discuter |
 | 3.3 | 30/12/2026 | Nouveau skill « Passer une recette », pour décider si une version peut être publiée |
 | 3.2 | 30/12/2026 | Ton agenda, en lecture seule : dans le point du jour et le planning, et pour préparer un rendez-vous |
 | 3.1 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |

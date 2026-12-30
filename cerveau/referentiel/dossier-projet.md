@@ -1,8 +1,8 @@
-# BLC — Dossier du projet — v2.3 — INT
+# BLC — Dossier du projet — v2.4 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.3** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **2.4** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
 
 Ce dossier est la référence pour les fonctions : si un autre document dit autre chose, c'est celui-ci qui compte.
 
@@ -67,6 +67,7 @@ Elles sont dans cette version du programme. Pour en profiter, le Mac doit être 
 | 19 | Faire un audit | Contrôle tout, un projet ou un document, et dit quoi faire | Juger le fond |
 | 20 | Corriger un fichier | Forme et remplacements, dans une nouvelle version | Toute l'orthographe, Word et PDF |
 | 21 | Lister les tâches | Par échéance, pour tout ou pour un projet | |
+| 22 | Voir où j'en suis | Chaque projet « en cours » d'un coup d'œil : fait en 7 jours, suite, blocages. En tête, une seule tâche, à démarrer pour 10 minutes ou à découper | Deviner ce qui n'a pas été enregistré |
 
 ### Mémoire
 
@@ -140,7 +141,7 @@ Prioriser ses tâches, Tenir une routine, Écrire un souvenir utile, Nommer et v
 
 ## 6. Les fonctions à venir
 
-Rien de cette partie n'existe encore. Les numéros ne changent jamais ; 1, 2, 3, 7 et 15 à 21 sont livrées. Valeur et effort vont de 1 (faible) à 3 (fort).
+Rien de cette partie n'existe encore. Les numéros ne changent jamais ; 1, 2, 3, 7 et 15 à 22 sont livrées. Valeur et effort vont de 1 (faible) à 3 (fort).
 
 ### Prévues
 
@@ -211,6 +212,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.4 | 30/12/2026 | Fonction 22 (où j'en suis) livrée |
 | 2.3 | 30/12/2026 | Dixième skill : Passer une recette |
 | 2.2 | 30/12/2026 | Fonction 7 (agenda) livrée |
 | 2.1 | 30/12/2026 | Avatars de Ben et du clone, système visuel complet |

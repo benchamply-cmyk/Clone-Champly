@@ -1,4 +1,5 @@
 import type { Moyens } from "./agent.js";
+import { avancement, enTexte } from "./avancement.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Row } from "./db.js";
 import { ligneProjet, norm } from "./projets.js";
@@ -10,11 +11,12 @@ import { schemas } from "./schemas.js";
  * et des listes d'étapes écrites dans des fichiers.
  */
 
-export type Demande = "liste" | "jour" | "semaine" | "commencer" | "routines" | "verification" | "affirmation";
+export type Demande = "liste" | "avancement" | "jour" | "semaine" | "commencer" | "routines" | "verification" | "affirmation";
 const AFFIRMATION = /^\s*vérifie(?:r)?\s*(?:que\s+|qu['’]\s*|si\s+|:\s*)(\S[\s\S]*)$/i;
 export function reconnaitre(question: string): Demande | null {
   const q = norm(question);
   if (/^(mes |tes |les |quelles sont tes )?(competences|skills|procedures)( disponibles)?$|^que sais tu faire$/.test(q)) return "liste";
+  if (/^(ou |la ou )?(j en suis|en suis je|en sont (mes|les) projets)( (sur|dans|avec) (mes|tous mes|chaque|tous les) projets?)?$|^(mon |mes )?avancements?$|^vue d ensemble$/.test(q)) return "avancement";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?(point du jour|brief( du (jour|matin))?)$/.test(q)) return "jour";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$|^(fais |fais moi )?(la |ma )?revue (de |de la |de ma )?semaine$/.test(q)) return "semaine";
   if (/^par quoi (je |dois je )?commence(r)?( aujourd hui)?$|^(que|qu est ce que je) (dois je )?(fais je |fais |faire )(maintenant|aujourd hui|en premier)$|^(mes |quelles sont mes )?priorites( du jour)?$/.test(q)) return "commencer";
@@ -65,6 +67,8 @@ export function classer(taches: Row[], projets: Row[], aujourdhui: string): { ta
         [dans === 0, 80, "pour aujourd'hui"],
         [dans !== null && dans > 0 && dans <= 3, 50, dans === 1 ? "pour demain" : `dans ${dans} jours`],
         [dans !== null && dans > 3 && dans <= 7, 30, "cette semaine"],
+        // Finir ce qui est commencé passe avant tout le reste.
+        [tache.statut === "en cours", 60, "déjà commencée"],
         [tache.priorite === "haute", 25, "priorité haute"],
         [tache.priorite === "basse", -10, ""],
         [tache.reports >= 3, 15, `reportée ${tache.reports} fois : découpe-la ou abandonne-la`],
@@ -137,6 +141,7 @@ async function catalogue(ref?: Referentiel): Promise<string> {
     "Je sais faire :",
     "• Mes tâches ?, Planning ?, puis Applique le planning",
     "• Mon agenda ?, Prépare mon prochain rendez-vous (Mac, si tu as choisi des calendriers)",
+    "• Où j'en suis ? (tous tes projets d'un coup d'œil)",
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",
@@ -178,9 +183,10 @@ async function affirmation(question: string, { verif }: Moyens): Promise<string>
   ].join("\n").trim();
 }
 
-export function repondre(demande: Demande, question: string, brain: Brain, moyens: Moyens = {}): Promise<string> {
+export async function repondre(demande: Demande, question: string, brain: Brain, moyens: Moyens = {}): Promise<string> {
   switch (demande) {
     case "liste": return catalogue(moyens.ref);
+    case "avancement": return enTexte(await avancement(brain));
     case "jour": return pointDuJour(brain, moyens);
     case "semaine": return bilanSemaine(brain);
     case "commencer": return commencer(brain);

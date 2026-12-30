@@ -8,6 +8,7 @@ import { buildApp } from "../src/app.js";
 import { createClient } from "../src/auth.js";
 import { Automatismes, echeanceArrivee, enClair, ordreRoutine } from "../src/automatismes.js";
 import { Brain } from "../src/brain.js";
+import { avancement } from "../src/avancement.js";
 import { classer, ordreLancer, ordreMontrer, reconnaitre } from "../src/competences.js";
 import { exporter } from "../src/copie.js";
 import { embarquee, migrate, type Db } from "../src/db.js";
@@ -103,7 +104,7 @@ test("dossier du projet : skills, phrases et numéros conformes au programme et 
 test("raccourcis : chacun mène à un ordre compris, ceux de Ben passent devant", async () => {
   await brain.saveProject({ nom: "Flemme", statut: "en cours" });
   const livres = lireRaccourcis((await ref.lire("fourni/commandes.md")).contenu);
-  assert.equal(livres.length, 30);
+  assert.equal(livres.length, 31);
   assert.ok(!livres.some((r) => r.nom === "achat"), "un exemple ne doit pas devenir un raccourci");
   for (const r of livres) {
     const p = r.phrase.replace("…", "Préparer une réunion");
@@ -196,6 +197,28 @@ test("point du jour, priorités et bilan de la semaine", async () => {
   const bilan = (await discuter("Bilan de la semaine")).texte;
   assert.match(bilan, /1 tâche\(s\) terminée\(s\), 3 ajoutée/);
   assert.match(bilan, /• Finie[\s\S]*• On garde la lanterne rouge[\s\S]*À débloquer[\s\S]*Vieille[\s\S]*1 tâche\(s\) sans date/);
+});
+
+test("où j'en suis : fait, suite, blocages et une seule tâche à la fois", async () => {
+  assert.deepEqual(["Où j'en suis ?", "Où en sont mes projets ?", "Vue d'ensemble", "Où j'en suis sur chaque projet", "Où en est Phare ?", "Où en suis-je ?"].map(reconnaitre), ["avancement", "avancement", "avancement", "avancement", null, "avancement"]);
+  await brain.saveProject({ nom: "Phare", statut: "en cours", prochain_pas: "peindre" });
+  const digue = await brain.saveProject({ nom: "Digue", statut: "en cours", prochain_pas: "mesurer" });
+  await brain.saveProject({ nom: "Grenier", statut: "en pause" });
+  const vieille = await brain.addTask({ titre: "Vieille", echeance: "2020-01-01", priorite: "haute", projet: "Phare" } as any, "ben");
+  const faite = await brain.addTask({ titre: "Plan tracé", projet: "Digue" } as any, "ben");
+  await brain.updateTask(faite.id, { statut: "terminée" });
+  const recente = new Date().toISOString();
+  await brain.setRepos(digue.id, ["ben/digue"]);
+  await db.query("UPDATE depots SET etat = $1 WHERE nom = 'ben/digue'", [JSON.stringify({ pr: [], commits: [], issues: 0, pousse: recente, fusionnees: [{ numero: 7, titre: "Écluse", le: recente }, { numero: 2, titre: "Ancienne", le: "2020-01-01T00:00:00Z" }] })]);
+  const vu = await avancement(brain);
+  assert.deepEqual(vu.projets.map((p) => [p.nom, p.etat, p.suite, p.faits]), [["Phare", "à débloquer", "peindre", []], ["Digue", "avance", "mesurer", ["Plan tracé", "PR n° 7 : Écluse"]]]);
+  assert.deepEqual([vu.maintenant!.tache.titre, vu.finies, vu.autres.map((p) => p.nom)], ["Vieille", 1, ["Grenier"]]);
+  // Le premier geste, commencé, passe devant la grosse tâche en retard.
+  const geste = await brain.addTask({ titre: "Sortir le pinceau", echeance: brain.today(), priorite: "haute", projet: "Phare" } as any, "ben");
+  await brain.updateTask(geste.id, { statut: "en cours" });
+  await db.query("UPDATE taches SET reports = 4 WHERE id = $1", [vieille.id]);
+  assert.equal((await avancement(brain)).maintenant!.tache.titre, "Sortir le pinceau");
+  assert.match((await discuter("/ou")).texte, /^Maintenant : Sortir le pinceau \(Phare\)\nPourquoi : .*déjà commencée[\s\S]*Digue : avance\n• Fait en 7 jours : Plan tracé ; PR n° 7 : Écluse\n• Ensuite : mesurer[\s\S]*En pause : Grenier$/);
 });
 
 test("routines : phrases, échéances, pas d'empilement", async () => {
