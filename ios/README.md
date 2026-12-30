@@ -24,7 +24,7 @@ marche seule, hors ligne. Elle se synchronise avec le Mac quand les deux sont su
 À faire une fois, avec un compte Apple Developer :
 
 1. Sur [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), crée l'identifiant d'app
-   `fr.champly.benleclone` (type App, sans option).
+   `benleclone` (type App, sans option).
 2. Sur [App Store Connect](https://appstoreconnect.apple.com/apps), crée une app iOS avec cet identifiant. Le nom doit être
    libre dans tout l'App Store.
 3. Dans Utilisateurs et accès > Intégrations > API App Store Connect, crée une **clé d'équipe** avec le rôle **Admin**
