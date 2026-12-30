@@ -3,18 +3,20 @@ import { after, before, test } from "node:test";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Agent, ordreDirect, ordreTache } from "../src/agent.js";
+import { Agent } from "../src/agent.js";
 import { buildApp } from "../src/app.js";
 import { createClient, revokeClient } from "../src/auth.js";
 import { Brain } from "../src/brain.js";
 import { copieDuJour, exporter, importer } from "../src/copie.js";
 import { embarquee, migrate, postgres, type Db } from "../src/db.js";
 import { noEmbedder, type Embedder } from "../src/embed.js";
-import { importClaude } from "../src/import-claude.js";
+import { importClaude, lireExport, morceaux } from "../src/import-claude.js";
+import { ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
+import { etiquette, lireBilan, projetCite } from "../src/projets.js";
 import { lireHeures, rappeler, resume } from "../src/rappels.js";
 import { findSecret } from "../src/secrets.js";
 
@@ -166,11 +168,97 @@ test("tâches : reports comptés, contexte par projet", async () => {
   assert.equal((await call("claude", "POST", "/api/taches", { titre: "x", echeance: "demain" })).status, 400);
 });
 
-test("import Claude : relançable, vides et secrets écartés", async () => {
-  const chat = (uuid: string, text: string) => ({ uuid, name: "Chat", created_at: "2026-01-02T00:00:00Z", chat_messages: [{ sender: "human", text }] });
-  const data = [chat("u1", "Aide-moi sur Troctroc"), chat("u2", "mdp: azerty99"), chat("u3", " ")];
-  assert.deepEqual(await importClaude(brain, data), { importes: 1, deja_la: 0, refuses: 1, vides: 1 });
-  assert.equal((await importClaude(brain, data)).deja_la, 1);
+test("import Claude : projets, mémoire et chats ; relançable ; formats inconnus laissés de côté", async () => {
+  const chat = (uuid: string, text: string, plus = {}) => ({ uuid, name: "Chat", created_at: "2026-01-02T00:00:00Z", chat_messages: [{ sender: "human", text }], ...plus });
+  const d = mkdtempSync(join(dossier, "export-"));
+  const ecrire = (nom: string, contenu: unknown) => (writeFileSync(join(d, nom), JSON.stringify(contenu)), join(d, nom));
+  const fichiers = [
+    ecrire("conversations.json", [
+      chat("u1", "Aide-moi"), chat("u2", "mdp: azerty99"), chat("u3", " "),
+      { ...chat("u4", ""), name: "Budget du Zeppelin", chat_messages: [{ sender: "human", text: "", content: [{ type: "text", text: "Combien ?" }] }] },
+      chat("u5", "Plan", { project_uuid: "p1" }),
+    ]),
+    ecrire("projects.json", [
+      { uuid: "p1", name: "Zeppelin", description: "Voler", prompt_template: "Sois bref.", docs: [{ filename: "plan.pdf", content: "x" }] },
+      { uuid: "p0", name: "Exemple", is_starter_project: true, docs: [] },
+    ]),
+    ecrire("memories.json", [{ conversations_memory: "**Travail**\n\nBen construit.\n\n# Goûts\n\nLe bleu.", project_memories: { p1: "Gonflé à l'hélium." } }]),
+    ecrire("autre.json", [{ x: 1 }]),
+  ];
+  assert.equal(spawnSync("zip", ["-qj", join(d, "tout.zip"), ...fichiers]).status, 0);
+  const exp = await lireExport([join(d, "tout.zip")]);
+  assert.deepEqual([exp.chats.length, exp.projets.length, exp.memoires.length, exp.inconnus], [5, 2, 1, ["tout.zip > autre.json"]]);
+  assert.deepEqual(await lireExport(fichiers.slice(0, 1)).then((e) => e.chats), exp.chats);
+  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 1, projets_deja_la: 0, importes: 8, deja_la: 0, refuses: 1, vides: 1 });
+  const z = (await brain.projects()).find((p) => p.nom === "Zeppelin")!;
+  assert.deepEqual([z.statut, z.but, z.alertes], ["en pause", "Voler", []]);
+  const detail = await brain.project(z.id);
+  assert.equal(detail.conversations.length, 2); // indiqué par Claude, ou nom dans le titre
+  assert.equal(detail.notes.length, 3);
+  await brain.saveProject({ nom: "Zeppelin", statut: "en cours", but: "Voler haut" });
+  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 0, projets_deja_la: 1, importes: 0, deja_la: 8, refuses: 1, vides: 1 });
+  assert.equal((await brain.projects()).find((p) => p.nom === "Zeppelin")!.but, "Voler haut");
+  assert.deepEqual(morceaux("# A\n\nun\n\n**B**\n\ndeux"), ["A : un", "B : deux"]);
+  assert.ok(morceaux("x".repeat(4000)).every((m) => m.length <= 1500));
+});
+
+test("projets : alertes, fiche pour Claude, classement d'un souvenir", async () => {
+  const { data: p } = await call("claude", "PUT", "/api/projets", { nom: "Voilier Bleu" });
+  await brain.addTask({ titre: "Poncer la coque", projet: "Voilier Bleu", echeance: "2020-01-01" }, "t");
+  await db.query("UPDATE projets SET maj_le = now() - interval '20 days' WHERE id = $1", [p.id]);
+  await db.query("UPDATE taches SET maj_le = now() - interval '20 days' WHERE projet_id = $1", [p.id]);
+  const lu = async () => (await call("lecteur", "GET", `/api/projets/${p.id}`)).data;
+  assert.deepEqual((await lu()).alertes, ["1 tâche(s) en retard", "pas de prochain pas", "sans nouvelles depuis 20 jours"]);
+  const { id } = await brain.remember({ contenu: "Le mât mesure neuf mètres", type: "décision" }, "t");
+  assert.equal((await call("lecteur", "PUT", `/api/memoires/${id}/projet`, { projet: "Voilier Bleu" })).status, 403);
+  assert.equal((await call("claude", "PUT", `/api/memoires/${id}/projet`, { projet: "voilier bleu" })).data.projet, "Voilier Bleu");
+  assert.equal((await lu()).decisions[0].id, id);
+  const fiche = await (await fetch(`${url}/api/projets/${p.id}/fiche`, { headers: { authorization: `Bearer ${keys.lecteur}` } })).text();
+  assert.match(fiche, /Poncer la coque, pour le 01\/01\/2020, en retard/);
+  assert.match(fiche, /mât mesure neuf/);
+  assert.match(fiche, /^Projet : Voilier Bleu$/m);
+  assert.equal((await call("claude", "PUT", `/api/memoires/${id}/projet`, { projet: null })).data.projet, null);
+  assert.equal((await call("lecteur", "GET", "/api/projets/00000000-0000-4000-8000-000000000000")).status, 404);
+});
+
+test("bilan rapporté d'un chat : montré d'abord, appliqué une seule fois", async () => {
+  const texte = "```\n**Projet :** Voilier Bleu\nStatut : En cours\n- Prochain pas : acheter la peinture\n- **Décision** : coque en bleu nuit\nTâche : vernir le pont pour le 05/01/2030\nTerminé : poncer la coque\nTerminé : inexistante\nNote : aucune\nVoilà pour aujourd'hui !\n```";
+  const envoyer = (plus = {}) => call("claude", "POST", "/api/bilan", { texte, ...plus });
+  const vu = await envoyer();
+  assert.deepEqual(vu.data.changements, ["Prochain pas : acheter la peinture", "Décision : coque en bleu nuit", "Tâche : vernir le pont (05/01/2030)", "Terminée : Poncer la coque"]);
+  assert.equal(vu.data.ignorees.length, 2);
+  const titres = async () => (await brain.tasks("Voilier Bleu")).map((t) => t.titre);
+  assert.deepEqual(await titres(), ["Poncer la coque"]); // la vérification n'écrit rien
+  assert.equal((await envoyer({ appliquer: true })).data.applique, true);
+  assert.deepEqual(await titres(), ["vernir le pont"]);
+  await envoyer({ appliquer: true });
+  assert.deepEqual(await titres(), ["vernir le pont"]);
+  const p = (await brain.projects()).find((x) => x.nom === "Voilier Bleu")!;
+  assert.deepEqual([p.prochain_pas, p.souvenirs], ["acheter la peinture", 1]);
+  assert.equal((await call("lecteur", "POST", "/api/bilan", { texte })).status, 403);
+  assert.equal((await call("claude", "POST", "/api/bilan", { texte: "Décision : x" })).status, 400);
+  assert.equal((await call("claude", "POST", "/api/bilan", { texte: texte + "\nNote : mot de passe : azerty123", appliquer: true })).status, 422);
+  assert.equal(lireBilan("Statut : bof", "2026-12-30", "X").ignorees.length, 1);
+});
+
+test("discuter : projets cités, étiquettes, prochain pas", async () => {
+  const projets = [{ nom: "Flemme" }, { nom: "Flemme Manager" }, { nom: "Été" }];
+  assert.equal(projetCite("Où en est flemme manager ?", projets)?.nom, "Flemme Manager");
+  assert.equal(projetCite("Quel flemmard", projets), undefined);
+  assert.deepEqual(etiquette("Tâche : appeler Léa pour demain #flemme", projets), { texte: "Tâche : appeler Léa pour demain", projet: "Flemme" });
+  assert.deepEqual(etiquette("Retiens que le ticket est #12", projets), { texte: "Retiens que le ticket est #12" });
+  assert.deepEqual(ordrePas("Prochain pas de Flemme : appeler Léa"), { projet: "Flemme", pas: "appeler Léa" });
+  const seul = new Agent(brain, "http://127.0.0.1:1", "aucun");
+  const dire = async (content: string, droits: any = ["lecture", "ecriture"]) => {
+    for await (const e of seul.discuter([{ role: "user", content }], { nom: "ben", droits }, new AbortController().signal)) return e as any;
+  };
+  assert.equal((await dire("Tâche : hisser la voile #voilier bleu")).texte, "Tâche ajoutée : hisser la voile · Voilier Bleu");
+  assert.equal((await dire("Prochain pas du projet Voilier Bleu : partir")).type, "ecrit");
+  await assert.rejects(dire("Prochain pas de Inconnu : x"), /ne connais pas/);
+  await assert.rejects(dire("Prochain pas de Voilier Bleu : x", ["lecture"]), /ne peut pas écrire/);
+  assert.match((await dire("Quel est l'état du voilier bleu ?")).texte, /Prochain pas : partir[\s\S]*hisser la voile/);
+  assert.doesNotMatch((await dire("Les tâches du voilier bleu ?")).texte, /ficus/);
+  assert.match((await dire("Mes projets ?")).texte, /Voilier Bleu \(en cours\) → partir/);
 });
 
 test("MCP : outils filtrés par droit, écriture puis recherche", async () => {
@@ -346,6 +434,10 @@ test("rappels : un par créneau, rien si rien à dire, rattrapage au réveil", a
   assert.equal(await passer("2026-12-31T20:00:00Z"), true); // réveil à 21 h : créneau de 18 h
   assert.equal(await passer("2027-01-02T09:00:00Z"), true);
   assert.deepEqual(envois, ["BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 en retard | Trier"]);
+  await b.saveProject({ nom: "Dormeur" });
+  envois.length = 0;
+  assert.equal(await passer("2027-01-04T08:00:00Z"), true); // lundi matin : tâches, puis projets
+  assert.deepEqual(envois, ["BenLeClone : 1 en retard | Trier", "BenLeClone : 1 projet(s) à relancer | Dormeur : pas de prochain pas"]);
   await base.close();
   assert.match(resume([{ titre: "Gros", echeance: "2026-01-01", reports: 3 }], "2026-01-02")!.texte, /reportée 3 fois/);
   assert.throws(() => lireHeures("8h30"), /format/);

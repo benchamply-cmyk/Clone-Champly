@@ -9,6 +9,7 @@ import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
 import { mcpServer } from "./mcp.js";
 import { pageModeEmploi } from "./mode-emploi.js";
+import { fiche, traiterBilan } from "./projets.js";
 import { schemas as s } from "./schemas.js";
 
 declare module "fastify" {
@@ -99,6 +100,7 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     return reply.code(saved.nouveau ? 201 : 200).send(saved);
   });
   app.patch("/api/memoires/:id", ecriture, async (req) => brain.correct(id(req), body(s.correction, req).contenu, req.client.nom));
+  app.put("/api/memoires/:id/projet", ecriture, async (req) => brain.file(id(req), body(s.classement, req).projet, req.client.nom));
   app.post("/api/memoires/:id/avis", ecriture, async (req) => brain.feedback(id(req), body(s.avis, req).utile));
   app.post("/api/memoires/:id/oubli", ecriture, async (req) => brain.proposeForget(id(req), body(s.oubli, req).raison, req.client.nom));
   app.delete("/api/memoires/:id", async (req) => brain.erase(id(req)));
@@ -108,6 +110,12 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
 
   app.get("/api/projets", lecture, async () => brain.projects());
   app.put("/api/projets", ecriture, async (req) => brain.saveProject(body(s.projet, req)));
+  app.get("/api/projets/:id", lecture, async (req) => brain.project(id(req)));
+  app.get("/api/projets/:id/fiche", lecture, async (req, reply) => reply.type("text/plain; charset=utf-8").send(fiche(await brain.project(id(req)), brain.today())));
+  app.post("/api/bilan", ecriture, async (req) => {
+    const { texte, ...opts } = body(s.bilan, req);
+    return traiterBilan(brain, texte, req.client, { ...opts, aujourdhui: brain.today() });
+  });
   app.get("/api/taches", lecture, async (req) => brain.tasks(query(s.filtre, req).projet));
   app.post("/api/taches", ecriture, async (req, reply) => reply.code(201).send(await brain.addTask(body(s.tache, req), req.client.nom)));
   app.patch("/api/taches/:id", ecriture, async (req) => brain.updateTask(id(req), body(s.majTache, req)));

@@ -23,9 +23,11 @@ const essayer = (run) => async (...args) => {
 };
 
 // Tout passe par textContent : un souvenir ne peut pas injecter de code dans la page.
-function ligne(texte, info, ...boutons) {
+const ligne = (texte, info, ...boutons) => ligneLiee(texte, info, null, ...boutons);
+function ligneLiee(texte, info, lien, ...boutons) {
   const li = document.createElement("li");
   li.append(texte);
+  if (/^https?:\/\//.test(lien ?? "")) li.append(" ", Object.assign(document.createElement("a"), { href: lien, target: "_blank", rel: "noreferrer", textContent: "ouvrir" }));
   if (info) li.append(Object.assign(document.createElement("small"), { textContent: info }));
   for (const [nom, action] of boutons) {
     const b = Object.assign(document.createElement("button"), { textContent: nom });
@@ -36,27 +38,227 @@ function ligne(texte, info, ...boutons) {
 }
 const remplir = (vue, lignes, vide) => $(`#${vue} .liste`).replaceChildren(...(lignes.length ? lignes : [ligne(vide)]));
 
+let droits = [];
+const peut = (droit) => droits.includes(droit);
+const aujourdhui = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-JJ, heure locale
+
+/** Remplace une ligne par un petit formulaire ; « Annuler » ou Échap la remet telle quelle. */
+function saisir(li, champ, valider, action) {
+  const form = document.createElement("form");
+  const annuler = Object.assign(document.createElement("button"), { type: "button", textContent: "Annuler" });
+  const ok = Object.assign(document.createElement("button"), { textContent: valider });
+  const editeur = document.createElement("li");
+  form.append(champ, ok, annuler);
+  editeur.append(form);
+  const fermer = () => {
+    etat();
+    editeur.replaceWith(li);
+    li.querySelector("button")?.focus();
+  };
+  annuler.addEventListener("click", fermer);
+  editeur.addEventListener("keydown", (e) => e.key === "Escape" && !e.isComposing && fermer());
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (ok.disabled) return;
+    ok.disabled = true;
+    // En cas de refus, la saisie reste ouverte : rien n'est perdu.
+    void essayer(action)(editeur).finally(() => (ok.disabled = false));
+  });
+  li.replaceWith(editeur);
+  return { annuler, ok };
+}
+
+const option = (valeur, texte = valeur) => new Option(texte, valeur);
+const listeProjets = async () => [option("", "Aucun projet"), ...(await json("GET", "/api/projets")).map((p) => option(p.nom))];
+
+function souvenir(m) {
+  const li = ligneLiee(
+    m.titre && !m.contenu.startsWith(m.titre) ? `${m.titre}\n${m.contenu}` : m.contenu,
+    [m.type, m.projet, m.origine, m.maj_le.slice(0, 10)].filter(Boolean).join(" · "),
+    m.source_url,
+    ...(peut("ecriture") ? [["Corriger", corriger], ["Ranger", ranger]] : []),
+    ...(peut("admin") ? [["Effacer", effacer]] : []),
+  );
+  function corriger() {
+    const champ = Object.assign(document.createElement("textarea"), { value: m.contenu, maxLength: 8000, required: true, rows: Math.min(12, 2 + Math.ceil(m.contenu.length / 60)) });
+    champ.setAttribute("aria-label", "Texte du souvenir");
+    saisir(li, champ, "Enregistrer", async (editeur) => {
+      const nouveau = souvenir(await json("PATCH", `/api/memoires/${m.id}`, { contenu: champ.value }));
+      editeur.replaceWith(nouveau);
+      nouveau.querySelector("button")?.focus();
+      etat("✓ Souvenir corrigé");
+    });
+    champ.focus();
+  }
+  async function ranger() {
+    const choix = document.createElement("select");
+    choix.setAttribute("aria-label", "Projet du souvenir");
+    choix.append(...(await listeProjets()));
+    choix.value = m.projet ?? "";
+    saisir(li, choix, "Ranger ici", async (editeur) => {
+      const range = souvenir(await json("PUT", `/api/memoires/${m.id}/projet`, { projet: choix.value || null }));
+      editeur.replaceWith(range);
+      range.querySelector("button")?.focus();
+      etat(choix.value ? `✓ Rangé dans ${choix.value}` : "✓ Sorti du projet");
+    });
+    choix.focus();
+  }
+  function effacer() {
+    const question = Object.assign(document.createElement("p"), { textContent: `Effacer définitivement « ${m.contenu.length > 150 ? m.contenu.slice(0, 150) + "…" : m.contenu} » ?` });
+    const { annuler } = saisir(li, question, "Oui, effacer", async (editeur) => {
+      await requete("DELETE", `/api/memoires/${m.id}`);
+      editeur.remove();
+      if (!$("#memoire").hidden && !$("#memoire .liste").children.length) remplir("memoire", [], "Plus rien dans ces résultats.");
+      etat("✓ Souvenir effacé");
+    });
+    annuler.focus();
+  }
+  return li;
+}
+
+function tache(t, rafraichir = vues.taches) {
+  const maj = (statut) => async () => {
+    await requete("PATCH", `/api/taches/${t.id}`, { statut });
+    await rafraichir();
+  };
+  const echeance = t.echeance?.slice(0, 10);
+  const li = ligne(
+    t.titre,
+    [t.projet, echeance, t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`, `priorité ${t.priorite}`].filter(Boolean).join(" · "),
+    ...(peut("ecriture") ? [["Terminée", maj("terminée")], [echeance ? "Reporter" : "Dater", reporter], ["Abandonner", maj("abandonnée")]] : []),
+  );
+  function reporter() {
+    const demain = new Date();
+    demain.setDate(demain.getDate() + 1);
+    const champ = Object.assign(document.createElement("input"), { type: "date", min: aujourdhui(), value: demain.toLocaleDateString("sv-SE"), required: true });
+    champ.setAttribute("aria-label", `Nouvelle date pour ${t.titre}`);
+    const { ok } = saisir(li, champ, "Changer la date", async () => {
+      await requete("PATCH", `/api/taches/${t.id}`, { echeance: champ.value });
+      const [a, m, j] = champ.value.split("-");
+      await rafraichir();
+      etat(`✓ « ${t.titre} » : ${j}/${m}/${a}`);
+    });
+    champ.before(Object.assign(document.createElement("span"), { textContent: t.titre }));
+    ok.focus();
+  }
+  return li;
+}
+
+const titre = (texte) => {
+  const li = document.createElement("li");
+  li.append(Object.assign(document.createElement("h2"), { textContent: texte }));
+  return li;
+};
+const champ = (nom, element) => {
+  const label = document.createElement("label");
+  label.append(nom, element);
+  return label;
+};
+
+async function ouvrirProjet(id) {
+  const p = await json("GET", `/api/projets/${id}`);
+  const recharger = () => ouvrirProjet(id);
+  const tete = ligne(
+    p.nom,
+    [p.statut, p.but && `But : ${p.but}`, `Prochain pas : ${p.prochain_pas || "à définir"}`, ...p.alertes.map((a) => `⚠ ${a}`)].filter(Boolean).join("\n"),
+    ["← Tous les projets", vues.projets],
+    ["Copier pour Claude", copier],
+    ...(peut("ecriture") ? [["Coller un bilan", coller], ["Modifier", modifier]] : []),
+  );
+  async function copier() {
+    // Safari n'autorise la copie que si elle est demandée dès le clic : on lui donne une promesse.
+    const texte = requete("GET", `/api/projets/${id}/fiche`).then(async (r) => new Blob([await r.text()], { type: "text/plain" }));
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": texte })]);
+    etat("✓ Copié. Colle-le au début d'un chat Claude, puis écris « bilan » à la fin.");
+  }
+  function modifier() {
+    const statut = document.createElement("select");
+    statut.append(...["idée", "en cours", "en pause", "terminé"].map((s) => option(s)));
+    statut.value = p.statut;
+    const but = Object.assign(document.createElement("textarea"), { value: p.but, maxLength: 1000, rows: 2 });
+    const pas = Object.assign(document.createElement("input"), { value: p.prochain_pas, maxLength: 500 });
+    const champs = document.createElement("div");
+    champs.append(champ("Statut", statut), champ("But", but), champ("Prochain pas", pas));
+    saisir(tete, champs, "Enregistrer", async () => {
+      await requete("PUT", "/api/projets", { nom: p.nom, statut: statut.value, but: but.value.trim(), prochain_pas: pas.value.trim() });
+      await recharger();
+      etat("✓ Projet mis à jour");
+    });
+    pas.focus();
+  }
+  function coller() {
+    const texte = Object.assign(document.createElement("textarea"), { rows: 8, maxLength: 20000, required: true, placeholder: "Colle ici le bilan écrit par Claude" });
+    texte.setAttribute("aria-label", "Bilan");
+    const apercu = document.createElement("span");
+    apercu.setAttribute("role", "status");
+    let verifie = null;
+    const { ok } = saisir(tete, texte, "Vérifier", async () => {
+      const envoye = texte.value;
+      const appliquer = verifie === envoye;
+      const r = await json("POST", "/api/bilan", { texte: envoye, projet: p.nom, appliquer });
+      if (appliquer) {
+        await vues.projets();
+        etat(`✓ Bilan enregistré dans ${r.projet} : ${r.changements.length} changement(s)`);
+        return;
+      }
+      apercu.textContent = [
+        r.projet !== p.nom && `Attention, ce bilan concerne « ${r.projet} », pas « ${p.nom} ».`,
+        r.changements.length ? `Sera enregistré dans ${r.projet} :` : "Rien de nouveau dans ce bilan.",
+        ...r.changements.map((c) => `• ${c}`),
+        r.ignorees.length && "Laissé de côté :",
+        ...r.ignorees.map((c) => `• ${c}`),
+      ].filter(Boolean).join("\n");
+      if (!r.changements.length || texte.value !== envoye) return;
+      verifie = envoye;
+      ok.textContent = "Tout enregistrer";
+    });
+    // Un texte modifié après la vérification doit être revérifié.
+    texte.addEventListener("input", () => {
+      verifie = null;
+      ok.textContent = "Vérifier";
+      apercu.textContent = "";
+    });
+    texte.after(apercu);
+    texte.focus();
+  }
+  const bloc = (nom, lignes) => (lignes.length ? [titre(nom), ...lignes] : []);
+  remplir("projets", [
+    tete,
+    ...bloc("Tâches ouvertes", p.taches.map((t) => tache(t, recharger))),
+    ...bloc("Terminé récemment", p.terminees.map((t) => ligne(t.titre, t.maj_le.slice(0, 10)))),
+    ...bloc("Décisions", p.decisions.map(souvenir)),
+    ...bloc("À savoir", p.notes.map(souvenir)),
+    ...bloc("Chats Claude", p.conversations.map(souvenir)),
+  ]);
+  $("#projets .liste").scrollTop = 0;
+}
+
 const vues = {
   discuter() {},
-  memoire() {},
-  async taches() {
-    const maj = (id, statut) => async () => {
-      await requete("PATCH", `/api/taches/${id}`, { statut });
-      await vues.taches();
-    };
-    const taches = await json("GET", "/api/taches");
+  async projets() {
     remplir(
-      "taches",
-      taches.map((t) =>
+      "projets",
+      (await json("GET", "/api/projets")).map((p) =>
         ligne(
-          t.titre,
-          [t.projet, t.echeance?.slice(0, 10), t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`, `priorité ${t.priorite}`].filter(Boolean).join(" · "),
-          ["Terminée", maj(t.id, "terminée")],
-          ["Abandonner", maj(t.id, "abandonnée")],
+          p.nom,
+          [
+            [p.statut, `${p.taches_ouvertes} tâche(s)`, `${p.souvenirs} souvenir(s)`].join(" · "),
+            p.prochain_pas && `Prochain pas : ${p.prochain_pas}`,
+            ...p.alertes.map((a) => `⚠ ${a}`),
+          ].filter(Boolean).join("\n"),
+          ["Ouvrir", () => ouvrirProjet(p.id)],
         ),
       ),
-      "Aucune tâche ouverte.",
+      "Aucun projet. Ajoute le premier ci-dessus.",
     );
+  },
+  memoire() {},
+  async taches() {
+    const choix = $("#taches [name=projet]");
+    const garde = choix.value;
+    choix.replaceChildren(...(await listeProjets()));
+    choix.value = garde;
+    remplir("taches", (await json("GET", "/api/taches")).map(tache), "Aucune tâche ouverte.");
   },
   async valider() {
     const decider = (id, approuver) => async () => {
@@ -81,6 +283,7 @@ function montrer(vue) {
 function sortir() {
   localStorage.removeItem("cle");
   messages.length = 0;
+  droits = [];
   for (const l of document.querySelectorAll(".liste")) l.replaceChildren();
   montrer("connexion");
 }
@@ -100,11 +303,18 @@ envoi("connexion", async (form) => {
 
 envoi("memoire", async (form) => {
   const trouves = await json("GET", `/api/memoires?requete=${encodeURIComponent(form.requete.value)}&limite=30`);
-  remplir("memoire", trouves.map((m) => ligne(m.contenu, [m.type, m.projet, m.origine, m.maj_le.slice(0, 10)].filter(Boolean).join(" · "))), "Rien trouvé.");
+  remplir("memoire", trouves.map(souvenir), "Rien trouvé.");
+});
+
+envoi("projets", async (form) => {
+  // Un nom déjà suivi rouvre le projet, sans rien y changer.
+  const { id } = await json("PUT", "/api/projets", { nom: form.nom.value });
+  form.reset();
+  await ouvrirProjet(id);
 });
 
 envoi("taches", async (form) => {
-  await requete("POST", "/api/taches", { titre: form.titre.value, ...(form.echeance.value && { echeance: form.echeance.value }) });
+  await requete("POST", "/api/taches", { titre: form.titre.value, ...(form.echeance.value && { echeance: form.echeance.value }), ...(form.projet.value && { projet: form.projet.value }) });
   form.reset();
   await vues.taches();
 });
@@ -190,6 +400,7 @@ for (const b of document.querySelectorAll("nav [data-vue]")) b.addEventListener(
 $("#sortir").addEventListener("click", sortir);
 
 function entrer(moi) {
+  droits = moi.droits;
   $('[data-vue="valider"]').hidden = !moi.droits.includes("admin");
   montrer("discuter");
 }

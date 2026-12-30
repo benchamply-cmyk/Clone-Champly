@@ -60,8 +60,25 @@ function refuseSecrets(...texts: (string | undefined)[]) {
   if (found) throw new BrainError(`Refusé : le texte semble contenir un secret (${found}). Range-le dans un gestionnaire de mots de passe.`, 422);
 }
 
+const JOURS_SANS_NOUVELLES = 14;
+
+/** Ce qui cloche dans un projet « en cours ». Les autres statuts ne déclenchent rien, sauf les tâches en retard. */
+function alertes(p: Row): string[] {
+  const actif = p.statut === "en cours";
+  return [
+    p.taches_en_retard > 0 && `${p.taches_en_retard} tâche(s) en retard`,
+    actif && !p.prochain_pas && "pas de prochain pas",
+    actif && p.jours_sans_activite >= JOURS_SANS_NOUVELLES && `sans nouvelles depuis ${p.jours_sans_activite} jours`,
+  ].filter((x): x is string => Boolean(x));
+}
+
 export class Brain {
   constructor(private readonly db: Db, public embedder: Embedder, private readonly timezone = "Europe/Paris") {}
+
+  /** La date du jour chez Ben, AAAA-MM-JJ. */
+  today() {
+    return new Date().toLocaleDateString("sv-SE", { timeZone: this.timezone });
+  }
 
   private async projectId(sql: Sql, nom?: string): Promise<string | null> {
     if (!nom?.trim()) return null;
@@ -233,12 +250,48 @@ export class Brain {
     });
   }
 
-  projects() {
-    return this.db.query(
-      `SELECT p.*, (SELECT count(*)::int FROM memoires m WHERE m.projet_id = p.id AND m.statut = 'active') AS souvenirs,
-         (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')) AS taches_ouvertes
-       FROM projets p ORDER BY p.maj_le DESC`,
+  /** Tous les projets, « en cours » d'abord, avec leur dernière activité (un import n'en est pas une) et leurs alertes. */
+  async projects(): Promise<Row[]> {
+    const rows = await this.db.query(
+      `SELECT x.*, greatest(0, (now() AT TIME ZONE $1)::date - (x.activite AT TIME ZONE $1)::date) AS jours_sans_activite FROM (
+         SELECT p.*, (SELECT count(*)::int FROM memoires m WHERE m.projet_id = p.id AND m.statut = 'active') AS souvenirs,
+           (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')) AS taches_ouvertes,
+           (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')
+              AND t.echeance < (now() AT TIME ZONE $1)::date) AS taches_en_retard,
+           greatest(p.maj_le, (SELECT max(maj_le) FROM memoires m WHERE m.projet_id = p.id AND m.origine <> 'import-claude'),
+              (SELECT max(maj_le) FROM taches t WHERE t.projet_id = p.id)) AS activite
+         FROM projets p) x
+       ORDER BY array_position(ARRAY['en cours','idée','en pause','terminé'], x.statut), x.activite DESC`,
+      [this.timezone],
     );
+    return rows.map((p) => ({ ...p, alertes: alertes(p) }));
+  }
+
+  /** Un projet et tout ce qui permet de le reprendre. */
+  async project(id: string): Promise<Row> {
+    const projet = (await this.projects()).find((p) => p.id === id);
+    if (!projet) throw new BrainError("Projet introuvable.", 404);
+    const souvenirs = (types: string[], limite: number) =>
+      this.db.query(`SELECT ${COLS} ${FROM} WHERE m.projet_id = $1 AND m.statut = 'active' AND m.type = ANY($2::text[]) ORDER BY m.maj_le DESC, m.id LIMIT $3`, [id, types, limite]);
+    const [taches, terminees, decisions, notes, conversations] = await Promise.all([
+      this.tasks(projet.nom),
+      this.db.query("SELECT id, titre, maj_le FROM taches WHERE projet_id = $1 AND statut = 'terminée' ORDER BY maj_le DESC LIMIT 5", [id]),
+      souvenirs(["décision"], 10),
+      souvenirs(["fait", "préférence", "procédure", "note", "source"], 10),
+      souvenirs(["conversation"], 20),
+    ]);
+    return { ...projet, taches, terminees, decisions, notes, conversations };
+  }
+
+  /** Range un souvenir dans un projet, ou l'en sort (`null`). */
+  async file(id: string, projet: string | null, client: string) {
+    await this.db.tx(async (sql) => {
+      const [avant] = await sql.query("SELECT p.nom AS projet FROM memoires m LEFT JOIN projets p ON p.id = m.projet_id WHERE m.id = $1 AND m.statut = 'active' FOR UPDATE OF m", [id]);
+      if (!avant) throw new BrainError("Souvenir introuvable ou oublié.", 404);
+      await sql.query("INSERT INTO historique (memoire_id, action, avant, client) VALUES ($1,'classement',$2,$3)", [id, JSON.stringify(avant), client]);
+      await sql.query("UPDATE memoires SET projet_id = $2 WHERE id = $1", [id, await this.projectId(sql, projet ?? undefined)]);
+    });
+    return this.read(id);
   }
 
   addTask(input: TaskInput, client: string) {

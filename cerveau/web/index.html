@@ -20,13 +20,24 @@
   .liste > li { padding: 10px 0; border-bottom: 1px solid var(--trait); white-space: pre-wrap; overflow-wrap: anywhere; }
   .liste > li.user { font-weight: 600; }
   form { display: flex; gap: 8px; }
+  #taches > form { flex-wrap: wrap; }
+  #taches > form > input[name="titre"] { flex: 1 1 100%; }
   form > input, form > textarea { flex: 1; min-width: 0; }
   small { opacity: .7; display: block; font-weight: 400; }
   li button { margin: 6px 6px 0 0; padding: 6px 10px; }
+  li form { flex-wrap: wrap; align-items: center; }
+  li form > textarea, li form > p, li form > span, li form > div { flex: 1 1 100%; margin: 0; }
+  li form > input { flex: 0 1 auto; }
+  li form button { margin: 0; }
+  li form > div { display: grid; gap: 8px; }
+  label { display: grid; gap: 2px; }
+  select { font: inherit; padding: 10px 12px; max-width: 100%; }
+  .liste h2 { font-size: 1.1rem; margin: 8px 0 0; }
   #etat { padding: 0 12px 8px; min-height: 1.5em; }
 </style>
 <nav hidden>
   <button data-vue="discuter">Discuter</button>
+  <button data-vue="projets">Projets</button>
   <button data-vue="memoire">Mémoire</button>
   <button data-vue="taches">Tâches</button>
   <button data-vue="valider">À valider</button>
@@ -43,12 +54,16 @@
     <ul class="liste" aria-live="polite"></ul>
     <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire…" maxlength="20000" required></textarea><button>Envoyer</button></form>
   </section>
+  <section id="projets" hidden>
+    <form><input name="nom" aria-label="Nouveau projet" placeholder="Nouveau projet" maxlength="200" required /><button>Ajouter</button></form>
+    <ul class="liste"></ul>
+  </section>
   <section id="memoire" hidden>
     <form><input name="requete" type="search" aria-label="Chercher" placeholder="Chercher dans ma mémoire" maxlength="500" required /><button>Chercher</button></form>
     <ul class="liste"></ul>
   </section>
   <section id="taches" hidden>
-    <form><input name="titre" aria-label="Nouvelle tâche" placeholder="Nouvelle tâche" maxlength="500" required /><input name="echeance" type="date" aria-label="Échéance" /><button>Ajouter</button></form>
+    <form><input name="titre" aria-label="Nouvelle tâche" placeholder="Nouvelle tâche" maxlength="500" required /><input name="echeance" type="date" aria-label="Échéance" /><select name="projet" aria-label="Projet"></select><button>Ajouter</button></form>
     <ul class="liste"></ul>
   </section>
   <section id="valider" hidden><ul class="liste"></ul></section>

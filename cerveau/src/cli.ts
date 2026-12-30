@@ -6,13 +6,13 @@ import { exporter, importer } from "./copie.js";
 import { ouvrirBase } from "./ouvrir.js";
 import { notifierMac, resume } from "./rappels.js";
 import { noEmbedder } from "./embed.js";
-import { importClaude } from "./import-claude.js";
+import { importClaude, lireExport } from "./import-claude.js";
 
 const AIDE = `Commandes :
   cle <nom> <droits>       créer une clé (droits séparés par des virgules : ${DROITS.join(",")})
   revoquer <nom>           couper l'accès d'un client
   clients                  lister les clients
-  import-claude <fichier>  importer l'inventaire des chats (conversations.json)
+  import-claude <fichiers> importer un export Claude (.zip ou .json) ; ajouter --essai pour compter sans rien écrire
   rappel                   envoyer tout de suite une notification d'essai (Mac)
   exporter <fichier>       copier toute la mémoire dans un fichier JSON
   importer <fichier>       recharger une copie dans une installation vide`;
@@ -32,8 +32,12 @@ try {
   } else if (commande === "clients") {
     console.table(await db.query("SELECT nom, array_to_string(droits, ',') AS droits, vu_le, revoque_le FROM clients ORDER BY nom"));
   } else if (commande === "import-claude" && a) {
-    console.log(await importClaude(new Brain(db, noEmbedder), JSON.parse(await readFile(a, "utf8"))));
-    console.log("Redémarrer le serveur pour calculer la recherche par sens de ces souvenirs.");
+    const args = process.argv.slice(3);
+    const trouve = await lireExport(args.filter((f) => f !== "--essai"));
+    console.log(`Trouvé : ${trouve.projets.length} projet(s), ${trouve.chats.length} chat(s), ${trouve.memoires.length} mémoire(s) de Claude.`);
+    if (trouve.inconnus.length) console.log(`Format non reconnu, laissé de côté : ${trouve.inconnus.length} fichier(s), dont\n  ${trouve.inconnus.slice(0, 10).join("\n  ")}`);
+    if (args.includes("--essai")) console.log("Essai : rien n'a été enregistré.");
+    else console.log("Importé :", await importClaude(new Brain(db, noEmbedder, config.timezone), trouve), "\nLa recherche par sens se complète au prochain démarrage du serveur.");
   } else if (commande === "rappel") {
     const jour = new Date().toLocaleDateString("sv-SE", { timeZone: config.timezone });
     const message = resume(await new Brain(db, noEmbedder, config.timezone).tasks(), jour);
