@@ -352,7 +352,7 @@ const vues = {
       etat(`✓ ${lus} document(s) lu(s), ${retires} retiré(s)`);
     };
     remplir("referentiel", [
-      ligne("Les documents que BenLeClone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
+      ligne("Les documents que Ben Le Clone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
       ...groupe("Compétences", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),

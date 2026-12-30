@@ -22,10 +22,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: benleclone
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
       path: build/Info.plist
       properties:
-        CFBundleDisplayName: BenLeClone
+        CFBundleDisplayName: Ben Le Clone
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

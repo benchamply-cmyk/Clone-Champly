@@ -1,2 +1,8 @@
-{ "name": "BenLeClone", "short_name": "BenLeClone", "lang": "fr", "start_url": "/", "display": "standalone",
-  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{ "name": "Ben Le Clone", "short_name": "Ben Le Clone", "lang": "fr", "start_url": "/", "display": "standalone",
+  "background_color": "#0F1430", "theme_color": "#0F1430",
+  "icons": [
+    { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icone-masquable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ] }

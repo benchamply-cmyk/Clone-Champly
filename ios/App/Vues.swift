@@ -14,7 +14,7 @@ struct Accueil: View {
             VueProjets().tabItem { Label("Projets", systemImage: "folder") }
             VueReglages().tabItem { Label("Réglages", systemImage: "gearshape") }
         }
-        .alert("BenLeClone", isPresented: Binding(get: { magasin.alerte != nil }, set: { if !$0 { magasin.alerte = nil } })) {
+        .alert("Ben Le Clone", isPresented: Binding(get: { magasin.alerte != nil }, set: { if !$0 { magasin.alerte = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(magasin.alerte ?? "") }
         .onChange(of: lienRecu, initial: true) { _, url in

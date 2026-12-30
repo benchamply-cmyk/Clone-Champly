@@ -32,14 +32,14 @@ export function resume(taches: Row[], jour: string): { titre: string; texte: str
   // 3 reports ou plus : la tâche est sans doute trop grosse, ou inutile.
   const bloquee = liste.find((t) => t.reports >= 3);
   const texte = liste.slice(0, 3).map((t) => t.titre.slice(0, 60)).join(" · ") + (liste.length > 3 ? ` · et ${liste.length - 3} autre(s)` : "");
-  return { titre: `BenLeClone : ${titre}`, texte: bloquee ? `${texte}. « ${bloquee.titre.slice(0, 40)} » a été reportée ${bloquee.reports} fois : la découper ou l'abandonner ?` : texte };
+  return { titre: `Ben Le Clone : ${titre}`, texte: bloquee ? `${texte}. « ${bloquee.titre.slice(0, 40)} » a été reportée ${bloquee.reports} fois : la découper ou l'abandonner ?` : texte };
 }
 
 /** Le lundi matin : les projets « en cours » qui ont besoin d'attention. */
 export function pointProjets(projets: Row[]): { titre: string; texte: string } | null {
   const enAlerte = projets.filter((p) => p.statut === "en cours" && p.alertes.length);
   if (!enAlerte.length) return null;
-  return { titre: `BenLeClone : ${enAlerte.length} projet(s) à relancer`, texte: enAlerte.slice(0, 3).map((p) => `${p.nom.slice(0, 40)} : ${p.alertes[0]}`).join(" · ") };
+  return { titre: `Ben Le Clone : ${enAlerte.length} projet(s) à relancer`, texte: enAlerte.slice(0, 3).map((p) => `${p.nom.slice(0, 40)} : ${p.alertes[0]}`).join(" · ") };
 }
 
 /**
@@ -58,7 +58,7 @@ export async function rappeler(db: Db, brain: Brain, heures: string[], timezone:
   const messages = [
     resume(await brain.tasks(), jour),
     lundiMatin ? pointProjets(await brain.projects()) : null,
-    copies.length ? { titre: "BenLeClone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
+    copies.length ? { titre: "Ben Le Clone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
   ].filter((m) => m !== null);
   for (const m of messages) await notifier(m.titre, m.texte);
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('rappel', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [repere]);
@@ -95,7 +95,7 @@ export async function rappelerBilan(db: Db, brain: Brain, jourVoulu: number, heu
     const [s, taches, projets] = await Promise.all([brain.week(), brain.tasks(), brain.projects()]);
     const retard = taches.filter((t) => t.en_retard).length;
     const alerte = projets.filter((p) => p.statut === "en cours" && p.alertes.length).length;
-    await notifier("BenLeClone : ta revue de la semaine", `${s.terminees.length} tâche(s) terminée(s), ${retard} en retard, ${alerte} projet(s) à relancer. Dans Discuter, écris « Bilan de la semaine ».`);
+    await notifier("Ben Le Clone : ta revue de la semaine", `${s.terminees.length} tâche(s) terminée(s), ${retard} en retard, ${alerte} projet(s) à relancer. Dans Discuter, écris « Bilan de la semaine ».`);
   }
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('bilan', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [du]);
   return Boolean(dernier) || ecart === 0;

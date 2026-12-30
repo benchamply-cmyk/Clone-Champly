@@ -1,7 +1,7 @@
 import { api, cleanUrl } from "./api.js";
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: "retenir", title: "Retenir dans BenLeClone", contexts: ["selection"] });
+  chrome.contextMenus.create({ id: "retenir", title: "Retenir dans Ben Le Clone", contexts: ["selection"] });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
