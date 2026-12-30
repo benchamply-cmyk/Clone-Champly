@@ -58,7 +58,7 @@ export async function rappeler(db: Db, brain: Brain, heures: string[], timezone:
   const messages = [
     resume(await brain.tasks(), jour),
     lundiMatin ? pointProjets(await brain.projects()) : null,
-    copies.length ? { titre: "BenLeClone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
+    copies.length ? { titre: "Ben Le Clone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
   ].filter((m) => m !== null);
   for (const m of messages) await notifier(m.titre, m.texte);
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('rappel', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [repere]);
@@ -95,7 +95,7 @@ export async function rappelerBilan(db: Db, brain: Brain, jourVoulu: number, heu
     const [s, taches, projets] = await Promise.all([brain.week(), brain.tasks(), brain.projects()]);
     const retard = taches.filter((t) => t.en_retard).length;
     const alerte = projets.filter((p) => p.statut === "en cours" && p.alertes.length).length;
-    await notifier("BenLeClone : ta revue de la semaine", `${s.terminees.length} tâche(s) terminée(s), ${retard} en retard, ${alerte} projet(s) à relancer. Dans Discuter, écris « Bilan de la semaine ».`);
+    await notifier("Ben Le Clone : ta revue de la semaine", `${s.terminees.length} tâche(s) terminée(s), ${retard} en retard, ${alerte} projet(s) à relancer. Dans Discuter, écris « Bilan de la semaine ».`);
   }
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('bilan', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [du]);
   return Boolean(dernier) || ecart === 0;

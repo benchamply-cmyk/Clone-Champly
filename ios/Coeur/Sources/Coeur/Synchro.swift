@@ -28,7 +28,7 @@ public struct Lien: Codable, Equatable, Sendable {
               let adresse = champ("a").flatMap(URL.init(string:)), adresse.scheme == "http",
               // Jamais une adresse sur Internet : la mémoire ne va que vers une machine du réseau local.
               let hote = adresse.host?.lowercased(), hote.hasSuffix(".local") || hote == "localhost"
-        else { throw ErreurSynchro("Ce code ne vient pas de BenLeClone.") }
+        else { throw ErreurSynchro("Ce code ne vient pas de Ben Le Clone.") }
         (self.adresse, self.id, self.cle) = (adresse, id.lowercased(), cle)
     }
 

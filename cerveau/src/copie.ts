@@ -29,7 +29,7 @@ export async function exporter(db: Db): Promise<Copie> {
 
 /** Recharge une copie dans une installation vide, en une seule fois : tout ou rien. */
 export async function importer(db: Db, copie: Copie) {
-  if (copie?.format !== "benleclone-1") throw new Error("Ce fichier n'est pas une copie de BenLeClone.");
+  if (copie?.format !== "benleclone-1") throw new Error("Ce fichier n'est pas une copie de Ben Le Clone.");
   return db.tx(async (sql) => {
     const bilan: Record<string, number> = {};
     for (const table of Object.keys(TABLES)) {

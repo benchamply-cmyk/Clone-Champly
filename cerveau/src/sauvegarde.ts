@@ -107,13 +107,13 @@ async function dechiffrer(fichier: string, cle: Buffer, sortie: Writable) {
   const sceau = Buffer.alloc(SCEAU);
   try {
     taille = (await h.stat()).size;
-    if (taille < ENTETE + SCEAU) throw new BrainError("Ce fichier n'est pas une sauvegarde de BenLeClone.");
+    if (taille < ENTETE + SCEAU) throw new BrainError("Ce fichier n'est pas une sauvegarde de Ben Le Clone.");
     await h.read(debut, 0, ENTETE, 0);
     await h.read(sceau, 0, SCEAU, taille - SCEAU);
   } finally {
     await h.close();
   }
-  if (!debut.subarray(0, MARQUE.length).equals(MARQUE)) throw new BrainError("Ce fichier n'est pas une sauvegarde de BenLeClone.");
+  if (!debut.subarray(0, MARQUE.length).equals(MARQUE)) throw new BrainError("Ce fichier n'est pas une sauvegarde de Ben Le Clone.");
   if (!debut.subarray(MARQUE.length, MARQUE.length + 8).equals(empreinte(cle))) throw new BrainError("Ce code n'ouvre pas cette sauvegarde : elle a été faite avec un autre code.");
   const d = createDecipheriv("aes-256-gcm", cle, debut.subarray(-12), { authTagLength: SCEAU }).setAAD(debut).setAuthTag(sceau);
   try {
