@@ -1,8 +1,8 @@
-# BLC — Commandes et raccourcis — v1.1 — INT
+# BLC — Commandes et raccourcis — v1.2 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.1** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
+| **1.2** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
 
 Écris une phrase ou son raccourci dans l'onglet Discuter : le résultat est le même. `/` seul affiche tous tes raccourcis.
 
@@ -29,6 +29,7 @@ Remplace `…` par ton texte.
 | `/semaine` | `Bilan de la semaine` |
 | `/taches` | `Mes tâches ?` |
 | `/planning` | `Planning ?` |
+| `/agenda` | `Mon agenda ?` |
 | `/chats` | `Mes chats ?` |
 | `/chat …` | `Lis le chat …` |
 | `/audit` | `Audit` |
@@ -72,6 +73,12 @@ Remplace `…` par ton texte.
 | `Planning ?` | Propose un jour pour chaque tâche, sans rien changer |
 | `Planning avec 5 tâches par jour` | Le même, plus chargé |
 | `Applique le planning` | Date les tâches proposées |
+| `Mes calendriers ?` | Liste les calendriers du Mac, avec leur numéro |
+| `Suis les calendriers 1, 3` | Choisit ceux qu'il lit |
+| `Mon agenda ?` | Montre tes rendez-vous des 7 prochains jours |
+| `Mes rendez-vous de demain` | Ceux de demain seulement |
+| `Prépare mon prochain rendez-vous` | Montre ce qu'il sait déjà du sujet |
+| `Ne suis plus mon agenda` | Oublie calendriers et rendez-vous |
 | `Mes chats ?` | Liste tes chats, avec leur numéro |
 | `Lis le chat 1` | Montre ta demande, tes choix et le reste à faire |
 | `Ajoute les tâches du chat 1 #Flemme` | Transforme le reste à faire en tâches |
@@ -144,5 +151,6 @@ Chaque commande commence par `~/BenLeClone/benleclone`. Le détail est dans le m
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.2 | 30/12/2026 | Agenda : 6 phrases et `/agenda` |
 | 1.1 | 30/12/2026 | Chats, documents, plans d'action, planning, audits et corrections : 19 phrases et 10 raccourcis de plus |
 | 1.0 | 30/12/2026 | Première version, avec les raccourcis |

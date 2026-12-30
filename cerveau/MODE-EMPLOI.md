@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de Ben Le Clone — v3.1 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v3.2 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **3.1** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **3.2** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats et tes documents, liste tes tâches, prépare tes plannings et tes plans d'action, contrôle et corrige tes fichiers. Tout reste sur ton Mac.
 
@@ -11,7 +11,8 @@ Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats 
 | Moment | Écris | Tu obtiens |
 |---|---|---|
 | Le matin | `/jour` | Le retard, le jour même, tes projets |
-| Pour t'organiser | `/planning` | Une répartition de tes tâches, jour par jour |
+| Pour t'organiser | `/planning` | Une répartition de tes tâches, jour par jour, autour de tes rendez-vous |
+| Avant un rendez-vous | `Prépare mon prochain rendez-vous` | Ce que ta mémoire en sait |
 | Après un chat Claude | `/chat 1` | Ta demande, tes choix et ce qui reste à faire |
 | Avant d'avancer sur un projet | `/plan Flemme` | Un plan d'action daté, dans un fichier |
 | Le vendredi | `/semaine`, puis `/audit` | Le bilan, et ce qui cloche |
@@ -118,7 +119,7 @@ Le résultat est classé : à traiter d'abord, à compléter, à ranger. Chaque 
 
 **Savoir quoi faire** : dans Discuter, écris
 
-- `Point du jour` : ce qui est en retard, ce qui est pour aujourd'hui et tes projets en cours ;
+- `Point du jour` : tes rendez-vous, ce qui est en retard, ce qui est pour aujourd'hui et tes projets en cours ;
 - `Par quoi je commence ?` : la tâche à faire en premier, et pourquoi ;
 - `Bilan de la semaine` : ce que tu as terminé et décidé en 7 jours, ce qui bloque et ce qui arrive. Une notification te le rappelle le vendredi (partie 4).
 
@@ -146,7 +147,24 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 1. Écris `Planning ?`. Ben Le Clone garde les dates que tu as fixées, puis répartit les tâches en retard et sans date sur les deux prochaines semaines, du lundi au vendredi, les plus urgentes d'abord. Rien n'est encore changé.
 2. Si cela te va, écris `Applique le planning`. Les tâches marquées « proposé » reçoivent leur date. `Annule` remet les dates d'avant.
 
-Il met trois tâches par jour au plus. Pour changer : `Planning avec 5 tâches par jour`. Il laisse de côté les projets en pause, et ne connaît ni ton agenda, ni les jours fériés.
+Il met trois tâches par jour au plus. Pour changer : `Planning avec 5 tâches par jour`. Il laisse de côté les projets en pause.
+
+Si ton agenda est relié (ci-dessous), deux heures de rendez-vous entre 8 h et 19 h prennent la place d'une tâche, et une journée entière ne reçoit rien. Les jours fériés comptent si tu suis leur calendrier.
+
+### Relier ton agenda
+
+Ben Le Clone lit l'app Calendrier de ton Mac, donc aussi iCloud, Google ou Outlook s'ils y sont. Il ne crée, ne modifie et n'efface aucun rendez-vous.
+
+1. Écris `Mes calendriers ?`. La première fois, macOS demande l'accès pour « Agenda Ben Le Clone » : accepte l'accès complet, c'est le seul qui permet de lire.
+2. Écris `Suis les calendriers 1, 3`, avec les numéros affichés. Cette liste remplace la précédente.
+
+Ensuite :
+
+- `Mon agenda ?` montre les 7 prochains jours. `Mon agenda aujourd'hui` et `Mes rendez-vous de demain` marchent aussi.
+- `Prépare mon prochain rendez-vous`, ou `Prépare mon rendez-vous avec Léa`, montre ce que ta mémoire, tes documents et tes chats en disent.
+- `Ne suis plus mon agenda` oublie tes choix et les rendez-vous lus.
+
+Seuls les calendriers choisis sont lus : titre, heure et lieu, sur deux semaines. Ces informations restent sur le Mac. Elles ne vont ni dans les sauvegardes, ni sur l'iPhone, ni dans « Copier pour Claude ». Seule exception : si tu écris `Crée un planning`, tes rendez-vous sont dans ce fichier, qui est sauvegardé comme tes documents.
 
 ### Créer un document
 
@@ -508,6 +526,7 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « 404 » pendant l'installation ou la mise à jour | Le dépôt GitHub est privé : la commande ne marche que s'il est public. Ta mémoire n'est pas touchée |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
+| « macOS refuse l'accès au Calendrier » | Réglages Système > Confidentialité et sécurité > Calendriers : donne l'accès complet à « Agenda Ben Le Clone » |
 | Un document n'apparaît pas | Vérifie qu'il finit par `.md`, `.txt` ou `.pdf`, puis clique sur **Relire le dossier** dans l'onglet Référentiel |
 | Trop d'écarts signalés | Clique sur **C'est normal** : ils ne reviennent pas |
 | Il ne retrouve pas un souvenir | Essaie d'autres mots dans l'onglet Mémoire |
@@ -522,14 +541,14 @@ tail -20 ~/BenLeClone/journal.txt
 
 - **Rédiger, reformuler ou résumer avec ses propres mots** : sans modèle de langage, il assemble, classe et contrôle. Les résumés de chats viennent de Claude.
 - **Corriger toute l'orthographe**, ou modifier un fichier Word, Excel ou PDF.
-- **Tenir compte de ton agenda** dans le planning.
+- **Créer ou déplacer un rendez-vous** : il lit seulement les calendriers choisis.
 - **Savoir quelle source dit vrai**, ou vérifier sur Internet : il montre les écarts entre tes propres sources.
 - **Lire Word, Excel ou un PDF scanné.**
 - **Vérifier que Google Drive a bien envoyé la sauvegarde.**
 - **Annuler un effacement**, ou une action de plus de 24 heures.
 - **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
-- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents et tes chats, créer un document, faire un audit ou un planning, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
-- **Lire Notion, Drive, tes mails ou ton agenda.**
+- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents et tes chats, voir ton agenda, créer un document, faire un audit ou un planning, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
+- **Lire Notion, Drive ou tes mails.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans, et refaire un export ou utiliser l'extension pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
@@ -541,6 +560,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 3.2 | 30/12/2026 | Ton agenda, en lecture seule : dans le point du jour et le planning, et pour préparer un rendez-vous |
 | 3.1 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |
 | 3.0 | 30/12/2026 | Ben Le Clone devient ton secrétaire : il lit tes chats en entier, crée des documents, plans d'action et plannings, fait des audits, corrige tes fichiers et groupe tes tâches par échéance |
 | 2.6 | 30/12/2026 | Raccourcis comme `/t` ou `/jour`, et les tiens. Documents « Commandes et raccourcis », « Skills de Ben Le Clone » et « Amélioration continue », qui est aussi un neuvième skill |

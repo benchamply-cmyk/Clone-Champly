@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Agenda } from "./agenda.js";
 import type { Client } from "./auth.js";
 import { enClair, ordreRoutine, type Automatismes } from "./automatismes.js";
 import { BrainError, type Brain, type TaskPatch } from "./brain.js";
@@ -20,6 +21,7 @@ export interface Moyens {
   auto?: Automatismes;
   verif?: Verificateur;
   sauvegardes?: Sauvegardes;
+  agenda?: Agenda;
 }
 
 export interface Message {

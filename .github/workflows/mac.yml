@@ -1,0 +1,68 @@
+# Essaie sur un vrai macOS ce qui n'existe que là : la suite de tests, et la lecture du Calendrier.
+name: Mac
+on:
+  push:
+    paths: ["cerveau/**", ".github/workflows/mac.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults: { run: { working-directory: cerveau } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npm test
+  agenda:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults: { run: { working-directory: cerveau } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Fabriquer l'app, une seule fois
+        run: |
+          r="$HOME/BenLeClone"; mkdir -p "$r/donnees"; app="$r/Agenda Ben Le Clone.app"
+          macos/compiler-agenda.sh "$app"
+          codesign --verify --strict "$app"
+          avant=$(stat -f %B "$app"); sleep 1; macos/compiler-agenda.sh "$app"; [[ "$avant" == "$(stat -f %B "$app")" ]]
+          plutil -p "$app/Contents/Info.plist"
+      - name: Donner l'accès au Calendrier, comme le ferait Ben d'un clic
+        run: |
+          creer="$RUNNER_TEMP/creer.app"
+          osacompile -l JavaScript -o "$creer" test/mac/creer.js
+          plutil -replace CFBundleIdentifier -string fr.champly.essai.creer "$creer/Contents/Info.plist"
+          plutil -replace NSCalendarsFullAccessUsageDescription -string essai "$creer/Contents/Info.plist"
+          codesign --force --sign - "$creer"
+          for id in fr.champly.essai.creer fr.champly.benleclone.agenda; do
+            sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES ('kTCCServiceCalendar','$id',0,2,2,2,'UNUSED',0)"
+          done
+          open -W "$creer"; cat /tmp/creer.txt
+      - name: Lire l'agenda
+        run: npx tsx test/mac/agenda.ts "$HOME/BenLeClone"
+  installation:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults: { run: { working-directory: cerveau } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installer comme sur le Mac de Ben
+        env:
+          BENLECLONE_BRANCHE: ${{ github.ref_name }}
+        run: |
+          # La clé affichée ne va pas dans le journal public.
+          ./installer-mac.sh > "$RUNNER_TEMP/sortie.txt" || { sed -E 's/blc_[^ ]+/***/g' "$RUNNER_TEMP/sortie.txt"; exit 1; }
+          grep -oE 'blc_[A-Za-z0-9_-]+' "$RUNNER_TEMP/sortie.txt" | head -1 > "$RUNNER_TEMP/cle"
+          sed -E 's/blc_[^ ]+/***/g' "$RUNNER_TEMP/sortie.txt"
+      - name: Répondre à la vraie demande d'accès de macOS
+        run: test/mac/autoriser.sh "$RUNNER_TEMP/cle"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: vues, path: "${{ runner.temp }}/vues", if-no-files-found: ignore, retention-days: 3 }

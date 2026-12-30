@@ -31,6 +31,9 @@ la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/
   montre ce qu'il trouve sans reformuler.
 - **Rappels** : notification à 8 h 30 et 18 h s'il y a des tâches du jour ou en retard. Au réveil du Mac, seul le dernier
   créneau manqué est envoyé. Essai immédiat : `~/BenLeClone/benleclone rappel`.
+- **Agenda** : l'installation fabrique `~/BenLeClone/Agenda Ben Le Clone.app` à partir de `macos/agenda.js` (`osacompile`, sans Xcode). Cette app a sa propre
+  autorisation macOS ; le service l'ouvre, elle lit les calendriers choisis (EventKit) et répond par un fichier. Essayée sur macOS par
+  `.github/workflows/mac.yml`.
 - **Réglages** (`~/BenLeClone/reglages.txt`) : heures des rappels, modèle Ollama, tâches automatiques. Conservés lors des mises à jour.
 - Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
   fichier `.plist`.

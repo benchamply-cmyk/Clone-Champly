@@ -1,3 +1,4 @@
+import { Agenda } from "./agenda.js";
 import { Agent } from "./agent.js";
 import { buildApp } from "./app.js";
 import { Automatismes } from "./automatismes.js";
@@ -19,7 +20,8 @@ const ref = new Referentiel(db, () => brain.embedder, config.documentsDir);
 const auto = new Automatismes(db, brain, config.automatismes);
 const verif = new Verificateur(db, brain);
 const sauvegardes = new Sauvegardes(db, config.dataDir, config.documentsDir, config.timezone);
-const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone, { ref, auto, verif, sauvegardes });
+const agenda = new Agenda(db, config.dataDir, config.agendaApp, config.timezone);
+const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone, { ref, auto, verif, sauvegardes, agenda });
 const app = await buildApp(db, brain, { logger: true, trustProxy: config.trustProxy, mcp: config.mcp, agent, ref, auto, verif });
 await app.listen({ port: config.port, host: config.host });
 
@@ -81,6 +83,11 @@ const sauvegarder = async () => {
 };
 void sauvegarder();
 setInterval(sauvegarder, 10 * 60_000).unref();
+
+// L'agenda, seulement si Ben a choisi des calendriers. Relu aussi à la demande.
+const suivreAgenda = () => void agenda.actualiser().then((lu) => lu?.erreur && app.log.error(`Agenda : ${lu.erreur}`), (err: Error) => app.log.error(`Agenda : ${err.message}`));
+suivreAgenda();
+setInterval(suivreAgenda, 30 * 60_000).unref();
 
 // GitHub, seulement si Ben a donné une clé : lecture au démarrage puis toutes les heures.
 const suivreCode = async () => {
