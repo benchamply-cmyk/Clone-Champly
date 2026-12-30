@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "BenLeClone",
+  "version": "0.1.0",
+  "description": "Retenir et retrouver, depuis n'importe quelle page.",
+  "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "BenLeClone" }
+}

@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite-pgvector";
+import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { buildApp } from "../src/app.js";
+import { createClient, revokeClient } from "../src/auth.js";
+import { Brain } from "../src/brain.js";
+import { migrate, postgres, type Db } from "../src/db.js";
+import { noEmbedder, type Embedder } from "../src/embed.js";
+import { importClaude } from "../src/import-claude.js";
+import { findSecret } from "../src/secrets.js";
+
+// TEST_DATABASE_URL : vrai PostgreSQL + pgvector (base vide). Sinon, PostgreSQL embarqué.
+async function testDb(): Promise<Db> {
+  if (process.env.TEST_DATABASE_URL) return postgres(process.env.TEST_DATABASE_URL);
+  const lite = await PGlite.create({ extensions: { vector } });
+  return {
+    query: async (t, p) => (await lite.query(t, p)).rows as any[],
+    script: async (t) => void (await lite.exec(t)),
+    close: () => lite.close(),
+    tx: (work) => lite.transaction((tx) => work({ query: async (t, p) => (await tx.query(t, p)).rows as any[] })) as any,
+  };
+}
+
+// Faux modèle : « vélo » et « bicyclette » ont le même sens, le reste est ailleurs.
+const fakeEmbedder: Embedder = {
+  ready: () => true,
+  embed: async (text) => {
+    const v = new Array(384).fill(0);
+    if (/vélo|bicyclette/i.test(text)) v[0] = 1;
+    else for (const c of text) v[1 + (c.codePointAt(0)! * 7) % 383] += 1;
+    const n = Math.hypot(...v);
+    return v.map((x) => x / n);
+  },
+};
+
+let db: Db, brain: Brain, app: Awaited<ReturnType<typeof buildApp>>, url: string;
+const keys: Record<string, string> = {};
+before(async () => {
+  db = await testDb();
+  await migrate(db);
+  await migrate(db); // relançable
+  brain = new Brain(db, fakeEmbedder);
+  app = await buildApp(db, brain);
+  url = await app.listen({ port: 0, host: "127.0.0.1" });
+  keys.lecteur = await createClient(db, "lecteur", ["lecture"]);
+  keys.claude = await createClient(db, "claude", ["lecture", "ecriture"]);
+  keys.ben = await createClient(db, "ben", ["lecture", "ecriture", "admin"]);
+});
+after(async () => {
+  await app.close();
+  await db.close();
+});
+
+async function call(who: string, method: string, path: string, body?: unknown) {
+  const res = await fetch(url + path, {
+    method,
+    headers: { ...(keys[who] && { authorization: `Bearer ${keys[who]}` }), ...(body !== undefined && { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, data: (await res.json()) as any };
+}
+
+test("accès : clé obligatoire, droits respectés, révocation immédiate", async () => {
+  assert.equal((await call("personne", "GET", "/api/contexte")).status, 401);
+  assert.equal((await call("personne", "GET", "/sante")).status, 200);
+  assert.equal((await call("lecteur", "POST", "/api/memoires", { contenu: "x" })).status, 403);
+  assert.equal((await call("claude", "GET", "/api/propositions")).status, 403);
+  keys.perdu = await createClient(db, "perdu", ["lecture"]);
+  assert.equal((await call("perdu", "GET", "/api/moi")).status, 200);
+  await revokeClient(db, "perdu");
+  assert.equal((await call("perdu", "GET", "/api/moi")).status, 401);
+});
+
+test("retenir, doublon exact, souvenir proche, recherche par mots et par sens", async () => {
+  const a = await call("claude", "POST", "/api/memoires", { contenu: "Ben se déplace à vélo.", projet: "Perso", type: "préférence" });
+  assert.equal(a.status, 201);
+  const again = await call("ben", "POST", "/api/memoires", { contenu: "ben se déplace  à vélo." });
+  assert.equal(again.status, 200);
+  assert.equal(again.data.id, a.data.id);
+  const near = await call("claude", "POST", "/api/memoires", { contenu: "La bicyclette est rouge." });
+  assert.equal(near.data.proches[0].id, a.data.id);
+  const mots = await call("lecteur", "GET", `/api/memoires?requete=${encodeURIComponent("déplacements")}`);
+  assert.equal(mots.data[0].id, a.data.id);
+  const sens = await call("lecteur", "GET", `/api/memoires?requete=bicyclette&projet=perso`);
+  assert.deepEqual(sens.data.map((m: any) => m.id), [a.data.id]);
+});
+
+test("les avis de Ben font remonter un souvenir", async () => {
+  const x = await brain.remember({ contenu: "Hébergement alpha chez Netlify" }, "t");
+  const y = await brain.remember({ contenu: "Hébergement gamma chez Netlify" }, "t");
+  const ids = async () => (await brain.search({ requete: "hébergement netlify" })).map((m) => m.id).filter((i) => i === x.id || i === y.id);
+  const last = (await ids())[1];
+  for (let i = 0; i < 5; i++) await brain.feedback(last, true);
+  assert.equal((await ids())[0], last);
+});
+
+test("sans modèle, la recherche par mots marche, puis les vecteurs se complètent", async () => {
+  const b = new Brain(db, noEmbedder);
+  const { id } = await b.remember({ contenu: "Le parapluie est dans l'entrée" }, "t");
+  assert.equal((await b.search({ requete: "parapluies" }))[0].id, id);
+  assert.equal((await b.stats()).recherche_par_sens, false);
+  b.embedder = fakeEmbedder;
+  assert.equal(await b.backfill(), 1);
+});
+
+test("corriger garde l'ancienne version", async () => {
+  const { id } = await brain.remember({ contenu: "Réunion le lundi" }, "t");
+  const { status, data } = await call("claude", "PATCH", `/api/memoires/${id}`, { contenu: "Réunion le mardi" });
+  assert.equal(status, 200);
+  assert.equal(data.contenu, "Réunion le mardi");
+  assert.equal(data.historique.at(-1).avant.contenu, "Réunion le lundi");
+  assert.equal((await call("claude", "PATCH", `/api/memoires/${id}`, { contenu: "La bicyclette est rouge." })).status, 409);
+});
+
+test("un oubli se propose, seul l'admin le valide ; l'effacement réel est admin", async () => {
+  const { id } = await brain.remember({ contenu: "Info périmée unique" }, "t");
+  await call("claude", "POST", `/api/memoires/${id}/oubli`, { raison: "périmé" });
+  assert.equal((await call("claude", "POST", `/api/memoires/${id}/oubli`, { raison: "encore" })).data.deja_proposee, true);
+  const { data } = await call("ben", "GET", "/api/propositions");
+  assert.equal(data.length, 1);
+  assert.equal((await call("claude", "POST", `/api/propositions/${data[0].id}`, { approuver: true })).status, 403);
+  assert.equal((await call("ben", "POST", `/api/propositions/${data[0].id}`, { approuver: true })).status, 200);
+  assert.ok(!(await brain.search({ requete: "périmée unique" })).some((m) => m.id === id));
+  assert.equal((await call("claude", "DELETE", `/api/memoires/${id}`)).status, 403);
+  assert.equal((await call("ben", "DELETE", `/api/memoires/${id}`)).status, 200);
+  assert.equal((await call("ben", "GET", `/api/memoires/${id}`)).status, 404);
+});
+
+test("secrets refusés, textes ordinaires acceptés", async () => {
+  for (const t of ["mot de passe : azerty123", "sk-ant-api03-abcdefghijklmnop", "4242 4242 4242 4242", "FR14 2004 1010 0505 0001 3M02 606", "postgres://ben:secret@hote/db"])
+    assert.ok(findSecret(t), t);
+  for (const t of ["Changer le mot de passe du wifi demain", "Appeler le 06 12 34 56 78", "PR 129 du 2026-12-30", "https://claude.ai/chat/0b6f2c1e-1111-4222-8333-444455556666"])
+    assert.equal(findSecret(t), null, t);
+  assert.equal((await call("claude", "POST", "/api/memoires", { contenu: "password=hunter22" })).status, 422);
+});
+
+test("tâches : reports comptés, contexte par projet", async () => {
+  const { data: t } = await call("claude", "POST", "/api/taches", { titre: "Livrer", projet: "Odyssai", echeance: "2020-01-01", priorite: "haute" });
+  const { data: t2 } = await call("claude", "PATCH", `/api/taches/${t.id}`, { echeance: "2020-02-01" });
+  assert.equal(t2.reports, 1);
+  assert.equal((await call("claude", "PATCH", `/api/taches/${t.id}`, { statut: "en cours" })).data.reports, 1);
+  const { data: ctx } = await call("lecteur", "GET", "/api/contexte?projet=odyssai");
+  assert.equal(ctx.projets.length, 1);
+  assert.equal(ctx.taches[0].en_retard, true);
+  assert.equal(ctx.taches[0].echeance instanceof Date || String(ctx.taches[0].echeance).startsWith("2020-02-01"), true);
+  assert.equal((await call("claude", "POST", "/api/taches", { titre: "x", echeance: "demain" })).status, 400);
+});
+
+test("import Claude : relançable, vides et secrets écartés", async () => {
+  const chat = (uuid: string, text: string) => ({ uuid, name: "Chat", created_at: "2026-01-02T00:00:00Z", chat_messages: [{ sender: "human", text }] });
+  const data = [chat("u1", "Aide-moi sur Troctroc"), chat("u2", "mdp: azerty99"), chat("u3", " ")];
+  assert.deepEqual(await importClaude(brain, data), { importes: 1, deja_la: 0, refuses: 1, vides: 1 });
+  assert.equal((await importClaude(brain, data)).deja_la, 1);
+});
+
+test("MCP : outils filtrés par droit, écriture puis recherche", async () => {
+  const connect = async (who: string) => {
+    const c = new McpClient({ name: "test", version: "1" });
+    await c.connect(new StreamableHTTPClientTransport(new URL(url + "/mcp"), { requestInit: { headers: { authorization: `Bearer ${keys[who]}` } } }) as any);
+    return c;
+  };
+  const reader = await connect("lecteur");
+  assert.ok(!(await reader.listTools()).tools.some((t) => t.name === "retenir"));
+  const claude = await connect("claude");
+  assert.equal((await claude.listTools()).tools.length, 12);
+  const text = (r: any) => r.content[0].text as string;
+  const { id } = JSON.parse(text(await claude.callTool({ name: "retenir", arguments: { contenu: "Décision : tout passe par le cerveau", type: "décision" } })));
+  const found = JSON.parse(text(await claude.callTool({ name: "chercher", arguments: { requete: "décision cerveau" } })));
+  assert.equal(found[0].id, id);
+  assert.equal(found[0].origine, "claude");
+  const refused = await claude.callTool({ name: "retenir", arguments: { contenu: "mdp = azerty99" } });
+  assert.equal(refused.isError, true);
+  await assert.rejects(new McpClient({ name: "x", version: "1" }).connect(new StreamableHTTPClientTransport(new URL(url + "/mcp")) as any));
+  await reader.close();
+  await claude.close();
+});

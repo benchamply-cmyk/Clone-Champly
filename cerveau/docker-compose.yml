@@ -1,0 +1,57 @@
+name: benleclone
+services:
+  cerveau:
+    build: .
+    environment:
+      DATABASE_URL: postgres://cerveau:${POSTGRES_PASSWORD:?à renseigner dans .env}@db:5432/cerveau
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      TZ_BEN: ${TZ_BEN:-Europe/Paris}
+    volumes:
+      - modeles:/modeles
+    ports:
+      - "127.0.0.1:8787:8787" # jamais exposé en direct : le proxy HTTPS ou le tunnel se place devant
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  db: # aucun port ouvert vers l'extérieur
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: cerveau
+      POSTGRES_USER: cerveau
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cerveau -d cerveau"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  sauvegarde: # une copie par jour, 14 jours gardés, dans ./sauvegardes
+    image: pgvector/pgvector:pg17
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+    volumes:
+      - ./sauvegardes:/sauvegardes
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          f=/sauvegardes/cerveau-$$(date +%F).dump
+          if pg_dump -h db -U cerveau -Fc cerveau > $$f.tmp; then
+            mv $$f.tmp $$f
+            find /sauvegardes -name 'cerveau-*.dump' -mtime +14 -delete
+          else
+            rm -f $$f.tmp; echo "Sauvegarde échouée" >&2
+          fi
+          sleep 86400
+        done
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  base:
+  modeles:

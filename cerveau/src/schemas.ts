@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { PRIORITES, STATUTS_PROJET, STATUTS_TACHE, TYPES } from "./brain.js";
+
+/** Formats d'entrée partagés par l'API et le connecteur MCP. */
+const id = z.uuid();
+const court = z.string().trim().min(1).max(200);
+const date = z.iso.date().describe("AAAA-MM-JJ");
+const contenu = z.string().trim().min(1).max(8000);
+
+export const schemas = {
+  id: z.object({ id }),
+  memoire: z.object({
+    contenu: contenu.describe("Une seule idée, compréhensible hors contexte, avec les dates en absolu"),
+    type: z.enum(TYPES).optional(),
+    titre: z.string().max(200).optional(),
+    projet: court.optional().describe("Nom du projet ; créé s'il n'existe pas"),
+    tags: z.array(z.string().max(50)).max(15).optional(),
+    source_url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
+  }),
+  recherche: z.object({
+    requete: z.string().trim().min(1).max(500),
+    projet: court.optional(),
+    type: z.enum(TYPES).optional(),
+    limite: z.coerce.number().int().min(1).max(50).optional(),
+  }),
+  correction: z.object({ contenu }),
+  avis: z.object({ utile: z.boolean() }),
+  oubli: z.object({ raison: z.string().trim().min(1).max(500) }),
+  decision: z.object({ approuver: z.boolean() }),
+  projet: z.object({
+    nom: court,
+    but: z.string().max(1000).optional(),
+    statut: z.enum(STATUTS_PROJET).optional(),
+    prochain_pas: z.string().max(500).optional(),
+  }),
+  filtre: z.object({ projet: court.optional() }),
+  tache: z.object({
+    titre: z.string().trim().min(1).max(500),
+    projet: court.optional(),
+    echeance: date.optional(),
+    priorite: z.enum(PRIORITES).optional(),
+  }),
+  majTache: z.object({ statut: z.enum(STATUTS_TACHE).optional(), echeance: date.optional(), priorite: z.enum(PRIORITES).optional() }),
+};
