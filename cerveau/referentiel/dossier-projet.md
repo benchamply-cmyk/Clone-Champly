@@ -1,8 +1,8 @@
-# BLC — Dossier du projet — v1.0 — INT
+# BLC — Dossier du projet — v1.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.0** | 30/12/2026 | Ce qu'est BenLeClone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **1.1** | 30/12/2026 | Ce qu'est BenLeClone, ce qu'il fait, ce qu'il fera, et ses skills |
 
 Ce dossier est la seule liste de référence : si un autre document dit autre chose, c'est celui-ci qui compte.
 
@@ -197,7 +197,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 | Sauvegarde | Disque externe et Google Drive, chiffrée avant envoi |
 | Revue de la semaine | Le vendredi, et à la demande |
 | Agenda | Calendrier du Mac, en lecture seule |
-| Dépôt GitHub | Public : aucune donnée personnelle dedans |
+| Dépôt GitHub | S'appelle `BenLeClone`. Aucune donnée personnelle dedans, qu'il soit public ou privé |
 
 ## 8. Quel document pour quoi
 
@@ -213,4 +213,5 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.1 | 30/12/2026 | Dépôt GitHub renommé |
 | 1.0 | 30/12/2026 | Première version |

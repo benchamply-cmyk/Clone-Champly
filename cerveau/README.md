@@ -21,7 +21,7 @@ Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans m
 installés, 2,5 Go libres nécessaires pendant l'installation.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/BenLeClone/main/cerveau/installer-mac.sh | bash
 ```
 
 Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
@@ -48,7 +48,7 @@ Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseill�
 2. Sur le serveur, connecté en `root` :
 
 ```bash
-git clone https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+git clone https://github.com/benchamply-cmyk/BenLeClone.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
 ```
 
 Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé
@@ -101,7 +101,7 @@ Tout fonctionne sans modèle de langage.
 - **Fonctions et skills** : [referentiel/dossier-projet.md](referentiel/dossier-projet.md).
 - **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).
 
-`referentiel/` est public : ne rien y mettre de personnel.
+`referentiel/` est livré avec le code : ne rien y mettre de personnel.
 
 ## L'agent local
 

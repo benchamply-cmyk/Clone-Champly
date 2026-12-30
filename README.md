@@ -13,4 +13,4 @@ et le vocabulaire.
 | Installer, utiliser l'API | [`cerveau/README.md`](cerveau/README.md) |
 | Compiler et envoyer l'app iPhone | [`ios/README.md`](ios/README.md) |
 
-Ce dépôt est public : aucune donnée personnelle ici. La mémoire de Ben reste sur ses appareils.
+Aucune donnée personnelle ici, que le dépôt soit public ou privé. La mémoire de Ben reste sur ses appareils.

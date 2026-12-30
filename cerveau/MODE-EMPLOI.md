@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v2.3 — INT
+# BLC — Mode d'emploi de BenLeClone — v2.4 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.3** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.4** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -285,7 +285,7 @@ Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu e
 
 L'app garde sa propre copie de ta mémoire. Elle marche partout, même sans réseau et Mac éteint : retenir, chercher, corriger, gérer tes tâches et tes projets. Elle s'ouvre avec Face ID ou le code de l'iPhone, et te rappelle tes tâches à 8 h 30.
 
-Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/Clone-Champly/blob/main/ios/README.md).
+Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/BenLeClone/blob/main/ios/README.md).
 
 **La relier à ton Mac**, une seule fois et sur le même Wi-Fi :
 
@@ -422,7 +422,7 @@ Tes anciennes clés ne marchent plus après cette opération : recrée-les (part
 **Mettre à jour** : ta mémoire, tes clés et tes réglages sont conservés. Il faut 2,5 Go libres pendant l'opération.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/BenLeClone/main/cerveau/installer-mac.sh | bash
 ```
 
 Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de l'extension BenLeClone.
@@ -439,6 +439,7 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Sauvegarde refusée (« macOS refuse l'accès ») | Réglages Système > Confidentialité et sécurité > Fichiers et dossiers : autorise `node`. S'il n'y est pas : Accès complet au disque, bouton +, puis Cmd+Maj+G et colle `~/BenLeClone/node/bin/node`. Relance ensuite `~/BenLeClone/benleclone sauvegarde` |
 | « Dossier introuvable, ou disque non branché » | Branche le disque et vérifie son nom dans le Finder |
+| « 404 » pendant l'installation ou la mise à jour | Le dépôt GitHub est privé : la commande ne marche que s'il est public. Ta mémoire n'est pas touchée |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Un document n'apparaît pas | Vérifie qu'il finit par `.md`, `.txt` ou `.pdf`, puis clique sur **Relire le dossier** dans l'onglet Référentiel |
@@ -472,6 +473,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.4 | 30/12/2026 | Nouvelle adresse du dépôt GitHub, et explication de l'erreur 404 |
 | 2.3 | 30/12/2026 | « Dossier du projet » : toutes les fonctions, les skills et le vocabulaire au même endroit. Les listes d'étapes s'appellent « skills ». Les documents du référentiel s'affichent mis en page, avec leurs tableaux |
 | 2.2 | 30/12/2026 | Sauvegarde chiffrée vers Google Drive et un disque externe, documents compris, avec essai et restauration |
 | 2.1 | 30/12/2026 | Modifier une tâche, annuler ses dernières actions, notification du bilan le vendredi |
