@@ -60,7 +60,7 @@ main() {
 export DATA_DIR="$racine/donnees"
 launchctl bootout "gui/\$UID/$service" 2>/dev/null; sleep 2
 "$racine/node/bin/node" "$racine/app/dist/cli.js" "\$@"; code=\$?
-launchctl bootstrap "gui/\$UID" "$plist"
+for _ in 1 2 3 4 5; do launchctl bootstrap "gui/\$UID" "$plist" 2>/dev/null && break; sleep 2; done
 exit \$code
 CMD
   chmod 700 "$racine/benleclone"
@@ -90,7 +90,8 @@ PLIST
     echo "Garde cette clé dans ton gestionnaire de mots de passe : elle ouvre toute ta mémoire."
   fi
   : > "$racine/journal.txt"
-  launchctl bootstrap "gui/$UID" "$plist"
+  # macOS met parfois quelques secondes à oublier l'ancienne version.
+  for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$UID" "$plist" 2>/dev/null && break; sleep 2; done
 
   for _ in $(seq 30); do
     if curl -fs http://127.0.0.1:8787/sante >/dev/null; then

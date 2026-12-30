@@ -10,6 +10,29 @@ Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, i
 | `extension/` | Navigateurs Chrome, Edge, Brave, Arc |
 | `/mcp` | IA externes compatibles. **Fermé par défaut** (`MCP_ACTIF=true` pour l'ouvrir) |
 
+## Installer sur un Mac (version légère)
+
+Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans modèle de langage : environ 650 Mo
+installés, 2,5 Go libres nécessaires pendant l'installation.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/claude/dreamy-euler-hxiop0/cerveau/installer-mac.sh | BENLECLONE_BRANCHE=claude/dreamy-euler-hxiop0 bash
+```
+
+Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
+la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/BenLeClone/sauvegardes`.
+
+- Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
+  montre ce qu'il trouve sans reformuler.
+- Ajouter un modèle plus tard : installer Ollama, puis remplacer `aucun` par son nom (`MODELE`) dans
+  `~/Library/LaunchAgents/fr.champly.benleclone.plist`. Une mise à jour remet `aucun`.
+- Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
+  fichier `.plist`.
+
+Passer plus tard sur un serveur : `~/BenLeClone/benleclone exporter ~/memoire.json` sur le Mac, puis sur le serveur
+`docker compose cp memoire.json cerveau:/tmp/m.json` et `docker compose exec cerveau node dist/cli.js importer /tmp/m.json`,
+suivi de `docker compose restart cerveau`. Les clés d'accès ne sont pas copiées.
+
 ## Installer sur un serveur loué
 
 Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseillés), connexion par clé SSH.
