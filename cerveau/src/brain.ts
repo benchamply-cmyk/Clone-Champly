@@ -291,6 +291,16 @@ export class Brain {
     return { ...projet, taches, depots, terminees, decisions, notes, conversations };
   }
 
+  /** Un chat déjà importé, et si quelqu'un d'autre que l'import l'a corrigé depuis. */
+  async importedChat(url: string): Promise<Row | undefined> {
+    const [row] = await this.db.query(
+      `SELECT id, contenu, EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.client <> 'import-claude') AS corrige
+       FROM memoires m WHERE source_url = $1 AND origine = 'import-claude' AND statut = 'active' LIMIT 1`,
+      [url],
+    );
+    return row;
+  }
+
   /** Remplace la liste des dépôts GitHub suivis par un projet. */
   async setRepos(id: string, noms: string[]) {
     await this.db.tx(async (sql) => {

@@ -15,7 +15,7 @@ import { copieDuJour, exporter, importer } from "../src/copie.js";
 import { embarquee, migrate, postgres, type Db } from "../src/db.js";
 import { noEmbedder, type Embedder } from "../src/embed.js";
 import { actualiser, GitHub, nomDepot, verifierCle } from "../src/github.js";
-import { importClaude, lireExport, morceaux } from "../src/import-claude.js";
+import { importClaude, lireExport, lireFiche, morceaux } from "../src/import-claude.js";
 import { ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { etiquette, lireBilan, projetCite } from "../src/projets.js";
 import { lireHeures, rappeler, resume } from "../src/rappels.js";
@@ -191,14 +191,14 @@ test("import Claude : projets, mémoire et chats ; relançable ; formats inconnu
   const exp = await lireExport([join(d, "tout.zip")]);
   assert.deepEqual([exp.chats.length, exp.projets.length, exp.memoires.length, exp.inconnus], [5, 2, 1, ["tout.zip > autre.json"]]);
   assert.deepEqual(await lireExport(fichiers.slice(0, 1)).then((e) => e.chats), exp.chats);
-  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 1, projets_deja_la: 0, importes: 8, deja_la: 0, refuses: 1, vides: 1 });
+  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 1, projets_deja_la: 0, importes: 8, mis_a_jour: 0, deja_la: 0, refuses: 1, vides: 1 });
   const z = (await brain.projects()).find((p) => p.nom === "Zeppelin")!;
   assert.deepEqual([z.statut, z.but, z.alertes], ["en pause", "Voler", []]);
   const detail = await brain.project(z.id);
   assert.equal(detail.conversations.length, 2); // indiqué par Claude, ou nom dans le titre
   assert.equal(detail.notes.length, 3);
   await brain.saveProject({ nom: "Zeppelin", statut: "en cours", but: "Voler haut" });
-  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 0, projets_deja_la: 1, importes: 0, deja_la: 8, refuses: 1, vides: 1 });
+  assert.deepEqual(await importClaude(brain, exp), { projets_crees: 0, projets_deja_la: 1, importes: 0, mis_a_jour: 0, deja_la: 8, refuses: 1, vides: 1 });
   assert.equal((await brain.projects()).find((p) => p.nom === "Zeppelin")!.but, "Voler haut");
   assert.deepEqual(morceaux("# A\n\nun\n\n**B**\n\ndeux"), ["A : un", "B : deux"]);
   assert.ok(morceaux("x".repeat(4000)).every((m) => m.length <= 1500));
@@ -560,4 +560,32 @@ test("iPhone : échanges chiffrés, actions appliquées une fois, refus rendus, 
   await revokeClient(db, "iphone");
   assert.equal((await poster({ id, boite })).statusCode, 403);
   await porte.close();
+});
+
+test("import Claude : fiches de mémoire et résumés de chats (format de fin 2026)", async () => {
+  const fiche = (path: string, entete: string, corps: string) => ({ path, content: `---\n${entete}\n---\n\n${corps}\n` });
+  const kayak = fiche("/areas/club-kayak.md", 'name: club-kayak\ndescription: Un club\naliases: [club kayak, Club&Kayak, pagaie]', "- [stated] Le hangar est à [[lyon-ville]] [s:9ab4cde5fa3bc584]\n- [inferred] Dix membres [s:9ab4cde5fa3bc584,s:0000cde5fa3bc584]\n## History\n- [stated] Créé en mai [s:9ab4cde5fa3bc584]");
+  assert.deepEqual(lireFiche(kayak), { projet: true, nom: "Club&Kayak", alias: ["club-kayak", "club kayak", "Club&Kayak", "pagaie"], but: "Un club", idees: ["Le hangar est à lyon-ville", "(déduit par Claude) Dix membres", "Historique : Créé en mai"] });
+  await brain.saveProject({ nom: "Serre", statut: "en cours" });
+  const chat = (n: number, name: string, summary: string) => ({ uuid: `k${n}`, name, summary, created_at: "2026-12-01T00:00:00Z", chat_messages: [{ sender: "human", text: `demande ${n}` }] });
+  const chats = [chat(1, "Budget pagaie", "**Bilan** ok"), chat(2, "Divers", "Parle du club kayak"), chat(3, "Mélange", "club kayak et serre")];
+  const dossierExp = mkdtempSync(join(dossier, "fiches-"));
+  const f = join(dossierExp, "m.json");
+  writeFileSync(f, JSON.stringify({ account_uuid: "x", memory_files: [kayak, fiche("/areas/ma-serre.md", "name: ma-serre\naliases: [Serre]", "- [stated] Des tomates"), fiche("/people/lea.md", "name: lea", "- [stated] Aime le thé")] }));
+  const lu = await lireExport([f]);
+  assert.deepEqual([lu.fiches.length, lu.inconnus], [3, []]);
+  const importer = () => importClaude(brain, { ...lu, chats });
+  assert.deepEqual(await importer(), { projets_crees: 1, projets_deja_la: 1, importes: 8, mis_a_jour: 0, deja_la: 0, refuses: 0, vides: 0 });
+  const projets = await brain.projects();
+  const k = await brain.project(projets.find((p) => p.nom === "Club&Kayak")!.id);
+  assert.deepEqual([k.statut, k.notes.length, k.conversations.map((c: any) => c.source_url.slice(-2)).sort()], ["en pause", 3, ["k1", "k2"]]);
+  assert.equal((await brain.project(projets.find((p) => p.nom === "Serre")!.id)).notes[0].contenu, "Des tomates");
+  // Le chat 1 a continué ; Ben a corrigé le 2 : l'un est mis à jour, l'autre respecté.
+  await brain.correct(k.conversations.find((c: any) => c.source_url.endsWith("k2")).id, "Ma version", "ben");
+  chats[0].summary = "Nouveau résumé";
+  chats[1].summary = "Autre";
+  assert.deepEqual(await importer(), { projets_crees: 0, projets_deja_la: 2, importes: 0, mis_a_jour: 1, deja_la: 7, refuses: 0, vides: 0 });
+  const textes = (await brain.project(k.id)).conversations.map((c: any) => c.contenu).join("|");
+  assert.match(textes, /Nouveau résumé/);
+  assert.match(textes, /Ma version/);
 });

@@ -11,7 +11,7 @@ import { ouvrirBase } from "./ouvrir.js";
 import { notifierMac, resume } from "./rappels.js";
 import { adresseLocale, lierIphone } from "./synchro.js";
 import { noEmbedder } from "./embed.js";
-import { importClaude, lireExport } from "./import-claude.js";
+import { importClaude, lireExport, lireFiche } from "./import-claude.js";
 
 const AIDE = `Commandes :
   cle <nom> <droits>       créer une clé (droits séparés par des virgules : ${DROITS.join(",")})
@@ -55,7 +55,9 @@ try {
   } else if (commande === "import-claude" && a) {
     const args = process.argv.slice(3);
     const trouve = await lireExport(args.filter((f) => f !== "--essai"));
-    console.log(`Trouvé : ${trouve.projets.length} projet(s), ${trouve.chats.length} chat(s), ${trouve.memoires.length} mémoire(s) de Claude.`);
+    const fiches = trouve.fiches.map(lireFiche);
+    const projets = [...trouve.projets.filter((p) => p.name.trim() && !p.is_starter_project).map((p) => p.name), ...fiches.filter((f) => f.projet).map((f) => f.nom)];
+    console.log(`Trouvé : ${trouve.chats.length} chat(s), ${fiches.length + trouve.memoires.length} fiche(s) de mémoire, ${projets.length} projet(s)${projets.length ? ` : ${projets.join(", ")}` : ""}.`);
     if (trouve.inconnus.length) console.log(`Format non reconnu, laissé de côté : ${trouve.inconnus.length} fichier(s), dont\n  ${trouve.inconnus.slice(0, 10).join("\n  ")}`);
     if (args.includes("--essai")) console.log("Essai : rien n'a été enregistré.");
     else console.log("Importé :", await importClaude(new Brain(db, noEmbedder, config.timezone), trouve), "\nLa recherche par sens se complète au prochain démarrage du serveur.");
