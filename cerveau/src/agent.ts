@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Client } from "./auth.js";
-import { BrainError, type Brain, type NewMemory, type TaskPatch } from "./brain.js";
+import { BrainError, type Brain, type NewMemory, type TaskInput, type TaskPatch } from "./brain.js";
 import { schemas } from "./schemas.js";
 import { brainTools, type Tool } from "./tools.js";
 
@@ -42,6 +42,34 @@ export function ordreDirect(texte: string) {
   return { type: (m[1]?.toLowerCase() ?? "note") as NewMemory["type"], contenu: contenu[0].toUpperCase() + contenu.slice(1) };
 }
 
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+/** « Tâche : appeler Léa pour demain » : compris sans modèle. `aujourdhui` au format AAAA-MM-JJ. */
+export function ordreTache(texte: string, aujourdhui: string): TaskInput | null {
+  const m = texte.match(/^\s*(?:(?:ajoute|crée|note|nouvelle)\s+)?(?:une\s+)?t[âa]che\s*:\s*(\S[\s\S]*)$/i);
+  if (!m) return null;
+  const titre = m[1].trim().replace(/[.\s]+$/, "");
+  const q = titre.match(/^(.*?\S)[\s,]+(?:(?:pour|avant|d'ici)\s+(?:le\s+)?)?(aujourd['’]hui|après-demain|demain|dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi|(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?|\d{4}-\d{2}-\d{2})$/i);
+  if (!q) return { titre };
+  const base = new Date(`${aujourdhui}T00:00:00Z`);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const plus = (n: number) => iso(new Date(base.getTime() + n * 86_400_000));
+  const mot = q[2].toLowerCase().replace("’", "'");
+  let echeance: string;
+  if (mot === "aujourd'hui") echeance = plus(0);
+  else if (mot === "demain") echeance = plus(1);
+  else if (mot === "après-demain") echeance = plus(2);
+  else if (JOURS.includes(mot)) echeance = plus((JOURS.indexOf(mot) - base.getUTCDay() + 7) % 7 || 7);
+  else if (q[3]) {
+    const [j, mois] = [q[3].padStart(2, "0"), q[4].padStart(2, "0")];
+    echeance = `${q[5] ?? base.getUTCFullYear()}-${mois}-${j}`;
+    if (!q[5] && echeance < aujourdhui) echeance = `${base.getUTCFullYear() + 1}-${mois}-${j}`; // déjà passé : l'an prochain
+  } else echeance = mot;
+  // 31/02 ou 45/13 : on garde le texte entier plutôt qu'inventer une date.
+  const d = new Date(`${echeance}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || iso(d) !== echeance ? { titre } : { titre: q[1], echeance };
+}
+
 /** L'agent local : un modèle Ollama qui utilise les outils de la mémoire. */
 export class Agent {
   constructor(
@@ -53,12 +81,26 @@ export class Agent {
 
   async *discuter(historique: Message[], client: Client, signal: AbortSignal): AsyncGenerator<Evenement> {
     const question = historique.at(-1)!.content;
+    const iso = new Date().toLocaleDateString("sv-SE", { timeZone: this.timezone });
     const ordre = ordreDirect(question);
+    const tache = ordreTache(question, iso);
+    if ((ordre || tache) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    if (tache) {
+      await this.brain.addTask(tache, client.nom);
+      yield { type: "ecrit", texte: `Tâche ajoutée : ${[tache.titre, tache.echeance].filter(Boolean).join(" · ")}` };
+      yield { type: "fin" };
+      return;
+    }
     if (ordre) {
-      if (!client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
       const { nouveau, proches } = await this.brain.remember(ordre, client.nom);
       yield { type: "ecrit", texte: `${nouveau ? "Retenu" : "Déjà connu"} : ${ordre.contenu}` };
       if (proches.length) yield { type: "texte", texte: `Attention, déjà en mémoire et très proche : « ${proches[0].contenu} »` };
+      yield { type: "fin" };
+      return;
+    }
+
+    if (this.modele === "aucun") {
+      yield { type: "texte", texte: await this.sansModele(question) };
       yield { type: "fin" };
       return;
     }
@@ -69,7 +111,6 @@ export class Agent {
     );
     // La date seule, pas l'heure : des consignes stables laissent Ollama réutiliser son cache.
     const jour = new Date().toLocaleDateString("fr-FR", { timeZone: this.timezone, dateStyle: "full" });
-    const iso = new Date().toLocaleDateString("sv-SE", { timeZone: this.timezone });
     const messages: OllamaMessage[] = [
       { role: "system", content: `${CONSIGNES}\nNous sommes le ${jour} (${iso}).` },
       ...historique.slice(0, -1),
@@ -112,6 +153,20 @@ export class Agent {
       }
     }
     yield { type: "fin" };
+  }
+
+  /** Sans modèle de langage : on montre ce que la mémoire contient, sans rien reformuler. */
+  private async sansModele(question: string): Promise<string> {
+    if (/t[âa]ches?|à faire/i.test(question)) {
+      const taches = await this.brain.tasks();
+      return taches.length
+        ? taches.slice(0, 20).map((t) => `• ${t.titre}${t.echeance ? ` (${t.echeance}${t.en_retard ? ", en retard" : ""})` : ""}`).join("\n")
+        : "Aucune tâche ouverte.";
+    }
+    const trouves = await this.brain.search({ requete: question.slice(0, 500), limite: 5 });
+    return trouves.length
+      ? `Ce que j'ai de plus proche en mémoire :\n${trouves.map((m) => `• ${m.contenu.slice(0, 500)}`).join("\n")}`
+      : "Je n'ai rien là-dessus. Pour m'apprendre quelque chose : « Retiens que… » ou « Tâche : … pour demain ».";
   }
 
   /** Ce que la mémoire sait déjà sur le sujet, fourni d'office : la réponse ne dépend pas d'un choix du modèle. */

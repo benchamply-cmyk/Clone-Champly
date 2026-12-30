@@ -1,30 +1,25 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { PGlite } from "@electric-sql/pglite";
-import { vector } from "@electric-sql/pglite-pgvector";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { Agent, ordreDirect } from "../src/agent.js";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Agent, ordreDirect, ordreTache } from "../src/agent.js";
 import { buildApp } from "../src/app.js";
 import { createClient, revokeClient } from "../src/auth.js";
 import { Brain } from "../src/brain.js";
-import { migrate, postgres, type Db } from "../src/db.js";
+import { copieDuJour, exporter, importer } from "../src/copie.js";
+import { embarquee, migrate, postgres, type Db } from "../src/db.js";
 import { noEmbedder, type Embedder } from "../src/embed.js";
 import { importClaude } from "../src/import-claude.js";
 import { findSecret } from "../src/secrets.js";
 
 // TEST_DATABASE_URL : vrai PostgreSQL + pgvector (base vide). Sinon, PostgreSQL embarqué.
-async function testDb(): Promise<Db> {
-  if (process.env.TEST_DATABASE_URL) return postgres(process.env.TEST_DATABASE_URL);
-  const lite = await PGlite.create({ extensions: { vector } });
-  return {
-    query: async (t, p) => (await lite.query(t, p)).rows as any[],
-    script: async (t) => void (await lite.exec(t)),
-    close: () => lite.close(),
-    tx: (work) => lite.transaction((tx) => work({ query: async (t, p) => (await tx.query(t, p)).rows as any[] })) as any,
-  };
-}
+const dossier = mkdtempSync(join(tmpdir(), "blc-"));
+const testDb = async (): Promise<Db> => (process.env.TEST_DATABASE_URL ? postgres(process.env.TEST_DATABASE_URL) : embarquee(join(dossier, "a")));
 
 // Faux modèle : « vélo » et « bicyclette » ont le même sens, le reste est ailleurs.
 const fakeEmbedder: Embedder = {
@@ -72,6 +67,7 @@ after(async () => {
   await app.close();
   ollama.close();
   await db.close();
+  rmSync(dossier, { recursive: true, force: true });
 });
 
 async function call(who: string, method: string, path: string, body?: unknown) {
@@ -278,4 +274,58 @@ test("connecteur externe fermé par défaut, interface sans ressource extérieur
   assert.match(page.headers["content-security-policy"] as string, /connect-src 'self'/);
   assert.doesNotMatch(page.body, /https?:\/\//);
   await ferme.close();
+});
+
+test("tâches dictées : dates comprises, dates impossibles laissées telles quelles", () => {
+  const le = (s: string) => ordreTache(s, "2026-12-30"); // un mercredi
+  assert.deepEqual(le("Tâche : appeler Léa pour demain"), { titre: "appeler Léa", echeance: "2026-12-31" });
+  assert.deepEqual(le("ajoute une tâche : payer l'eau avant le 05/01."), { titre: "payer l'eau", echeance: "2027-01-05" });
+  assert.deepEqual(le("Tâche: sport mercredi"), { titre: "sport", echeance: "2027-01-06" });
+  assert.deepEqual(le("Tâche : ranger"), { titre: "ranger" });
+  assert.deepEqual(le("Tâche : fêter le 31/02"), { titre: "fêter le 31/02" });
+  assert.equal(le("Quelle tâche faire ?"), null);
+});
+
+test("sans modèle de langage : répond avec la mémoire elle-même", async () => {
+  const seul = new Agent(brain, "http://127.0.0.1:1", "aucun");
+  const dire = async (content: string) => {
+    const ev = [];
+    for await (const e of seul.discuter([{ role: "user", content }], { nom: "ben", droits: ["lecture", "ecriture"] }, new AbortController().signal)) ev.push(e);
+    return ev;
+  };
+  assert.equal((await dire("Tâche : arroser le ficus pour demain"))[0].type, "ecrit");
+  assert.match(((await dire("Mes tâches ?"))[0] as any).texte, /arroser le ficus/);
+  assert.match(((await dire("Où habite le girafon ?"))[0] as any).texte, /girafon habite à Nantes/);
+});
+
+test("copie : tout se recharge ailleurs, refus si l'installation n'est pas vide", async () => {
+  const copie = JSON.parse(JSON.stringify(await exporter(db)));
+  const autre = await embarquee(join(dossier, "b"));
+  await migrate(autre);
+  const bilan = await importer(autre, copie);
+  assert.ok(bilan.memoires > 5 && bilan.taches > 0 && bilan.historique > 0);
+  assert.deepEqual(JSON.parse(JSON.stringify({ ...(await exporter(autre)), le: 0 })), { ...copie, le: 0 });
+  await assert.rejects(importer(autre, copie), /déjà des données/);
+  const b2 = new Brain(autre, fakeEmbedder);
+  assert.equal(await b2.backfill(), copie.memoires.filter((m: any) => m.statut === "active").length);
+  await copieDuJour(autre, join(dossier, "copies"));
+  assert.equal(readdirSync(join(dossier, "copies")).length, 1);
+  await autre.close();
+});
+
+test("base embarquée : verrou exclusif, repris après un arrêt brutal, données conservées", async () => {
+  const d = join(dossier, "c");
+  const un = await embarquee(d);
+  await migrate(un);
+  await new Brain(un, noEmbedder).remember({ contenu: "Persistant" }, "t");
+  await un.close();
+  const premier = await embarquee(d);
+  await assert.rejects(embarquee(d), /déjà ouvert/);
+  await premier.close();
+  // Arrêt brutal : un autre programme meurt en laissant son verrou derrière lui.
+  spawnSync(process.execPath, ["-e", "require('net').createServer().listen(process.argv[1], () => process.kill(process.pid, 'SIGKILL'))", join(d, "verrou")]);
+  assert.ok(readdirSync(d).includes("verrou"));
+  const deux = await embarquee(d);
+  assert.equal((await new Brain(deux, noEmbedder).search({ requete: "persistant" })).length, 1);
+  await deux.close();
 });

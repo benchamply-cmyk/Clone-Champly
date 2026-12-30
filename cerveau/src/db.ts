@@ -1,4 +1,7 @@
+import { mkdirSync, rmSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { connect, createServer, type Server } from "node:net";
+import { join } from "node:path";
 import pg from "pg";
 
 export type Row = Record<string, any>;
@@ -37,6 +40,56 @@ export function postgres(connectionString: string): Db {
       }
     },
   };
+}
+
+/**
+ * Un seul programme à la fois peut ouvrir la base embarquée, sinon elle se corrompt.
+ * Le verrou est une prise locale tenue ouverte : le système la ferme même après une coupure brutale.
+ */
+async function verrouiller(dossier: string): Promise<() => Promise<void>> {
+  const chemin = join(dossier, "verrou");
+  const ecouter = () =>
+    new Promise<Server | null>((ok, ko) => {
+      const s = createServer((c) => c.destroy());
+      s.once("error", (err: NodeJS.ErrnoException) => (err.code === "EADDRINUSE" ? ok(null) : ko(err)));
+      s.listen(chemin, () => ok(s));
+    });
+  const vivant = () =>
+    new Promise<boolean>((ok) => {
+      const c = connect(chemin, () => (c.destroy(), ok(true)));
+      c.once("error", () => ok(false));
+    });
+  let prise = await ecouter();
+  if (!prise && !(await vivant())) {
+    rmSync(chemin, { force: true });
+    prise = await ecouter();
+  }
+  if (!prise) throw new Error("BenLeClone est déjà ouvert : arrête-le avant d'utiliser cette commande.");
+  prise.unref();
+  return () => new Promise((ok) => prise.close(() => ok()));
+}
+
+/** PostgreSQL embarqué dans le programme : aucun serveur à installer. Pour un usage sur un seul ordinateur. */
+export async function embarquee(dossier: string): Promise<Db> {
+  mkdirSync(dossier, { recursive: true, mode: 0o700 });
+  const liberer = await verrouiller(dossier);
+  try {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { vector } = await import("@electric-sql/pglite-pgvector");
+    const lite = await PGlite.create({ dataDir: join(dossier, "base"), extensions: { vector }, parsers: { 1082: (v: string) => v } });
+    return {
+      query: async (t, p) => (await lite.query<Row>(t, p)).rows,
+      script: async (t) => void (await lite.exec(t)),
+      tx: (work) => lite.transaction((tx) => work({ query: async (t, p) => (await tx.query<Row>(t, p)).rows })),
+      async close() {
+        await lite.close();
+        await liberer();
+      },
+    };
+  } catch (err) {
+    await liberer();
+    throw err;
+  }
 }
 
 export async function migrate(db: Db): Promise<void> {

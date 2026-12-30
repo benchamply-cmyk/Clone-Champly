@@ -6,6 +6,7 @@ services:
       DATABASE_URL: postgres://cerveau:${POSTGRES_PASSWORD:?à renseigner dans .env}@db:5432/cerveau
       TRUST_PROXY: ${TRUST_PROXY:-false}
       TZ_BEN: ${TZ_BEN:-Europe/Paris}
+      HOST: 0.0.0.0
       OLLAMA_URL: http://ollama:11434
       MODELE: ${MODELE:-qwen3.5:2b}
       MCP_ACTIF: ${MCP_ACTIF:-false}
