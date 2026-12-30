@@ -7,12 +7,30 @@ async function requete(method, path, body) {
     headers: { authorization: `Bearer ${localStorage.getItem("cle")}`, ...(body && { "content-type": "application/json" }) },
     body: body && JSON.stringify(body),
   });
-  if (res.ok) return res;
+  if (res.ok) {
+    if (method !== "GET" && path !== "/api/discuter") void proposerAnnulation();
+    return res;
+  }
   const { erreur } = await res.json().catch(() => ({}));
   if (res.status === 401) sortir();
   throw new Error(erreur ?? `Erreur ${res.status}`);
 }
 const json = async (...args) => (await requete(...args)).json();
+/** Le bouton « Annuler » dit toujours ce qu'il va défaire. */
+async function proposerAnnulation() {
+  const b = $("#annuler");
+  const { derniere } = peut("ecriture") ? await json("GET", "/api/annuler").catch(() => ({})) : {};
+  b.hidden = !derniere?.possible;
+  if (b.hidden) return;
+  b.textContent = b.title = `Annuler : ${derniere.libelle}`;
+  b.onclick = essayer(async () => {
+    const { libelle } = await json("POST", "/api/annuler", { groupe: derniere.groupe });
+    const vue = $('nav [aria-current="page"]').dataset.vue;
+    await montrer(vue);
+    if (vue === "memoire") $("#memoire .liste").replaceChildren(); // résultats d'avant l'annulation
+    etat(`✓ Annulé : ${libelle}`);
+  });
+}
 const essayer = (run) => async (...args) => {
   etat();
   try {
@@ -125,8 +143,26 @@ function tache(t, rafraichir = vues.taches) {
   const li = ligne(
     t.titre,
     [t.projet, echeance, t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`, `priorité ${t.priorite}`].filter(Boolean).join(" · "),
-    ...(peut("ecriture") ? [["Terminée", maj("terminée")], [echeance ? "Reporter" : "Dater", reporter], ["Abandonner", maj("abandonnée")]] : []),
+    ...(peut("ecriture") ? [["Terminée", maj("terminée")], [echeance ? "Reporter" : "Dater", reporter], ["Modifier", modifier], ["Abandonner", maj("abandonnée")]] : []),
   );
+  async function modifier() {
+    const nom = Object.assign(document.createElement("textarea"), { value: t.titre, maxLength: 500, rows: 2, required: true });
+    const date = Object.assign(document.createElement("input"), { type: "date", value: echeance ?? "" });
+    const projet = document.createElement("select");
+    projet.append(...(await listeProjets()));
+    projet.value = t.projet ?? "";
+    const priorite = document.createElement("select");
+    priorite.append(...["haute", "moyenne", "basse"].map((p) => option(p)));
+    priorite.value = t.priorite;
+    const champs = document.createElement("div");
+    champs.append(champ("Tâche", nom), champ("Date (vide = sans date)", date), champ("Projet", projet), champ("Priorité", priorite));
+    saisir(li, champs, "Enregistrer", async () => {
+      await requete("PATCH", `/api/taches/${t.id}`, { titre: nom.value.trim(), echeance: date.value || null, projet: projet.value || null, priorite: priorite.value });
+      await rafraichir();
+      etat("✓ Tâche modifiée");
+    });
+    nom.focus();
+  }
   function reporter() {
     const demain = new Date();
     demain.setDate(demain.getDate() + 1);
@@ -391,6 +427,7 @@ function sortir() {
   localStorage.removeItem("cle");
   messages.length = 0;
   droits = [];
+  $("#annuler").hidden = true;
   for (const l of document.querySelectorAll(".liste")) l.replaceChildren();
   montrer("connexion");
 }
@@ -475,6 +512,7 @@ envoi("discuter", async (form) => {
       liste.scrollTop = liste.scrollHeight;
     }
     if (!fini) throw new Error("Réponse interrompue.");
+    void proposerAnnulation();
     // Affiché par la page d'après le serveur : le modèle ne peut pas prétendre avoir enregistré.
     const ecrit = bilan.textContent;
     if (!ecrit) bilan.textContent = "Rien d'enregistré";
@@ -510,6 +548,7 @@ function entrer(moi) {
   droits = moi.droits;
   $('[data-vue="valider"]').hidden = !moi.droits.includes("admin");
   montrer("discuter");
+  void proposerAnnulation();
 }
 if (localStorage.getItem("cle")) await essayer(async () => entrer(await json("GET", "/api/moi")))();
 if ($("nav").hidden) montrer("connexion");

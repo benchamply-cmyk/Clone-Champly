@@ -10,6 +10,9 @@ export function ordreDirect(texte: string) {
   return { type: (m[1]?.toLowerCase() ?? "note") as NewMemory["type"], contenu: contenu[0].toUpperCase() + contenu.slice(1) };
 }
 
+/** « Annule », « Annule la dernière action » : rien d'autre, pour ne pas confondre avec une phrase. */
+export const ordreAnnuler = (texte: string) => /^\s*annuler?(?:\s+(?:ça|cela|(?:la|ma)\s+dernière\s+action))?[\s.!]*$/i.test(texte);
+
 /** « Prochain pas de Flemme : appeler Léa. » */
 export function ordrePas(texte: string) {
   const m = texte.match(/^\s*prochain\s+pas\s+(?:(?:de\s+la|de|du|pour|sur)\s+|d['’]\s*)?(?:projet\s+)?([^:\n]+?)\s*:\s*(\S[\s\S]*)$/i);

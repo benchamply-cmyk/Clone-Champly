@@ -16,7 +16,7 @@ export function reconnaitre(question: string): Demande | null {
   const q = norm(question);
   if (/^(mes |tes |les |quelles sont tes )?(competences|procedures)( disponibles)?$|^que sais tu faire$/.test(q)) return "liste";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?(point du jour|brief( du (jour|matin))?)$/.test(q)) return "jour";
-  if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$/.test(q)) return "semaine";
+  if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$|^(fais |fais moi )?(la |ma )?revue (de |de la |de ma )?semaine$/.test(q)) return "semaine";
   if (/^par quoi (je |dois je )?commence(r)?( aujourd hui)?$|^(que|qu est ce que je) (dois je )?(fais je |fais |faire )(maintenant|aujourd hui|en premier)$|^(mes |quelles sont mes )?priorites( du jour)?$/.test(q)) return "commencer";
   if (/^(mes |les |quelles sont mes )?routines$/.test(q)) return "routines";
   if (/^(verifie|verification|croise)( (de )?(mes |les |tes )?(infos?|informations?|sources?|souvenirs?))?$/.test(q)) return "verification";
@@ -85,8 +85,8 @@ async function commencer(brain: Brain): Promise<string> {
   return [`Commence par : ${nomTache(top[0].tache)}`, `Pourquoi : ${top[0].raisons.join(", ") || "la plus ancienne sans date"}.`, "", ...bloc("Ensuite", top.slice(1).map((x) => `${nomTache(x.tache)}${x.raisons.length ? ` : ${x.raisons.join(", ")}` : ""}`))].join("\n").trim();
 }
 
-async function pointDuJour(brain: Brain, { verif }: Moyens): Promise<string> {
-  const [taches, projets, ecarts] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts()]);
+async function pointDuJour(brain: Brain, { verif, sauvegardes }: Moyens): Promise<string> {
+  const [taches, projets, ecarts, alertes] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts(), sauvegardes?.alertes()]);
   const jour = brain.today();
   const retard = taches.filter((t) => t.en_retard);
   const auj = taches.filter((t) => t.echeance && jourDe(t.echeance) === jour);
@@ -99,6 +99,7 @@ async function pointDuJour(brain: Brain, { verif }: Moyens): Promise<string> {
     ...bloc("En retard", retard.map((t) => `${nomTache(t)}, prévue le ${fr(t.echeance)}`)),
     ...bloc("Aujourd'hui", auj.map(nomTache)),
     ...bloc("Projets en cours", actifs.map((p) => ligneProjet(p).replace("• ", ""))),
+    ...bloc("⚠ Sauvegarde hors du Mac", alertes ?? []),
     ...(ecarts?.length ? [`${ecarts.length} écart(s) entre tes sources : écris « Vérifie mes infos ».`] : []),
     ...(retard.length || auj.length ? [] : ["Rien d'urgent aujourd'hui."]),
     ...(actifs.length ? [] : ["Aucun projet « en cours » : active ceux que tu suis dans l'onglet Projets."]),
@@ -135,6 +136,7 @@ async function catalogue(ref?: Referentiel): Promise<string> {
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",
+    "• Annule (ta dernière action)",
     "• Vérifie mes infos, ou : Vérifie que …",
     "• Mes routines ?, et pour en créer une : Chaque lundi : …",
     "",

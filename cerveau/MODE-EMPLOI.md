@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de Ben Le Clone — v2.1 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v2.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.1** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.3** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -75,7 +75,7 @@ BenLeClone compare des phrases qui se ressemblent : dates, montants, versions, �
 
 - **Corriger** : modifie le texte, puis **Enregistrer**. L'ancienne version est gardée dans la base.
 - **Ranger** : place le souvenir dans un projet, ou l'en sort.
-- **Effacer** : supprime le souvenir pour de bon, après confirmation. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, BenLeClone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
+- **Effacer** : supprime le souvenir pour de bon, après confirmation. **Annuler** n'y peut rien. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, BenLeClone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
 
 ## 3. Tâches et projets
 
@@ -85,7 +85,7 @@ BenLeClone compare des phrases qui se ressemblent : dates, montants, versions, �
 
 - `Point du jour` : ce qui est en retard, ce qui est pour aujourd'hui et tes projets en cours ;
 - `Par quoi je commence ?` : la tâche à faire en premier, et pourquoi ;
-- `Bilan de la semaine` : ce que tu as terminé et décidé en 7 jours, ce qui bloque et ce qui arrive.
+- `Bilan de la semaine` : ce que tu as terminé et décidé en 7 jours, ce qui bloque et ce qui arrive. Une notification te le rappelle le vendredi (partie 4).
 
 **Dicter une tâche** dans l'onglet Discuter :
 
@@ -102,7 +102,17 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 
 **Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. BenLeClone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
 
-**Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste, et il n'y a pas de bouton pour revenir en arrière.
+**Modifier** : dans l'onglet Tâches, ce bouton change le texte, la date, le projet ou la priorité. Vide la date pour ne plus en avoir.
+
+**Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste.
+
+### Annuler
+
+Après une action, un bouton **Annuler** apparaît en bas de la page et dit ce qu'il va défaire. Dans Discuter, écris `Annule`. Recommence pour remonter plus loin, jusqu'à 24 heures en arrière.
+
+- Cela marche pour les tâches, les souvenirs, les projets, les routines, les bilans collés et les listes d'étapes, qui se défont en une fois.
+- Cela ne marche pas pour un effacement, un écart marqué « C'est normal », le choix des dépôts GitHub, un import, ni ce qui vient de l'iPhone.
+- Si l'élément a changé depuis, BenLeClone refuse plutôt que d'écraser. Chaque clé n'annule que ses propres actions.
 
 ### Tâches qui reviennent
 
@@ -213,7 +223,9 @@ Si les nombres te semblent justes, lance l'import :
 
 ## 4. Rappels
 
-Une notification s'affiche sur ton Mac à **8 h 30** et à **18 h**, s'il y a des tâches pour aujourd'hui ou en retard. Sinon, rien. Une tâche sans date n'est jamais rappelée. Le **lundi matin**, une deuxième notification cite les projets « en cours » à relancer. Si le Mac dormait, tu reçois seulement le dernier rappel manqué, au réveil.
+Une notification s'affiche sur ton Mac à **8 h 30** et à **18 h**, s'il y a des tâches pour aujourd'hui ou en retard. Sinon, rien. Une tâche sans date n'est jamais rappelée. Le **lundi matin**, une deuxième notification cite les projets « en cours » à relancer. Il y en a une de plus si ta sauvegarde hors du Mac ne marche plus. Si le Mac dormait, tu reçois seulement le dernier rappel manqué, au réveil.
+
+Le **vendredi à 18 h**, une notification annonce ta revue de la semaine. Si le Mac dormait, elle arrive au réveil, jusqu'au lundi. À tout moment, écris `Bilan de la semaine` dans Discuter.
 
 **Essayer maintenant**, dans l'application Terminal :
 
@@ -229,7 +241,7 @@ Rien ne s'affiche ? Ouvre Réglages Système > Notifications > **Éditeur de scr
 open -e ~/BenLeClone/reglages.txt
 ```
 
-Laisse `RAPPELS=` vide pour ne plus rien recevoir. Applique ensuite le changement :
+Laisse `RAPPELS=` vide pour ne plus rien recevoir. Pour changer le jour du bilan, modifie la ligne `BILAN=vendredi`, ou ajoute-la si elle n'existe pas ; `BILAN=` vide le supprime. Applique ensuite le changement :
 
 ```bash
 ~/BenLeClone/benleclone clients
@@ -318,9 +330,58 @@ Un nom ne sert qu'une fois : pour remplacer « telephone », crée par exemple �
 
 **Automatique** : une copie par jour dans `~/BenLeClone/sauvegardes`, actualisée toutes les heures. Les 14 derniers jours sont gardés.
 
-**Attention :** ces copies sont sur le même Mac et ne sont pas chiffrées. Si le Mac est perdu, elles le sont aussi. Copie-les de temps en temps sur un disque externe, ou utilise Time Machine.
+**Attention :** ces copies sont sur le même Mac, ne sont pas chiffrées et ne contiennent pas ton dossier `documents`. Si le Mac est perdu, elles le sont aussi : active la sauvegarde ci-dessous.
 
-**Ton dossier `documents` n'est pas dans ces copies.** Garde tes fichiers ailleurs aussi, et recopie le dossier si tu changes de Mac. Une copie contient tes routines.
+### Sauvegarde chiffrée hors du Mac
+
+Chaque jour, BenLeClone chiffre ta mémoire et ton dossier `documents`, puis dépose un fichier là où tu veux. Sans ton **code de secours**, ce fichier est illisible, même pour Google.
+
+**1. Google Drive.** Installe l'app [Google Drive pour ordinateur](https://support.google.com/drive/answer/12178485) et connecte-toi. BenLeClone n'a pas accès à ton compte : il dépose le fichier dans le dossier Drive du Mac, et l'app l'envoie.
+
+```bash
+~/BenLeClone/benleclone sauvegarde-vers drive
+```
+
+**2. Range le code de secours.** La première fois, il est placé dans le presse-papiers : colle-le tout de suite dans ton gestionnaire de mots de passe. **Si tu le perds et que le Mac est perdu aussi, tes sauvegardes sont définitivement illisibles.** Pour le reprendre tant que le Mac marche :
+
+```bash
+~/BenLeClone/benleclone sauvegarde-code
+```
+
+**3. Le disque externe.** Branche-le et remplace `MonDisque` par son nom, tel qu'il apparaît dans le Finder :
+
+```bash
+~/BenLeClone/benleclone sauvegarde-vers /Volumes/MonDisque
+```
+
+Ensuite, branche-le quand tu veux : la copie du jour se fait dans les 10 minutes. Éjecte-le avant de le débrancher.
+
+**4. Vérifie que tout se recharge.** Colle ton code depuis ton gestionnaire de mots de passe : c'est la preuve qu'il est bien rangé. Ta mémoire actuelle n'est pas touchée.
+
+```bash
+~/BenLeClone/benleclone sauvegarde-essai
+```
+
+À savoir :
+
+- Les 14 dernières copies sont gardées sur chaque destination, dans un dossier `BenLeClone`.
+- `Point du jour` et une notification le lundi te préviennent si une copie échoue, si Drive n'en a pas eu depuis 3 jours ou le disque depuis 14 jours.
+- BenLeClone vérifie le fichier qu'il dépose, pas son envoi par Google : regarde de temps en temps qu'il apparaît sur drive.google.com.
+- Tes clés d'accès, tes réglages, la clé GitHub et le code n'y sont pas.
+
+**Sauvegarder tout de suite**, sur toutes les destinations :
+
+```bash
+~/BenLeClone/benleclone sauvegarde
+```
+
+**Arrêter une destination.** Les fichiers déjà copiés y restent :
+
+```bash
+~/BenLeClone/benleclone sauvegarde-oublier drive
+```
+
+### Copier et recharger à la main
 
 **Faire une copie maintenant** (choisis un nom de fichier qui n'existe pas encore) :
 
@@ -328,7 +389,13 @@ Un nom ne sert qu'une fois : pour remplacer « telephone », crée par exemple �
 ~/BenLeClone/benleclone exporter ~/Desktop/memoire.json
 ```
 
-**Changer de Mac** : installe BenLeClone sur le nouveau, copie le fichier dessus, puis, avant d'y enregistrer quoi que ce soit :
+**Changer de Mac, ou repartir après une perte** : installe BenLeClone sur le nouveau. Avant d'y enregistrer quoi que ce soit, copie la sauvegarde la plus récente sur le Bureau et recharge-la avec ton code de secours. Remplace la date :
+
+```bash
+~/BenLeClone/benleclone restaurer ~/Desktop/benleclone-2026-12-30.blcs
+```
+
+Choisis ensuite à nouveau tes destinations : le code reste le même. Avec une copie `.json`, qui ne contient pas tes documents, la commande est :
 
 ```bash
 ~/BenLeClone/benleclone importer ~/Desktop/memoire.json
@@ -339,7 +406,7 @@ Les clés ne sont pas copiées : le nouveau Mac a les siennes. Pour passer sur u
 **Revenir à une ancienne copie** sur ce Mac. Les données actuelles sont mises de côté, pas effacées. Remplace la date par celle voulue :
 
 ```bash
-launchctl bootout gui/$UID/fr.champly.benleclone; sleep 3; mv ~/BenLeClone/donnees ~/BenLeClone/donnees-ancien
+launchctl bootout gui/$UID/fr.champly.benleclone; sleep 3; mv ~/BenLeClone/donnees/base ~/BenLeClone/donnees/base-$(date +%Y%m%d-%H%M)
 ```
 
 ```bash
@@ -368,6 +435,8 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
 | L'iPhone ne lit pas le QR code | Vérifie que l'app est installée, agrandis la fenêtre d'Aperçu et recule un peu l'iPhone. Touche ensuite le lien jaune qui apparaît |
 | L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
+| Sauvegarde refusée (« macOS refuse l'accès ») | Réglages Système > Confidentialité et sécurité > Fichiers et dossiers : autorise `node`. S'il n'y est pas : Accès complet au disque, bouton +, puis Cmd+Maj+G et colle `~/BenLeClone/node/bin/node`. Relance ensuite `~/BenLeClone/benleclone sauvegarde` |
+| « Dossier introuvable, ou disque non branché » | Branche le disque et vérifie son nom dans le Finder |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Un document n'apparaît pas | Vérifie qu'il finit par `.md`, `.txt` ou `.pdf`, puis clique sur **Relire le dossier** dans l'onglet Référentiel |
@@ -385,16 +454,15 @@ tail -20 ~/BenLeClone/journal.txt
 - **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
 - **Savoir quelle source dit vrai**, ou vérifier sur Internet : il montre les écarts entre tes propres sources.
 - **Lire Word, Excel ou un PDF scanné.**
-- **Sauvegarder ton dossier `documents`.**
-- **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
-- **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
+- **Vérifier que Google Drive a bien envoyé la sauvegarde.**
+- **Annuler un effacement**, ou une action de plus de 24 heures.
 - **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
-- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents, lancer une liste d'étapes ou créer une routine. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
+- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
-- **Trier la mémoire tout seul**, ou t'envoyer le bilan de la semaine : il faut le demander.
+- **Trier la mémoire tout seul.**
 
 La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétences et plan d'action ».
 
@@ -402,7 +470,9 @@ La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétence
 
 | Version | Date | Changements |
 |---|---|---|
-| 2.1 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
+| 2.3 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
+| 2.2 | 30/12/2026 | Sauvegarde chiffrée vers Google Drive et un disque externe, documents compris, avec essai et restauration |
+| 2.1 | 30/12/2026 | Modifier une tâche, annuler ses dernières actions, notification du bilan le vendredi |
 | 2.0 | 30/12/2026 | Onglet Référentiel et dossier `documents`, listes d'étapes, point du jour, bilan de la semaine, priorités, routines, tâches créées par des règles et vérification croisée des sources |
 | 1.10 | 30/12/2026 | Un souvenir importé puis effacé ne revient plus à l'import suivant |
 | 1.9 | 30/12/2026 | Relancer l'import ne ramène plus un souvenir corrigé ou oublié |

@@ -40,7 +40,8 @@
   label { display: grid; gap: 2px; }
   select { font: inherit; padding: 10px 12px; max-width: 100%; }
   .liste h2 { font-size: 1.6rem; margin: 8px 0 0; }
-  #etat { padding: 0 12px 8px; min-height: 1.5em; }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 8px; min-height: 2em; }
+  #annuler { padding: 6px 10px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 <nav hidden>
   <button data-vue="discuter">Discuter</button>
@@ -78,6 +79,6 @@
   <section id="referentiel" hidden><ul class="liste"></ul></section>
   <section id="valider" hidden><ul class="liste"></ul></section>
 </main>
-<div id="etat" role="status"></div>
+<footer><div id="etat" role="status"></div><button id="annuler" hidden></button></footer>
 <script type="module" src="/app.js"></script>
 </html>

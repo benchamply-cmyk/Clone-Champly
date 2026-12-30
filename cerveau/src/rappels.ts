@@ -46,7 +46,7 @@ export function pointProjets(projets: Row[]): { titre: string; texte: string } |
  * À appeler chaque minute. Un seul rappel par créneau et par jour, même après une mise en veille ou un redémarrage :
  * si l'ordinateur dormait, seul le créneau le plus récent est envoyé au réveil.
  */
-export async function rappeler(db: Db, brain: Brain, heures: string[], timezone: string, notifier: Notifier, maintenant = new Date()): Promise<boolean> {
+export async function rappeler(db: Db, brain: Brain, heures: string[], timezone: string, notifier: Notifier, maintenant = new Date(), alertesCopie: () => Promise<string[]> = async () => []): Promise<boolean> {
   const [jour, heure] = maintenant.toLocaleString("sv-SE", { timeZone: timezone }).split(" ");
   const creneau = heures.filter((h) => h <= heure.slice(0, 5)).at(-1);
   if (!creneau) return false;
@@ -54,8 +54,49 @@ export async function rappeler(db: Db, brain: Brain, heures: string[], timezone:
   const [dernier] = await db.query("SELECT valeur FROM etat WHERE cle = 'rappel'");
   if (dernier && dernier.valeur >= repere) return false;
   const lundiMatin = creneau === heures[0] && new Date(`${jour}T00:00:00Z`).getUTCDay() === 1;
-  const messages = [resume(await brain.tasks(), jour), lundiMatin ? pointProjets(await brain.projects()) : null].filter((m) => m !== null);
+  const copies = lundiMatin ? await alertesCopie() : [];
+  const messages = [
+    resume(await brain.tasks(), jour),
+    lundiMatin ? pointProjets(await brain.projects()) : null,
+    copies.length ? { titre: "Ben Le Clone : sauvegarde à vérifier", texte: copies.join(" · ") } : null,
+  ].filter((m) => m !== null);
   for (const m of messages) await notifier(m.titre, m.texte);
   await db.query("INSERT INTO etat (cle, valeur) VALUES ('rappel', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [repere]);
   return messages.length > 0;
+}
+
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+/** « vendredi » → 5 ; vide → null, pas de bilan. */
+export function lireJour(texte: string): number | null {
+  if (!texte.trim()) return null;
+  const n = JOURS.indexOf(texte.trim().toLowerCase());
+  if (n < 0) throw new Error(`BILAN : « ${texte} » n'est pas un jour de la semaine`);
+  return n;
+}
+
+const JOURS_DE_RATTRAPAGE = 3;
+/**
+ * Le bilan de la semaine, une fois, au dernier créneau du jour choisi. Si le Mac dormait, il arrive au réveil,
+ * pendant trois jours : un bilan du vendredi a encore un sens le lundi, plus le jeudi suivant.
+ */
+export async function rappelerBilan(db: Db, brain: Brain, jourVoulu: number, heures: string[], timezone: string, notifier: Notifier, maintenant = new Date()): Promise<boolean> {
+  const [jour, heure] = maintenant.toLocaleString("sv-SE", { timeZone: timezone }).split(" ");
+  const creneau = heures.at(-1);
+  if (!creneau) return false;
+  const base = new Date(`${jour}T00:00:00Z`);
+  let ecart = (base.getUTCDay() - jourVoulu + 7) % 7;
+  if (ecart === 0 && heure.slice(0, 5) < creneau) ecart = 7;
+  if (ecart > JOURS_DE_RATTRAPAGE) return false;
+  const du = new Date(base.getTime() - ecart * 86_400_000).toISOString().slice(0, 10);
+  const [dernier] = await db.query("SELECT valeur FROM etat WHERE cle = 'bilan'");
+  if (dernier && dernier.valeur >= du) return false;
+  // Première utilisation en cours de semaine : pas de bilan d'un vendredi déjà passé.
+  if (dernier || ecart === 0) {
+    const [s, taches, projets] = await Promise.all([brain.week(), brain.tasks(), brain.projects()]);
+    const retard = taches.filter((t) => t.en_retard).length;
+    const alerte = projets.filter((p) => p.statut === "en cours" && p.alertes.length).length;
+    await notifier("Ben Le Clone : ta revue de la semaine", `${s.terminees.length} tâche(s) terminée(s), ${retard} en retard, ${alerte} projet(s) à relancer. Dans Discuter, écris « Bilan de la semaine ».`);
+  }
+  await db.query("INSERT INTO etat (cle, valeur) VALUES ('bilan', $1) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur", [du]);
+  return Boolean(dernier) || ecart === 0;
 }

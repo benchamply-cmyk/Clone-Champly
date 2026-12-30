@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
@@ -7,6 +8,7 @@ import { config } from "./config.js";
 import { exporter, importer } from "./copie.js";
 import { garderCle, GitHub, oublierCle, verifierCle } from "./github.js";
 import { toString as qrcode } from "qrcode";
+import { dossierDrive, essayer, lireCode, nomDestination, restaurer, Sauvegardes, type Resultat } from "./sauvegarde.js";
 import { ouvrirBase } from "./ouvrir.js";
 import { notifierMac, resume } from "./rappels.js";
 import { adresseLocale, lierIphone, montrerQr } from "./synchro.js";
@@ -22,6 +24,12 @@ const AIDE = `Commandes :
   iphone <nom>             lier un iPhone : affiche un QR code à scanner (relançable tant qu'il n'est pas lié)
   github                   connecter GitHub (clé en lecture seule, saisie masquée)
   github-oublier           effacer la clé GitHub de cette machine
+  sauvegarde-vers <lieu>   sauvegarder chaque jour, chiffré, vers « drive » ou un dossier de disque externe
+  sauvegarde               sauvegarder tout de suite vers toutes les destinations
+  sauvegarde-code          copier le code de secours dans le presse-papiers
+  sauvegarde-essai         vérifier ton code et recharger la dernière sauvegarde dans une base jetable
+  sauvegarde-oublier <lieu> ne plus sauvegarder vers cette destination (les fichiers y restent)
+  restaurer <fichier.blcs> recharger une sauvegarde chiffrée dans une installation vide
   exporter <fichier>       copier toute la mémoire dans un fichier JSON
   importer <fichier>       recharger une copie dans une installation vide`;
 
@@ -38,11 +46,23 @@ async function saisirCache(question: string): Promise<string> {
   }
 }
 
+/** Jamais à l'écran sur Mac : une sortie de Terminal se copie et se colle trop facilement. */
+function donnerCode(code: string) {
+  if (process.platform !== "darwin") return console.log(`Code de secours, à ranger dans ton gestionnaire de mots de passe :\n${code}`);
+  execFileSync("/usr/bin/pbcopy", { input: code });
+  console.log("Le code de secours est dans le presse-papiers. Colle-le MAINTENANT dans ton gestionnaire de mots de passe.\nSans lui, personne ne peut ouvrir tes sauvegardes, même toi.");
+}
+function montrerResultats(resultats: Resultat[]) {
+  for (const r of resultats) console.log(`${r.etat === "faite" ? "✓" : "⚠"} ${r.nom} : ${r.etat}${r.detail ? `\n  ${r.detail}` : ""}`);
+  if (resultats.some((r) => r.etat === "échec")) process.exitCode = 1;
+}
+
 const [commande, a, b] = process.argv.slice(2);
 const db = await ouvrirBase().catch((err: Error) => {
   console.error(err.message);
   process.exit(1);
 });
+const sauvegardes = new Sauvegardes(db, config.dataDir, config.documentsDir, config.timezone);
 try {
   if (commande === "cle" && a && b) {
     const droits = b.split(",") as Droit[];
@@ -82,6 +102,38 @@ try {
   } else if (commande === "github-oublier") {
     await oublierCle();
     console.log("Clé effacée de cette machine. Supprime-la aussi sur GitHub.");
+  } else if (commande === "sauvegarde-vers" && a) {
+    const lieu = process.argv.slice(3).join(" "); // « /Volumes/Mon Disque » sans guillemets
+    const { dossier, nouveau } = await sauvegardes.ajouter(lieu.toLowerCase() === "drive" ? await dossierDrive() : lieu);
+    if (process.platform === "darwin" && nomDestination(dossier) === dossier) console.log("Attention : ce dossier semble être sur ce Mac. S'il est perdu ou volé, la copie l'est aussi.");
+    montrerResultats(await sauvegardes.passer(true));
+    if (nouveau) donnerCode((await sauvegardes.code())!);
+    console.log("Ensuite, vérifie que tout se recharge : sauvegarde-essai");
+  } else if (commande === "sauvegarde") {
+    const resultats = await sauvegardes.passer(true);
+    if (!resultats.length) throw new Error("Aucune destination. Choisis-en une avec sauvegarde-vers.");
+    montrerResultats(resultats);
+  } else if (commande === "sauvegarde-code") {
+    const code = await sauvegardes.code();
+    if (!code) throw new Error("Pas encore de code : il est créé avec la première destination (sauvegarde-vers).");
+    donnerCode(code);
+  } else if (commande === "sauvegarde-oublier" && a) {
+    console.log(`Plus de sauvegarde vers ${await sauvegardes.oublier(process.argv.slice(3).join(" "))}. Les fichiers déjà copiés y restent.`);
+  } else if (commande === "sauvegarde-essai") {
+    const fichier = a ?? (await sauvegardes.plusRecente());
+    if (!fichier) throw new Error("Aucune sauvegarde trouvée : branche le disque, ou lance d'abord sauvegarde.");
+    console.log(`Essai de ${fichier}`);
+    // Le code tapé, pas celui du Mac : c'est lui qui servira le jour où le Mac aura disparu.
+    const cle = lireCode(await saisirCache("Colle ton code de secours depuis ton gestionnaire (rien ne s'affiche), puis Entrée : "));
+    const { bilan, documents } = await essayer(fichier, cle, config.dataDir);
+    console.log(`✓ Cette sauvegarde se recharge : ${bilan.memoires} souvenir(s), ${bilan.taches} tâche(s), ${bilan.projets} projet(s), ${documents} document(s). Ta mémoire actuelle n'a pas été touchée.`);
+  } else if (commande === "restaurer" && a) {
+    const cle = lireCode(await saisirCache("Colle ton code de secours (rien ne s'affiche), puis Entrée : "));
+    const { bilan, documents, gardes } = await restaurer(a, cle, db, config.dataDir, config.documentsDir);
+    await sauvegardes.adopter(cle);
+    console.log(`✓ Rechargé : ${bilan.memoires} souvenir(s), ${bilan.taches} tâche(s), ${bilan.projets} projet(s), ${documents} document(s).`);
+    if (gardes.length) console.log(`Déjà présents, non remplacés :\n  ${gardes.join("\n  ")}`);
+    console.log("Choisis à nouveau où sauvegarder avec sauvegarde-vers : le code reste le même.");
   } else if (commande === "exporter" && a) {
     await writeFile(a, JSON.stringify(await exporter(db)), { mode: 0o600, flag: "wx" });
     console.log(`Mémoire copiée dans ${a}`);
