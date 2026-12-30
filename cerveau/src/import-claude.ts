@@ -158,7 +158,8 @@ export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconn
   };
   const retenir = (m: NewMemory) =>
     tenter(async () => {
-      (await brain.remember({ ...m, tags: ["claude"] }, "import-claude")).nouveau ? bilan.importes++ : bilan.deja_la++;
+      if (await brain.importedBefore(m.contenu)) bilan.deja_la++;
+      else (await brain.remember({ ...m, tags: ["claude"] }, "import-claude")).nouveau ? bilan.importes++ : bilan.deja_la++;
     });
 
   const connus = new Map((await brain.projects()).map((p) => [p.nom.toLowerCase(), p]));
