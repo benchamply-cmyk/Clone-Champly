@@ -263,7 +263,7 @@ export class Brain {
     });
   }
 
-  /** Tous les projets, « en cours » d'abord, avec leur dernière activité (un import n'en est pas une) et leurs alertes. */
+  /** Tous les projets, « en cours » d'abord, avec leur dernière activité (un import ou une tâche automatique n'en est pas une) et leurs alertes. */
   async projects(): Promise<Row[]> {
     const rows = await this.db.query(
       `SELECT x.*, greatest(0, (now() AT TIME ZONE $1)::date - (x.activite AT TIME ZONE $1)::date) AS jours_sans_activite FROM (
@@ -272,7 +272,7 @@ export class Brain {
            (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')
               AND t.echeance < (now() AT TIME ZONE $1)::date) AS taches_en_retard,
            greatest(p.maj_le, (SELECT max(maj_le) FROM memoires m WHERE m.projet_id = p.id AND m.origine <> 'import-claude'),
-              (SELECT max(maj_le) FROM taches t WHERE t.projet_id = p.id),
+              (SELECT max(maj_le) FROM taches t WHERE t.projet_id = p.id AND (t.origine <> 'automatisme' OR t.statut = 'terminée')),
               (SELECT max((d.etat->>'pousse')::timestamptz) FROM depots d WHERE d.projet_id = p.id)) AS activite,
            (SELECT count(*)::int FROM depots d, jsonb_array_elements(d.etat->'pr') pr WHERE d.projet_id = p.id
               AND NOT (pr->>'brouillon')::boolean AND (pr->>'le')::timestamptz < now() - make_interval(days => $2)) AS pr_anciennes
@@ -381,6 +381,17 @@ export class Brain {
        ORDER BY t.echeance NULLS LAST, array_position(ARRAY['haute','moyenne','basse'], t.priorite), t.cree_le LIMIT 100`,
       [projet ?? null, this.timezone],
     );
+  }
+
+  /** Ce qui s'est passé ces 7 derniers jours. Un import n'est pas une activité. */
+  async week() {
+    const depuis = "now() - interval '7 days'";
+    const [terminees, [compte], decisions] = await Promise.all([
+      this.db.query(`SELECT t.titre, p.nom AS projet, t.maj_le FROM taches t LEFT JOIN projets p ON p.id = t.projet_id WHERE t.statut = 'terminée' AND t.maj_le > ${depuis} ORDER BY t.maj_le DESC`),
+      this.db.query(`SELECT count(*) FILTER (WHERE cree_le > ${depuis})::int AS ajoutees, count(*) FILTER (WHERE statut = 'abandonnée' AND maj_le > ${depuis})::int AS abandonnees FROM taches WHERE origine <> 'automatisme'`),
+      this.db.query(`SELECT ${COLS} ${FROM} WHERE m.type = 'décision' AND m.statut = 'active' AND m.origine <> 'import-claude' AND m.cree_le > ${depuis} ORDER BY m.cree_le DESC LIMIT 20`),
+    ]);
+    return { terminees, decisions, ajoutees: compte.ajoutees as number, abandonnees: compte.abandonnees as number };
   }
 
   /** Tout ce qu'un téléphone doit garder pour fonctionner seul. */

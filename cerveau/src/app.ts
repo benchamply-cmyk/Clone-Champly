@@ -3,7 +3,7 @@ import rateLimit from "@fastify/rate-limit";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify, { type FastifyRequest } from "fastify";
 import { ZodError, type ZodType } from "zod";
-import type { Agent } from "./agent.js";
+import type { Agent, Moyens } from "./agent.js";
 import { authenticate, type Client, type Droit } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
@@ -11,6 +11,7 @@ import { actualiser, GitHub, lireCle, nomDepot } from "./github.js";
 import { mcpServer } from "./mcp.js";
 import { pageModeEmploi } from "./mode-emploi.js";
 import { fiche, traiterBilan } from "./projets.js";
+import { lancer } from "./competences.js";
 import { schemas as s } from "./schemas.js";
 
 declare module "fastify" {
@@ -18,7 +19,7 @@ declare module "fastify" {
   interface FastifyContextConfig { droit?: Droit; public?: boolean }
 }
 
-export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean; mcp?: boolean; agent?: Agent; github?: () => Promise<GitHub | null> } = {}) {
+export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; trustProxy?: boolean; mcp?: boolean; agent?: Agent; github?: () => Promise<GitHub | null> } & Moyens = {}) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false, bodyLimit: 256 * 1024 });
   await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
   app.decorateRequest("client");
@@ -126,6 +127,26 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.post("/api/bilan", ecriture, async (req) => {
     const { texte, ...opts } = body(s.bilan, req);
     return traiterBilan(brain, texte, req.client, { ...opts, aujourdhui: brain.today() });
+  });
+  const moyen = <K extends keyof Moyens>(nom: K): NonNullable<Moyens[K]> => {
+    if (!opts[nom]) throw new BrainError("Fonction indisponible sur cette installation.", 503);
+    return opts[nom] as NonNullable<Moyens[K]>;
+  };
+  const ref = () => moyen("ref");
+  app.get("/api/verification", lecture, async () => ({ ecarts: await moyen("verif").ecarts(), a_ranger: await moyen("verif").aRanger() }));
+  app.post("/api/verification/ignorer", ecriture, async (req) => moyen("verif").ignorer(body(s.ecart, req).cle));
+  app.get("/api/routines", lecture, async () => moyen("auto").liste());
+  app.delete("/api/routines/:id", ecriture, async (req) => moyen("auto").arreter(id(req)));
+  app.get("/api/documents", lecture, async () => ref().liste());
+  app.get("/api/documents/lire", lecture, async (req) => ref().lire(query(s.document, req).chemin));
+  app.post("/api/documents/relire", ecriture, async () => {
+    const r = await ref().actualiser();
+    void ref().completer().catch((err) => app.log.error(err));
+    return r;
+  });
+  app.post("/api/documents/lancer", ecriture, async (req) => {
+    const { chemin, projet } = body(s.lancement, req);
+    return lancer(brain, await ref().lire(chemin), projet, req.client.nom);
   });
   app.get("/api/taches", lecture, async (req) => brain.tasks(query(s.filtre, req).projet));
   app.post("/api/taches", ecriture, async (req, reply) => reply.code(201).send(await brain.addTask(body(s.tache, req), req.client.nom)));

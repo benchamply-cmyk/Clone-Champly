@@ -16,6 +16,7 @@ COPY --from=build /app/dist ./dist
 COPY package.json MODE-EMPLOI.md ./
 COPY sql ./sql
 COPY web ./web
+COPY referentiel ./referentiel
 EXPOSE 8787
 USER node
 CMD ["node", "dist/server.js"]

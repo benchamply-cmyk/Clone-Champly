@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Agent } from "../src/agent.js";
+import { buildApp } from "../src/app.js";
+import { createClient } from "../src/auth.js";
+import { Automatismes, echeanceArrivee, enClair, ordreRoutine } from "../src/automatismes.js";
+import { Brain } from "../src/brain.js";
+import { classer, ordreLancer, reconnaitre } from "../src/competences.js";
+import { exporter } from "../src/copie.js";
+import { embarquee, migrate, type Db } from "../src/db.js";
+import { noEmbedder } from "../src/embed.js";
+import { decouper, etapes, Referentiel } from "../src/referentiel.js";
+import { valeurs, Verificateur } from "../src/verifier.js";
+
+const dossier = mkdtempSync(join(tmpdir(), "blc-ref-"));
+const docs = join(dossier, "documents");
+let db: Db, brain: Brain, ref: Referentiel, auto: Automatismes, verif: Verificateur, agent: Agent;
+
+/** Un PDF minimal d'une page, écrit à la main. */
+function pdf(texte: string): Buffer {
+  const flux = `BT /F1 12 Tf 50 700 Td (${texte}) Tj ET`;
+  const objets = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>", `<</Length ${flux.length}>>\nstream\n${flux}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+  let s = "%PDF-1.4\n";
+  const positions = objets.map((o, i) => { const p = s.length; s += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+  const x = s.length;
+  s += `xref\n0 6\n0000000000 65535 f \n${positions.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(s, "latin1");
+}
+const discuter = async (texte: string, droits = ["lecture", "ecriture"]) => {
+  const sortie = { texte: "", ecrits: [] as string[] };
+  for await (const e of agent.discuter([{ role: "user", content: texte }] as any, { nom: "ben", droits } as any, new AbortController().signal)) {
+    if (e.type === "texte") sortie.texte += e.texte;
+    if (e.type === "ecrit") sortie.ecrits.push(e.texte);
+  }
+  return sortie;
+};
+const vieillir = (table: string, ou: string) => db.query(`UPDATE ${table} SET maj_le = now() - interval '30 days' WHERE ${ou}`);
+
+before(async () => {
+  db = await embarquee(join(dossier, "base"));
+  await migrate(db);
+  brain = new Brain(db, noEmbedder);
+  ref = new Referentiel(db, () => noEmbedder, docs);
+  auto = new Automatismes(db, brain);
+  verif = new Verificateur(db, brain);
+  agent = new Agent(brain, "http://127.0.0.1:1", "aucun", "Europe/Paris", { ref, auto, verif });
+  await ref.actualiser();
+});
+beforeEach(() => db.query("TRUNCATE memoires, taches, projets, routines, automatismes, ecarts_ignores CASCADE"));
+after(async () => {
+  await db.close();
+  rmSync(dossier, { recursive: true, force: true });
+});
+
+test("référentiel : les fichiers livrés sont lisibles et leurs étapes valides", async () => {
+  const liste = await ref.liste();
+  assert.equal(liste.filter((d) => d.genre === "compétence").length, 8);
+  assert.deepEqual(liste.filter((d) => d.erreur || !d.resume), []);
+  assert.ok(liste.some((d) => d.titre === "Compétences et plan d'action"));
+  for (const d of liste.filter((x) => x.genre === "compétence")) assert.ok((await ref.lire(d.chemin)).etapes.length >= 4, d.titre);
+  assert.deepEqual(etapes("- [ ] Un (J+3)\n- [x] fait\n* [ ] **Deux**\n```text\n- [ ] exemple\n```"), [{ titre: "Un", jours: 3 }, { titre: "Deux" }]);
+  assert.deepEqual(decouper("T", "intro\n## A\n```\n# pas un titre\n```\n## B\nx").map((p) => p.titre), ["T", "T › A", "T › B"]);
+  const long = decouper("T", "mot ".repeat(2000));
+  assert.ok(long.length > 5 && long.every((p) => p.contenu.length <= 1201));
+});
+
+test("référentiel : suit le dossier de Ben, sans en sortir ni lire de secret", async () => {
+  mkdirSync(join(docs, "site"), { recursive: true });
+  writeFileSync(join(dossier, "dehors.md"), "# Dehors\n\nhors du dossier");
+  symlinkSync(join(dossier, "dehors.md"), join(docs, "lien.md"));
+  writeFileSync(join(docs, ".cache.md"), "caché");
+  writeFileSync(join(docs, "site", "charte.md"), "# Charte\n\nLa teinte dominante est ocre.");
+  writeFileSync(join(docs, "acces.txt"), "mot de passe : azerty123");
+  writeFileSync(join(docs, "devis.pdf"), pdf("Le devis de la toiture est valable trente jours"));
+  writeFileSync(join(docs, "casse.pdf"), "pas un pdf");
+  writeFileSync(join(docs, "image.png"), "x");
+  assert.deepEqual(await ref.actualiser(), { lus: 4, retires: 0 });
+  assert.deepEqual(await ref.actualiser(), { lus: 0, retires: 0 });
+  const siens = (await ref.liste()).filter((d) => d.chemin.startsWith("documents/"));
+  assert.deepEqual(siens.map((d) => d.chemin).sort(), ["documents/acces.txt", "documents/casse.pdf", "documents/devis.pdf", "documents/site/charte.md"]);
+  const secret = await ref.lire("documents/acces.txt");
+  assert.match(secret.erreur, /secret/);
+  assert.equal(secret.contenu, "");
+  assert.equal((await ref.lire("documents/casse.pdf")).erreur, "Fichier illisible.");
+  await assert.rejects(ref.lire("documents/../../dehors.md"), /introuvable/);
+  assert.match((await discuter("Quelle est la teinte dominante ?")).texte, /Dans tes documents[\s\S]*Charte[\s\S]*ocre/);
+  assert.match((await discuter("Le devis de la toiture ?")).texte, /trente jours/);
+  assert.doesNotMatch((await discuter("Recette des crêpes")).texte, /documents/);
+  writeFileSync(join(docs, "site", "charte.md"), "# Charte\n\nLa teinte dominante est maintenant le turquoise.");
+  rmSync(join(docs, "acces.txt"));
+  rmSync(join(docs, "casse.pdf"));
+  assert.deepEqual(await ref.actualiser(), { lus: 1, retires: 2 });
+  assert.match((await discuter("teinte dominante")).texte, /turquoise/);
+  rmSync(join(docs, "site"), { recursive: true });
+  rmSync(join(docs, "devis.pdf"));
+  await ref.actualiser();
+});
+
+test("compétences : lancer crée les tâches une fois, avec dates, projet et droit d'écrire", async () => {
+  await brain.saveProject({ nom: "Phare", statut: "en cours" });
+  assert.deepEqual(ordreLancer("Lance la compétence « Préparer une réunion » pour phare.", await brain.projects()), { nom: "Préparer une réunion", projet: "Phare" });
+  await assert.rejects(discuter("Lance préparer une réunion pour Phare", ["lecture"]), /ne peut pas écrire/);
+  const un = await discuter("Lance préparer une réunion pour Phare");
+  assert.equal(un.ecrits.length, 5);
+  assert.match(un.ecrits[0], new RegExp(`${brain.today()} · Phare$`));
+  const deux = await discuter("Lance la préparation d'une réunion #Phare").catch((e) => e);
+  assert.match(deux.message, /Compétences \?/);
+  assert.match((await discuter("Lance préparer réunion #Phare")).texte, /0 étape\(s\).*5 déjà/);
+  assert.equal((await brain.tasks("Phare")).length, 5);
+  await assert.rejects(discuter("Lance un projet"), /Plusieurs/);
+  assert.match((await discuter("Montre préparer une réunion")).texte, /Compte rendu type/);
+  assert.match((await discuter("Compétences ?")).texte, /Clore un projet[\s\S]*Lance/);
+});
+
+test("point du jour, priorités et bilan de la semaine", async () => {
+  assert.deepEqual(["Point du jour", "Bilan de la semaine", "Par quoi je commence ?", "Que dois-je faire aujourd'hui ?", "Mes routines ?", "Vérifie mes infos", "Vérifie que le ciel est bleu", "Le bilan de Léa"].map(reconnaitre), ["jour", "semaine", "commencer", "commencer", "routines", "verification", "affirmation", null]);
+  await brain.saveProject({ nom: "Phare", statut: "en cours", prochain_pas: "peindre" });
+  await brain.addTask({ titre: "Sans date" } as any, "ben");
+  await brain.addTask({ titre: "Vieille", echeance: "2020-01-01", projet: "Phare" } as any, "ben");
+  const faite = await brain.addTask({ titre: "Finie" } as any, "ben");
+  await brain.updateTask(faite.id, { statut: "terminée" });
+  await brain.remember({ contenu: "On garde la lanterne rouge", type: "décision" } as any, "ben");
+  assert.deepEqual(classer(await brain.tasks(), await brain.projects(), brain.today()).map((x) => x.tache.titre), ["Vieille", "Sans date"]);
+  assert.match((await discuter("Par quoi je commence ?")).texte, /^Commence par : Vieille \(Phare\)\nPourquoi : en retard/);
+  assert.match((await discuter("Point du jour")).texte, /En retard :\n• Vieille/);
+  const bilan = (await discuter("Bilan de la semaine")).texte;
+  assert.match(bilan, /1 tâche\(s\) terminée\(s\), 3 ajoutée/);
+  assert.match(bilan, /• Finie[\s\S]*• On garde la lanterne rouge[\s\S]*À débloquer[\s\S]*Vieille[\s\S]*1 tâche\(s\) sans date/);
+});
+
+test("routines : phrases, échéances, pas d'empilement", async () => {
+  assert.deepEqual(["Chaque lundi : bilan", "tous les jours : marcher", "Chaque jour ouvré : relire", "Le 31 de chaque mois : payer", "Le 1er du mois : trier", "Chaque semaine : ranger"].map((t) => ordreRoutine(t)?.regle), ["sem:1", "jour", "ouvre", "mois:31", "mois:1", "sem:1"]);
+  assert.equal(ordreRoutine("Chaque lundi je cours"), null);
+  assert.equal(ordreRoutine("Le 45 de chaque mois : x"), null);
+  assert.equal(enClair("mois:1"), "le 1er de chaque mois");
+  // Le 30/12/2026 est un mercredi.
+  assert.deepEqual(["jour", "sem:1", "sem:3", "mois:31", "mois:5"].map((r) => echeanceArrivee(r, "2026-12-30")), ["2026-12-30", "2026-12-28", "2026-12-30", "2026-11-30", "2026-12-05"]);
+  assert.equal(echeanceArrivee("ouvre", "2026-12-27"), "2026-12-25");
+  assert.equal(echeanceArrivee("mois:31", "2027-02-28"), "2027-02-28");
+
+  assert.deepEqual((await discuter("Tous les jours : arroser")).ecrits, ["Routine ajoutée : arroser · chaque jour"]);
+  assert.deepEqual((await brain.tasks()).map((t) => t.titre), ["arroser"]);
+  await assert.rejects(discuter("Chaque jour : arroser"), /existe déjà/);
+  assert.equal((await auto.passer()).routines, 0);
+  const lendemain = () => db.query("UPDATE routines SET derniere = derniere - 1");
+  await lendemain();
+  assert.equal((await auto.passer()).routines, 0); // la précédente est encore ouverte
+  await brain.updateTask((await brain.tasks())[0].id, { statut: "terminée" });
+  await lendemain();
+  assert.equal((await auto.passer()).routines, 1);
+  assert.match((await discuter("Mes routines ?")).texte, /arroser : chaque jour/);
+  await auto.arreter((await auto.liste())[0].id);
+  assert.equal((await auto.liste()).length, 0);
+});
+
+test("règles : une tâche par situation, retirée quand c'est réglé, jamais imposée deux fois", async () => {
+  const p = await brain.saveProject({ nom: "Phare", statut: "en cours" });
+  await brain.saveProject({ nom: "Dort", statut: "en pause" });
+  assert.deepEqual(await auto.passer(), { routines: 0, creees: 1, resolues: 0 });
+  assert.deepEqual(await auto.passer(), { routines: 0, creees: 0, resolues: 0 });
+  assert.equal((await brain.tasks())[0].titre, "Définir le prochain pas de Phare");
+  // Réglé autrement : la tâche s'en va.
+  await brain.saveProject({ nom: "Phare", prochain_pas: "peindre" });
+  assert.equal((await auto.passer()).resolues, 1);
+  assert.equal((await brain.tasks()).length, 0);
+  // Silence de 14 jours : la tâche automatique ne compte pas comme une activité.
+  await vieillir("projets", "true");
+  assert.equal((await auto.passer()).creees, 1);
+  assert.equal((await auto.passer()).resolues, 0);
+  const [t] = await brain.tasks();
+  assert.match(t.titre, /^Décider pour Phare/);
+  // Ben l'abandonne : on n'insiste pas.
+  await brain.updateTask(t.id, { statut: "abandonnée" });
+  await vieillir("taches", "true");
+  assert.equal((await auto.passer()).creees, 0);
+  // Au plus cinq à la fois, et rien si c'est éteint.
+  for (let i = 0; i < 8; i++) await brain.saveProject({ nom: `P${i}`, statut: "en cours" });
+  assert.equal((await new Automatismes(db, brain, false).passer()).creees, 0);
+  assert.equal((await auto.passer()).creees, 5);
+  assert.ok(p);
+});
+
+test("vérification croisée : valeurs comparées, sources citées, projets séparés", async () => {
+  const v = (t: string) => Object.fromEntries([...valeurs(t).valeurs].map(([k, x]) => [k, [...x]]));
+  assert.deepEqual(v("Le 1er mars 2027 à 9h30, 4 000 € HT, 20 % en v2.1, lundi, 3 lots"), { date: ["01/03/2027"], heure: ["09:30"], montant: ["4000"], pourcentage: ["20"], version: ["2.1"], jour: ["lundi"], nombre: ["3"] });
+  assert.deepEqual(v("2027-03-12"), v("12/03/2027"));
+  assert.deepEqual(v("vers le 3/4 janvier 2027").date, ["04/01/2027"]);
+
+  mkdirSync(docs, { recursive: true });
+  writeFileSync(join(docs, "contrat.md"), "# Contrat\n\nLe lancement du site est prévu le 12 mars 2027.\nLe budget du site est de 4 000 € HT.");
+  await ref.actualiser();
+  await brain.saveProject({ nom: "Phare", statut: "en cours" });
+  await brain.saveProject({ nom: "Serre", statut: "en pause" });
+  const dire = (contenu: string, projet?: string) => brain.remember({ contenu, type: "fait", projet } as any, "ben");
+  await dire("Le lancement du site est prévu le 19 mars 2027");
+  await dire("Le budget du site est de 4000 euros HT");
+  await dire("La réunion de chantier est le mardi", "Phare");
+  await dire("La réunion de chantier est le jeudi", "Serre");
+  await dire("Léa aime le thé vert");
+  const ecarts = await verif.ecarts();
+  assert.deepEqual(ecarts.map((e) => [e.genre, e.sources.map((s) => s.nom).sort()]), [["contradiction", ["Document « Contrat »", "Souvenir"]]]);
+  assert.match(ecarts[0].constat, /date : 1[29]\/03\/2027 ou 1[29]\/03\/2027/);
+  assert.match((await discuter("Vérifie mes infos")).texte, /1 point\(s\)[\s\S]*12 mars[\s\S]*19 mars|1 point\(s\)[\s\S]*19 mars[\s\S]*12 mars/);
+  assert.match((await discuter("Vérifie que le lancement du site est prévu le 12 mars")).texte, /se contredisent[\s\S]*D'accord[\s\S]*Contrat[\s\S]*Pas d'accord[\s\S]*19 mars/);
+  assert.match((await discuter("Vérifie que le budget du site est de 5 000 €")).texte, /^Tes sources disent autre chose/);
+  assert.match((await discuter("Vérifie que Paul habite Lyon")).texte, /^Aucune de tes sources/);
+  // « C'est normal » ne revient pas, sauf si le texte change.
+  await verif.ignorer(ecarts[0].cle);
+  assert.equal((await verif.ecarts()).length, 0);
+  writeFileSync(join(docs, "contrat.md"), "# Contrat\n\nLe lancement du site est prévu le 15 avril 2027.");
+  await ref.actualiser();
+  assert.equal((await verif.ecarts()).length, 1);
+  rmSync(join(docs, "contrat.md"));
+  await ref.actualiser();
+});
+
+test("vérification croisée : négation, périmé, incohérences, souvenirs à ranger", async () => {
+  await brain.saveProject({ nom: "Phare", statut: "en cours", prochain_pas: "Peindre la porte" });
+  await brain.addTask({ titre: "Peindre la porte", projet: "Phare" } as any, "ben");
+  await brain.updateTask((await brain.tasks())[0].id, { statut: "terminée" });
+  await brain.saveProject({ nom: "Serre", statut: "terminé" });
+  await brain.addTask({ titre: "Arroser", projet: "Serre" } as any, "ben");
+  const dire = (contenu: string) => brain.remember({ contenu, type: "fait" } as any, "ben");
+  await dire("Marc mange du poisson");
+  await dire("Marc ne mange pas de poisson");
+  await dire("Livraison des volets prévue le 3 février 2021");
+  await dire("Il a acheté son vélo le 3 février 2021");
+  await dire("La lampe de Phare est rouge");
+  const e = await verif.ecarts();
+  assert.deepEqual(e.map((x) => x.genre), ["contradiction", "incohérence", "incohérence", "périmé"]);
+  assert.match(e[3].sources[0].texte, /volets/);
+  assert.deepEqual((await verif.aRanger()).map((r) => [r.texte, r.projet]), [["La lampe de Phare est rouge", "Phare"]]);
+});
+
+test("page et droits : référentiel, vérification et routines ; copie complète", async () => {
+  const app = await buildApp(db, brain, { agent, ref, auto, verif });
+  const lecteur = { authorization: `Bearer ${await createClient(db, "l", ["lecture"])}` };
+  const ben = { authorization: `Bearer ${await createClient(db, "b", ["lecture", "ecriture"])}` };
+  const appel = (method: any, u: string, headers: any, payload?: any) => app.inject({ method, url: u, headers, payload });
+  assert.equal((await appel("GET", "/api/documents", {})).statusCode, 401);
+  const [doc] = (await appel("GET", "/api/documents", lecteur)).json();
+  assert.equal((await appel("GET", `/api/documents/lire?chemin=${encodeURIComponent(doc.chemin)}`, lecteur)).json().titre, doc.titre);
+  assert.equal((await appel("GET", "/api/documents/lire?chemin=../package.json", lecteur)).statusCode, 404);
+  for (const [m, u] of [["POST", "/api/documents/lancer"], ["POST", "/api/documents/relire"], ["POST", "/api/verification/ignorer"], ["DELETE", "/api/routines/00000000-0000-4000-8000-000000000000"]])
+    assert.equal((await appel(m, u, lecteur)).statusCode, 403, u);
+  assert.equal((await appel("POST", "/api/documents/lancer", ben, { chemin: doc.chemin })).json().taches.length > 3, true);
+  assert.deepEqual((await appel("GET", "/api/verification", lecteur)).json(), { ecarts: [], a_ranger: [] });
+  await auto.ajouter("trier", "mois:1");
+  assert.equal((await exporter(db)).routines.length, 1);
+  await app.close();
+});

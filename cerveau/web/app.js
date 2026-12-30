@@ -266,7 +266,62 @@ async function ouvrirProjet(id) {
   $("#projets .liste").scrollTop = 0;
 }
 
+const phraseLancement = (r, projet) => `✓ ${r.taches.length} tâche(s) ajoutée(s)${projet ? ` dans ${projet}` : ""}${r.deja ? `, ${r.deja} déjà ouverte(s)` : ""}`;
+async function ouvrirDocument(chemin) {
+  const d = await json("GET", `/api/documents/lire?chemin=${encodeURIComponent(chemin)}`);
+  const tete = ligne(d.titre, d.chemin, ["← Tout le référentiel", vues.referentiel], ...(d.etapes.length && peut("ecriture") ? [["Lancer", lancer]] : []));
+  async function lancer() {
+    const choix = document.createElement("select");
+    choix.append(...(await listeProjets()));
+    const champs = document.createElement("div");
+    champs.append(champ(`Ajouter ${d.etapes.length} tâche(s) dans`, choix));
+    saisir(tete, champs, "Ajouter les tâches", async (editeur) => {
+      const r = await json("POST", "/api/documents/lancer", { chemin, ...(choix.value && { projet: choix.value }) });
+      editeur.replaceWith(tete);
+      etat(phraseLancement(r, choix.value));
+    });
+    choix.focus();
+  }
+  remplir("referentiel", [tete, ligne(d.erreur ? `⚠ ${d.erreur}` : d.contenu)]);
+  $("#referentiel .liste").scrollTop = 0;
+}
+
+/** Un écart et ses sources ; un souvenir s'ouvre sur place, pour le corriger ou l'effacer. */
+function ecart(e) {
+  const li = ligne(e.constat, e.genre, ["C'est normal", ignorer]);
+  const sources = document.createElement("ul");
+  for (const s of e.sources) {
+    const item = ligne(s.texte, [s.nom, s.le].filter(Boolean).join(" · "), ...(s.memoire ? [["Ouvrir", async () => item.replaceWith(souvenir(await json("GET", `/api/memoires/${s.memoire}`)))]] : []));
+    sources.append(item);
+  }
+  li.append(sources);
+  async function ignorer() {
+    await requete("POST", "/api/verification/ignorer", { cle: e.cle });
+    li.remove();
+    etat("✓ Ne sera plus signalé, sauf si le texte change");
+  }
+  return li;
+}
+
 const vues = {
+  async referentiel() {
+    const docs = await json("GET", "/api/documents");
+    const groupe = (nom, genre) => {
+      const siens = docs.filter((d) => d.genre === genre);
+      return siens.length ? [titre(nom), ...siens.map((d) => ligne(d.titre, d.erreur ? `⚠ ${d.erreur}` : d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : [];
+    };
+    const relire = async () => {
+      const { lus, retires } = await json("POST", "/api/documents/relire");
+      await vues.referentiel();
+      etat(`✓ ${lus} document(s) lu(s), ${retires} retiré(s)`);
+    };
+    remplir("referentiel", [
+      ligne("Les documents que BenLeClone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
+      ...groupe("Compétences", "compétence"),
+      ...groupe("Tes documents", "document"),
+      ...groupe("Connaissances", "connaissance"),
+    ]);
+  },
   discuter() {},
   async projets() {
     remplir(
@@ -291,17 +346,36 @@ const vues = {
     const garde = choix.value;
     choix.replaceChildren(...(await listeProjets()));
     choix.value = garde;
-    remplir("taches", (await json("GET", "/api/taches")).map(tache), "Aucune tâche ouverte.");
+    const [taches, routines] = await Promise.all([json("GET", "/api/taches"), json("GET", "/api/routines")]);
+    const arreter = (r) => async () => {
+      await requete("DELETE", `/api/routines/${r.id}`);
+      await vues.taches();
+      etat(`✓ Routine arrêtée : ${r.titre}`);
+    };
+    remplir("taches", [
+      ...(taches.length ? taches.map((t) => tache(t)) : [ligne("Aucune tâche ouverte.")]),
+      ...(routines.length ? [titre("Routines"), ...routines.map((r) => ligne(r.titre, [r.quand, r.projet].filter(Boolean).join(" · "), ...(peut("ecriture") ? [["Arrêter", arreter(r)]] : [])))] : []),
+    ]);
   },
   async valider() {
     const decider = (id, approuver) => async () => {
       await requete("POST", `/api/propositions/${id}`, { approuver });
       await vues.valider();
     };
-    const props = await json("GET", "/api/propositions");
+    const rangerDans = (r) => async () => {
+      await requete("PUT", `/api/memoires/${r.memoire}/projet`, { projet: r.projet });
+      await vues.valider();
+      etat(`✓ Rangé dans ${r.projet}`);
+    };
+    const [props, { ecarts, a_ranger }] = await Promise.all([json("GET", "/api/propositions"), json("GET", "/api/verification")]);
+    const groupe = (nom, lignes) => (lignes.length ? [titre(nom), ...lignes] : []);
     remplir(
       "valider",
-      props.map((p) => ligne(p.contenu, `Oubli proposé par ${p.client} : ${p.raison}`, ["Oublier", decider(p.id, true)], ["Garder", decider(p.id, false)])),
+      [
+        ...groupe("Écarts entre tes sources", ecarts.map(ecart)),
+        ...groupe("Souvenirs à ranger", a_ranger.map((r) => ligne(r.texte, `Parle de ${r.projet}`, [`Ranger dans ${r.projet}`, rangerDans(r)]))),
+        ...groupe("Oublis proposés", props.map((p) => ligne(p.contenu, `Proposé par ${p.client} : ${p.raison}`, ["Oublier", decider(p.id, true)], ["Garder", decider(p.id, false)]))),
+      ],
       "Rien à valider.",
     );
   },
