@@ -13,7 +13,7 @@ ENV NODE_ENV=production MODEL_DIR=/modeles
 COPY --from=build /modeles /modeles
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY package.json MODE-EMPLOI.md ./
 COPY sql ./sql
 COPY web ./web
 EXPOSE 8787

@@ -3,6 +3,8 @@
 Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
 Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
 
+**Pour s'en servir au quotidien : [mode d'emploi](MODE-EMPLOI.md)**, aussi affiché sur `/mode-emploi`.
+
 | Porte d'entrée | Pour |
 |---|---|
 | Page web `/` | Ordinateur et téléphone : discuter, chercher, tâches, oublis à valider |
@@ -16,7 +18,7 @@ Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans m
 installés, 2,5 Go libres nécessaires pendant l'installation.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/claude/dreamy-euler-hxiop0/cerveau/installer-mac.sh | BENLECLONE_BRANCHE=claude/dreamy-euler-hxiop0 bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
 ```
 
 Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
@@ -24,8 +26,9 @@ la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/
 
 - Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
   montre ce qu'il trouve sans reformuler.
-- Ajouter un modèle plus tard : installer Ollama, puis remplacer `aucun` par son nom (`MODELE`) dans
-  `~/Library/LaunchAgents/fr.champly.benleclone.plist`. Une mise à jour remet `aucun`.
+- **Rappels** : notification à 8 h 30 et 18 h s'il y a des tâches du jour ou en retard. Au réveil du Mac, seul le dernier
+  créneau manqué est envoyé. Essai immédiat : `~/BenLeClone/benleclone rappel`.
+- **Réglages** (`~/BenLeClone/reglages.txt`) : heures des rappels, modèle Ollama. Conservés lors des mises à jour.
 - Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
   fichier `.plist`.
 
@@ -39,10 +42,10 @@ Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseill�
 
 1. DNS de champly.fr (chez Netlify) : ajouter un enregistrement **A**, nom `cerveau`, valeur = adresse IPv4 du serveur.
    Ne rien changer d'autre : champly.fr reste sur Netlify.
-2. Sur le serveur, connecté en `root` (tant que la PR n'est pas fusionnée, d'où le nom de branche) :
+2. Sur le serveur, connecté en `root` :
 
 ```bash
-git clone -b claude/dreamy-euler-hxiop0 https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+git clone https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
 ```
 
 Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé

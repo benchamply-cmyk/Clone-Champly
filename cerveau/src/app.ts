@@ -8,6 +8,7 @@ import { authenticate, type Client, type Droit } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import type { Db } from "./db.js";
 import { mcpServer } from "./mcp.js";
+import { pageModeEmploi } from "./mode-emploi.js";
 import { schemas as s } from "./schemas.js";
 
 declare module "fastify" {
@@ -55,8 +56,9 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     ["/app.js", "app.js", "text/javascript"],
     ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
     ["/icone.svg", "icone.svg", "image/svg+xml"],
+    ["/mode-emploi", null, "text/html"],
   ] as const) {
-    const contenu = await readFile(new URL(`../web/${fichier}`, import.meta.url));
+    const contenu = fichier ? await readFile(new URL(`../web/${fichier}`, import.meta.url)) : await pageModeEmploi();
     app.get(url, { config: { public: true } }, async (_req, reply) =>
       reply
         .type(`${type}; charset=utf-8`)

@@ -1,8 +1,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createClient, DROITS, revokeClient, type Droit } from "./auth.js";
 import { Brain } from "./brain.js";
+import { config } from "./config.js";
 import { exporter, importer } from "./copie.js";
 import { ouvrirBase } from "./ouvrir.js";
+import { notifierMac, resume } from "./rappels.js";
 import { noEmbedder } from "./embed.js";
 import { importClaude } from "./import-claude.js";
 
@@ -11,6 +13,7 @@ const AIDE = `Commandes :
   revoquer <nom>           couper l'accès d'un client
   clients                  lister les clients
   import-claude <fichier>  importer l'inventaire des chats (conversations.json)
+  rappel                   envoyer tout de suite une notification d'essai (Mac)
   exporter <fichier>       copier toute la mémoire dans un fichier JSON
   importer <fichier>       recharger une copie dans une installation vide`;
 
@@ -31,6 +34,11 @@ try {
   } else if (commande === "import-claude" && a) {
     console.log(await importClaude(new Brain(db, noEmbedder), JSON.parse(await readFile(a, "utf8"))));
     console.log("Redémarrer le serveur pour calculer la recherche par sens de ces souvenirs.");
+  } else if (commande === "rappel") {
+    const jour = new Date().toLocaleDateString("sv-SE", { timeZone: config.timezone });
+    const message = resume(await new Brain(db, noEmbedder, config.timezone).tasks(), jour);
+    await notifierMac(message?.titre ?? "BenLeClone", message?.texte ?? "Les rappels fonctionnent. Rien pour aujourd'hui.");
+    console.log("Notification envoyée. Si rien ne s'affiche : Réglages Système > Notifications > Éditeur de script > Autoriser.");
   } else if (commande === "exporter" && a) {
     await writeFile(a, JSON.stringify(await exporter(db)), { mode: 0o600, flag: "wx" });
     console.log(`Mémoire copiée dans ${a}`);
@@ -41,7 +49,10 @@ try {
     process.exitCode = 1;
   }
 } catch (err) {
-  console.error(err instanceof Error ? err.message : err);
+  const code = (err as { code?: string }).code;
+  if (code === "23505" && commande === "cle") console.error(`Le nom « ${a} » a déjà servi, même s'il est coupé : choisis-en un autre, par exemple « ${a}2 ».`);
+  else if (code === "EEXIST") console.error(`Le fichier ${a} existe déjà : choisis un autre nom.`);
+  else console.error(err instanceof Error ? err.message : err);
   process.exitCode = 1;
 } finally {
   await db.close();

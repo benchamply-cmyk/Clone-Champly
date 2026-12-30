@@ -54,10 +54,21 @@ main() {
   cd "$racine"
   rm -rf "$racine/app" && mv "$app" "$racine/app"
 
+  [[ -f "$racine/reglages.txt" ]] || cat > "$racine/reglages.txt" <<'REGLAGES'
+# Réglages de BenLeClone, conservés lors des mises à jour.
+# Pour les appliquer : ~/BenLeClone/benleclone clients
+
+# Heures des notifications (vide = aucune)
+RAPPELS=08:30,18:00
+
+# Modèle de langage Ollama installé sur ce Mac, ou « aucun »
+MODELE=aucun
+REGLAGES
+
   cat > "$racine/benleclone" <<CMD
 #!/usr/bin/env bash
 # Commandes : ~/BenLeClone/benleclone (sans argument pour l'aide). Le service est arrêté le temps de la commande.
-export DATA_DIR="$racine/donnees"
+export DATA_DIR="$racine/donnees" REGLAGES="$racine/reglages.txt"
 launchctl bootout "gui/\$UID/$service" 2>/dev/null; sleep 2
 "$racine/node/bin/node" "$racine/app/dist/cli.js" "\$@"; code=\$?
 for _ in 1 2 3 4 5; do launchctl bootstrap "gui/\$UID" "$plist" 2>/dev/null && break; sleep 2; done
@@ -76,7 +87,7 @@ CMD
     <key>DATA_DIR</key><string>$racine/donnees</string>
     <key>BACKUP_DIR</key><string>$racine/sauvegardes</string>
     <key>MODEL_DIR</key><string>$racine/modeles</string>
-    <key>MODELE</key><string>aucun</string>
+    <key>REGLAGES</key><string>$racine/reglages.txt</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
