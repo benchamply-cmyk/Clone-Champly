@@ -1,18 +1,23 @@
 <!doctype html>
 <html lang="fr">
 <meta charset="utf-8" />
-<title>BenLeClone</title>
+<title>Ben Le Clone</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light dark; --bord: light-dark(#767F9F, #7580AB); --surface: light-dark(#FFFFFF, #1A2147); }
+  html { background: light-dark(#EEF1F8, #0F1430); color: light-dark(#0F1430, #EEF1F8); }
+  ::placeholder { color: light-dark(#5B6485, #A9B3D3); opacity: 1; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 700; }
   body { width: 340px; margin: 0; padding: 12px; font: 14px/1.4 system-ui, sans-serif; }
   form { display: grid; gap: 8px; margin-bottom: 12px; }
-  input, textarea, select, button { font: inherit; padding: 7px; box-sizing: border-box; width: 100%; }
+  input, textarea, select, button { font: inherit; padding: 7px; box-sizing: border-box; width: 100%; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: inherit; }
+  button { background: #F5522D; border-color: #F5522D; color: #0F1430; font-weight: 700; cursor: pointer; }
   textarea { min-height: 80px; resize: vertical; }
   ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
   li { padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); overflow-wrap: anywhere; }
   small { opacity: .7; }
   #etat { min-height: 1.4em; }
 </style>
+<header><img src="icone-48.png" width="28" height="28" alt="" />Ben Le Clone</header>
 <form id="retenir">
   <textarea id="contenu" aria-label="À retenir" placeholder="À retenir…" maxlength="8000" required></textarea>
   <input id="projet" aria-label="Projet" placeholder="Projet (facultatif)" maxlength="200" />

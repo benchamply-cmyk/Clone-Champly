@@ -1,10 +1,10 @@
-# BLC — Mode d'emploi de BenLeClone — v1.10 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v1.11 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.10** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **1.11** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
-BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
+Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
 
@@ -23,7 +23,7 @@ Tu peux préciser le type à la place de « décision » : préférence, fait, p
 
 **Depuis Chrome**, avec l'extension :
 
-- sélectionne un texte, clic droit, **Retenir dans BenLeClone**. « OK » s'affiche sur l'icône si c'est fait, « ! » en cas d'échec ;
+- sélectionne un texte, clic droit, **Retenir dans Ben Le Clone**. « OK » s'affiche sur l'icône si c'est fait, « ! » en cas d'échec ;
 - ou clique sur l'icône pour écrire une note et choisir son projet et son type.
 
 **Conseils**
@@ -279,7 +279,7 @@ Tes anciennes clés ne marchent plus après cette opération : recrée-les (part
 curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
 ```
 
-Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de l'extension BenLeClone.
+Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de l'extension Ben Le Clone.
 
 | Problème | Que faire |
 |---|---|
@@ -318,6 +318,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.11 | 30/12/2026 | Nouveau logo, nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
 | 1.10 | 30/12/2026 | Un souvenir importé puis effacé ne revient plus à l'import suivant |
 | 1.9 | 30/12/2026 | Relancer l'import ne ramène plus un souvenir corrigé ou oublié |
 | 1.8 | 30/12/2026 | Lier l'iPhone : le QR code s'ouvre en grand dans Aperçu, et la même commande le réaffiche |
