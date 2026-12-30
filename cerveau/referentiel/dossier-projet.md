@@ -1,8 +1,8 @@
-# BLC — Dossier du projet — v2.0 — INT
+# BLC — Dossier du projet — v2.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.0** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **2.1** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
 
 Ce dossier est la référence pour les fonctions : si un autre document dit autre chose, c'est celui-ci qui compte.
 
@@ -192,8 +192,8 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 | Agenda | Calendrier du Mac, en lecture seule, uniquement les calendriers que tu choisis |
 | Étape 3 | On commence par « retenir depuis une autre app », Siri ensuite |
 | Nom | « Ben Le Clone » à l'écran, `BenLeClone` pour le dossier et les commandes |
-| Identité visuelle | Logo « bc », couleurs et police rétro : `identite/README.md` |
-| Dépôt GitHub | S'appelle `BenLeClone`. Public, aucune donnée personnelle dedans |
+| Identité visuelle | Logo « bc », avatars, couleurs, polices et règles : `identite/README.md`. Valeurs : `identite/tokens.json` |
+| Dépôt GitHub | S'appelle `BenLeClone`. Public, aucune donnée personnelle dedans, à part ton portrait dessiné |
 
 ## 8. Quel document pour quoi
 
@@ -212,6 +212,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.1 | 30/12/2026 | Avatars de Ben et du clone, système visuel complet |
 | 2.0 | 30/12/2026 | Rôle recentré : secrétaire et manager de ta connaissance. Fonctions 15 à 21 livrées |
 | 1.3 | 30/12/2026 | Raccourcis, neuvième skill ; les phrases et le catalogue des skills ont leur propre document |
 | 1.2 | 30/12/2026 | Nom « Ben Le Clone », identité visuelle, choix pour l'étape 3 et l'agenda |

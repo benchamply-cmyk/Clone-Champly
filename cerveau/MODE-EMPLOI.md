@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de Ben Le Clone — v3.0 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v3.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **3.0** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **3.1** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats et tes documents, liste tes tâches, prépare tes plannings et tes plans d'action, contrôle et corrige tes fichiers. Tout reste sur ton Mac.
 
@@ -541,6 +541,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 3.1 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |
 | 3.0 | 30/12/2026 | Ben Le Clone devient ton secrétaire : il lit tes chats en entier, crée des documents, plans d'action et plannings, fait des audits, corrige tes fichiers et groupe tes tâches par échéance |
 | 2.6 | 30/12/2026 | Raccourcis comme `/t` ou `/jour`, et les tiens. Documents « Commandes et raccourcis », « Skills de Ben Le Clone » et « Amélioration continue », qui est aussi un neuvième skill |
 | 2.5 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |

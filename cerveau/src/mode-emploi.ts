@@ -30,20 +30,16 @@ export async function pageModeEmploi(): Promise<string> {
 <link rel="stylesheet" href="/identite.css" />
 <meta name="theme-color" content="#0F1430" />
 <style>
-  body { margin: 0 auto; max-width: 760px; padding: 16px; overflow-wrap: anywhere; }
-  h1 { font-size: 2.4rem; }
-  h2 { font-size: 2rem; }
-  h3 { font-size: 1.5rem; }
-  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
-  nav ul { list-style: none; padding: 0; columns: 2 260px; }
-  .table { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; overflow-wrap: normal; }
-  th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--trait); }
-  code { font-size: .9em; background: color-mix(in srgb, currentColor 8%, transparent); padding: 2px 4px; border-radius: 4px; }
-  pre { overflow-x: auto; padding: 12px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; }
-  pre code { background: none; padding: 0; }
+  body { margin: 0 auto; max-width: 820px; padding: var(--espace-4); overflow-wrap: anywhere; }
+  header { display: flex; align-items: center; gap: var(--espace-3); }
+  header img { width: 72px; height: 72px; border-radius: var(--rayon-rond); box-shadow: 0 0 0 2px var(--trait); }
+  nav { margin: var(--espace-4) 0 var(--espace-5); padding: var(--espace-4); background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon-grand); }
+  nav ul { list-style: none; margin: 0; padding: 0; columns: 2 260px; }
+  h1 { margin-bottom: var(--espace-4); }
+  h2 { margin: var(--espace-6) 0 var(--espace-3); padding-top: var(--espace-4); border-top: 1px solid var(--trait); }
+  li { margin-bottom: var(--espace-1); }
 </style>
-<p><a href="/">← Retour à Ben Le Clone</a></p>
+<header><img src="/avatar-clone.svg" alt="" /><a href="/">← Retour à Ben Le Clone</a></header>
 <nav aria-label="Sommaire"><ul>${parties.join("")}</ul></nav>
 <main>${corps}</main>
 </html>`;

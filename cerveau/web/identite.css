@@ -1,24 +1,141 @@
-/* Identité de Ben Le Clone, commune à toutes les pages. Couleurs et règles : identite/README.md */
+/* Identité de Ben Le Clone, commune à toutes les pages. Règles d'usage : identite/README.md.
+   Les valeurs de :root sont celles de identite/tokens.json ; un test vérifie qu'elles restent identiques. */
 @font-face { font-family: VT323; src: url(/vt323.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url(/jetbrains-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url(/jetbrains-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: light dark;
-  --nuit: #0F1430; --brume: #EEF1F8; --corail: #F5522D;
-  --fond: light-dark(#EEF1F8, #0F1430);
-  --surface: light-dark(#FFFFFF, #1A2147);
-  --texte: light-dark(#0F1430, #EEF1F8);
-  --discret: light-dark(#5B6485, #A9B3D3);
-  --clone: light-dark(#2747C7, #86ACFF);
-  --trait: light-dark(#C9D0E4, #333C6B);
-  --bord: light-dark(#767F9F, #7580AB);
-  --titres: VT323, ui-monospace, monospace;
+  --nuit: #0f1430;
+  --brume: #eef1f8;
+  --corail: #f5522d;
+  --bleu-clone: #86acff;
+  --bleu-profond: #2747c7;
+  --ardoise: #5b6485;
+  --fond: light-dark(#eef1f8, #0f1430);
+  --surface: light-dark(#ffffff, #1a2147);
+  --surface-creuse: light-dark(#dfe5f2, #0a0e24);
+  --texte: light-dark(#0f1430, #eef1f8);
+  --discret: light-dark(#535c7c, #a9b3d3);
+  --lien: light-dark(#2747c7, #86acff);
+  --focus: light-dark(#2747c7, #86acff);
+  --trait: light-dark(#c9d0e4, #333c6b);
+  --bord: light-dark(#767f9f, #7580ab);
+  --action: #f5522d;
+  --action-survol: #ff6a47;
+  --action-texte: #0f1430;
+  --action-tranche: #a92f10;
+  --actif: light-dark(#0f1430, #2747c7);
+  --actif-texte: light-dark(#eef1f8, #ffffff);
+  --bulle-ben: light-dark(#ffddd1, #4c2431);
+  --bulle-clone: light-dark(#dce7ff, #1e2c66);
+  --succes: light-dark(#0a6246, #63d9a8);
+  --succes-fond: light-dark(#d5f0e4, #11382f);
+  --alerte: light-dark(#734600, #ffc45c);
+  --alerte-fond: light-dark(#ffebc2, #3d2e0c);
+  --erreur: light-dark(#a3123f, #ff9db0);
+  --erreur-fond: light-dark(#ffdce4, #47142a);
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 40px;
+  --espace-7: 64px;
+  --rayon-petit: 6px;
+  --rayon-moyen: 10px;
+  --rayon-grand: 16px;
+  --rayon-rond: 999px;
+  --ombre-touche: 0 3px 0 var(--bord);
+  --ombre-action: 0 3px 0 var(--action-tranche);
+  --ombre-pressee: 0 1px 0 var(--bord);
+  --font-titres: VT323, ui-monospace, monospace;
+  --font-textes: "JetBrains Mono", ui-monospace, monospace;
+  --affiche: 400 72px/66px var(--font-titres);
+  --titre-1: 400 44px/44px var(--font-titres);
+  --titre-2: 400 32px/34px var(--font-titres);
+  --titre-3: 400 26px/28px var(--font-titres);
+  --grand: 400 18px/28px var(--font-textes);
+  --courant: 400 15px/23px var(--font-textes);
+  --fort: 700 15px/23px var(--font-textes);
+  --petit: 400 13px/20px var(--font-textes);
 }
+
+/* Base */
+*, ::before, ::after { box-sizing: border-box; }
 html { background: var(--fond); color: var(--texte); }
-body { font: 15px/1.55 "JetBrains Mono", ui-monospace, monospace; }
-h1, h2, h3 { font-family: var(--titres); font-weight: 400; line-height: 1.1; }
-a { color: var(--clone); }
-:focus-visible { outline: 3px solid var(--corail); outline-offset: 2px; }
-button { cursor: pointer; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); }
-input, textarea, select { border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); }
+body { font: var(--courant); }
+[hidden] { display: none !important; }
+h1, h2, h3 { font: var(--titre-1); margin: 0; }
+h2 { font: var(--titre-2); }
+h3 { font: var(--titre-3); }
+a { color: var(--lien); }
+small { font: var(--petit); color: var(--discret); display: block; }
 ::placeholder { color: var(--discret); opacity: 1; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+code { font-size: .93em; background: var(--surface-creuse); padding: 2px 5px; border-radius: var(--rayon-petit); }
+pre { overflow-x: auto; margin: 0 0 var(--espace-4); padding: var(--espace-4); background: var(--surface-creuse); border-radius: var(--rayon-moyen); }
+pre code { background: none; padding: 0; }
+
+/* Touches : un bouton s'enfonce comme sur un vieux clavier */
+button {
+  font: var(--courant); color: var(--texte); cursor: pointer; padding: 9px 14px;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-moyen); box-shadow: var(--ombre-touche);
+}
+button:hover { background: var(--surface-creuse); }
+button:active { transform: translateY(2px); box-shadow: var(--ombre-pressee); }
+button:disabled { opacity: .55; cursor: default; transform: none; }
+.action, form > button:not([type="button"]) { font: var(--fort); background: var(--action); border-color: var(--action); color: var(--action-texte); box-shadow: var(--ombre-action); }
+.action:hover, form > button:not([type="button"]):hover { background: var(--action-survol); }
+
+/* Champs */
+input, textarea, select { font: var(--courant); color: var(--texte); padding: 10px 12px; max-width: 100%; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-moyen); }
+label { display: grid; gap: var(--espace-1); font: var(--petit); color: var(--discret); }
+
+/* Onglets */
+.onglets { display: flex; align-items: center; gap: 2px; padding: var(--espace-2) var(--espace-3); border-bottom: 1px solid var(--trait); overflow-x: auto; }
+.onglets img { width: 36px; height: 36px; flex: none; margin-right: var(--espace-1); }
+.onglets button, .onglets a { flex: none; padding: 8px 9px; background: none; border: 0; box-shadow: none; border-radius: var(--rayon-moyen); color: var(--texte); text-decoration: none; }
+.onglets button:hover, .onglets a:hover { background: var(--surface-creuse); }
+.onglets button:active { transform: none; }
+.onglets [aria-current="page"], .onglets [aria-current="page"]:hover { background: var(--actif); color: var(--actif-texte); }
+
+/* Cartes */
+.liste { margin: 0; padding: 0; list-style: none; }
+.liste > li { margin-bottom: var(--espace-2); padding: var(--espace-3) var(--espace-4); background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon-grand); white-space: pre-wrap; overflow-wrap: anywhere; }
+.liste > li:has(> h2) { margin: var(--espace-5) 0 var(--espace-2); padding: 0; background: none; border: 0; }
+.liste h2 { font: var(--titre-3); }
+.liste button { margin: var(--espace-2) var(--espace-2) var(--espace-1) 0; padding: 5px 11px; }
+
+/* Discussion */
+.liste > li.user, .liste > li.clone { position: relative; width: fit-content; max-width: calc(100% - 56px); min-height: 48px; margin-bottom: var(--espace-3); border: 0; }
+.liste > li.user { margin-left: auto; margin-right: 56px; background: var(--bulle-ben); font: var(--fort); }
+.liste > li.clone { margin-left: 56px; background: var(--bulle-clone); }
+.liste > li.user::before, .liste > li.clone::before { content: ""; position: absolute; top: 0; width: 46px; height: 46px; border-radius: var(--rayon-rond); box-shadow: inset 0 0 0 2px var(--trait); background: url(/avatar-clone.svg) center / cover; left: -56px; }
+.liste > li.user::before { background-image: url(/avatar-ben.svg); left: auto; right: -56px; }
+
+/* Rien à afficher, et accueil */
+.liste > li.vide { display: grid; justify-items: center; gap: var(--espace-3); padding: var(--espace-6) var(--espace-4); background: none; border: 0; color: var(--discret); text-align: center; }
+.liste > li.vide::before { content: ""; width: 104px; height: 104px; border-radius: var(--rayon-rond); box-shadow: inset 0 0 0 3px var(--trait); background: url(/avatar-clone.svg) center / cover; }
+.accueil { display: grid; justify-items: center; align-content: center; gap: var(--espace-4); text-align: center; }
+.accueil img { width: min(100%, 340px); }
+.accueil h1, .accueil h2 { font: var(--titre-1); }
+.accueil p { margin: 0; max-width: 46ch; }
+.accueil code { white-space: nowrap; }
+
+/* Curseur de terminal */
+.curseur::after { content: "_"; content: "_" / ""; animation: clignote 1.1s steps(1) infinite; }
+@keyframes clignote { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .curseur::after { animation: none; } }
+
+/* Messages d'état : toujours un signe ou une phrase, jamais la couleur seule */
+.succes, .alerte, .erreur { width: fit-content; padding: var(--espace-1) var(--espace-3); border-radius: var(--rayon-petit); }
+.succes { background: var(--succes-fond); color: var(--succes); }
+.alerte { background: var(--alerte-fond); color: var(--alerte); }
+.erreur { background: var(--erreur-fond); color: var(--erreur); }
+
+/* Tableaux */
+.table { overflow-x: auto; margin-bottom: var(--espace-4); border: 1px solid var(--trait); border-radius: var(--rayon-moyen); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; overflow-wrap: normal; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-top: 1px solid var(--trait); }
+tr:first-child > * { border-top: 0; }
+th { background: var(--surface-creuse); }
