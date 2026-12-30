@@ -24,8 +24,9 @@ la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/
 
 - Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
   montre ce qu'il trouve sans reformuler.
-- Ajouter un modèle plus tard : installer Ollama, puis remplacer `aucun` par son nom (`MODELE`) dans
-  `~/Library/LaunchAgents/fr.champly.benleclone.plist`. Une mise à jour remet `aucun`.
+- **Rappels** : notification à 8 h 30 et 18 h s'il y a des tâches du jour ou en retard. Au réveil du Mac, seul le dernier
+  créneau manqué est envoyé. Essai immédiat : `~/BenLeClone/benleclone rappel`.
+- **Réglages** (`~/BenLeClone/reglages.txt`) : heures des rappels, modèle Ollama. Conservés lors des mises à jour.
 - Désinstaller, mémoire comprise : `launchctl bootout gui/$UID/fr.champly.benleclone`, puis supprimer `~/BenLeClone` et ce
   fichier `.plist`.
 

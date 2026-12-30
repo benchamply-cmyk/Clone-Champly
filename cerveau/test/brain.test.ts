@@ -15,6 +15,7 @@ import { copieDuJour, exporter, importer } from "../src/copie.js";
 import { embarquee, migrate, postgres, type Db } from "../src/db.js";
 import { noEmbedder, type Embedder } from "../src/embed.js";
 import { importClaude } from "../src/import-claude.js";
+import { lireHeures, rappeler, resume } from "../src/rappels.js";
 import { findSecret } from "../src/secrets.js";
 
 // TEST_DATABASE_URL : vrai PostgreSQL + pgvector (base vide). Sinon, PostgreSQL embarqué.
@@ -328,4 +329,24 @@ test("base embarquée : verrou exclusif, repris après un arrêt brutal, donnée
   const deux = await embarquee(d);
   assert.equal((await new Brain(deux, noEmbedder).search({ requete: "persistant" })).length, 1);
   await deux.close();
+});
+
+test("rappels : un par créneau, rien si rien à dire, rattrapage au réveil", async () => {
+  const base = await embarquee(join(dossier, "r"));
+  await migrate(base);
+  const b = new Brain(base, noEmbedder);
+  const envois: string[] = [];
+  const passer = (iso: string) => rappeler(base, b, lireHeures("18:00, 08:30"), "Europe/Paris", async (t, x) => void envois.push(`${t} | ${x}`), new Date(iso));
+  assert.equal(await passer("2026-12-30T08:00:00Z"), false); // 9 h, aucune tâche
+  await b.addTask({ titre: "Trier", echeance: "2026-12-31" }, "t");
+  await b.addTask({ titre: "Sans date" }, "t");
+  assert.equal(await passer("2026-12-31T07:29:00Z"), false); // 8 h 29 à Paris
+  assert.equal(await passer("2026-12-31T07:30:00Z"), true);
+  assert.equal(await passer("2026-12-31T07:31:00Z"), false);
+  assert.equal(await passer("2026-12-31T20:00:00Z"), true); // réveil à 21 h : créneau de 18 h
+  assert.equal(await passer("2027-01-02T09:00:00Z"), true);
+  assert.deepEqual(envois, ["BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 pour aujourd'hui | Trier", "BenLeClone : 1 en retard | Trier"]);
+  await base.close();
+  assert.match(resume([{ titre: "Gros", echeance: "2026-01-01", reports: 3 }], "2026-01-02")!.texte, /reportée 3 fois/);
+  assert.throws(() => lireHeures("8h30"), /format/);
 });

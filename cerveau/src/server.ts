@@ -4,6 +4,7 @@ import { Brain } from "./brain.js";
 import { config } from "./config.js";
 import { copieDuJour } from "./copie.js";
 import { ouvrirBase } from "./ouvrir.js";
+import { lireHeures, notifierMac, rappeler } from "./rappels.js";
 import { localEmbedder, noEmbedder } from "./embed.js";
 
 const db = await ouvrirBase();
@@ -25,6 +26,22 @@ if (config.backupDir) {
   copier();
   // Toutes les heures : un ordinateur portable dort souvent, une minuterie de 24 h raterait des jours.
   setInterval(copier, 60 * 60_000).unref();
+}
+
+if (config.rappels && process.platform === "darwin") {
+  const heures = lireHeures(config.rappels);
+  let enCours = false;
+  setInterval(async () => {
+    if (enCours) return;
+    enCours = true;
+    try {
+      if (await rappeler(db, brain, heures, config.timezone, notifierMac)) app.log.info("Rappel envoyé");
+    } catch (err) {
+      app.log.error(`Rappel échoué : ${err instanceof Error ? err.message : err}`);
+    } finally {
+      enCours = false;
+    }
+  }, 60_000).unref();
 }
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

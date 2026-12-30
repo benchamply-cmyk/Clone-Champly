@@ -1,9 +1,16 @@
+import { existsSync } from "node:fs";
+
+// Réglages personnels dans un fichier à part, que les mises à jour ne touchent pas.
+if (process.env.REGLAGES && existsSync(process.env.REGLAGES)) process.loadEnvFile(process.env.REGLAGES);
+
 export const config = {
   /** Sans DATABASE_URL, la base est embarquée et rangée dans DATA_DIR. */
   databaseUrl: process.env.DATABASE_URL ?? "",
   dataDir: process.env.DATA_DIR ?? "./donnees",
   /** Copies quotidiennes au format JSON ; vide = pas de copie. */
   backupDir: process.env.BACKUP_DIR ?? "",
+  /** Heures des rappels sur Mac, par exemple « 08:30,18:00 » ; vide = aucun. */
+  rappels: process.env.RAPPELS ?? "",
   host: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 8787),
   modelDir: process.env.MODEL_DIR ?? "./modeles",
