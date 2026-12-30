@@ -1,7 +1,16 @@
 # BenLeClone
 
-Mémoire numérique personnelle de Ben, hébergée sur son serveur et accessible depuis tous ses outils. Tout tourne en local, modèle de langage compris.
+Mémoire numérique et secrétaire personnel de Ben. Il tourne sur son Mac, sans service en ligne et sans IA qui rédige ; une
+app iPhone et une extension Chrome s'y relient.
 
-Le code, l'installation et l'API sont décrits dans [`cerveau/README.md`](cerveau/README.md).
+**Commence ici : [Dossier du projet](cerveau/referentiel/dossier-projet.md)** — ce qu'il est, ce qu'il fait, ce qu'il fera, ses skills
+et le vocabulaire.
 
-L'app iPhone est dans [`ios/`](ios/README.md).
+| Pour | Document |
+|---|---|
+| S'en servir | [Mode d'emploi](cerveau/MODE-EMPLOI.md) |
+| Connaître l'ordre des travaux | [Plan d'action](cerveau/referentiel/plan-action.md) |
+| Installer, utiliser l'API | [`cerveau/README.md`](cerveau/README.md) |
+| Compiler et envoyer l'app iPhone | [`ios/README.md`](ios/README.md) |
+
+Ce dépôt est public : aucune donnée personnelle ici. La mémoire de Ben reste sur ses appareils.

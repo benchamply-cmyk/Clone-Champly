@@ -111,7 +111,7 @@ export class Agent {
     }
     if (lance) {
       const d = await this.moyens.ref?.trouver(lance.nom, "compétence");
-      if (!d) throw new BrainError(`Je ne connais pas de compétence « ${lance.nom} ». Écris « Compétences ? » pour voir la liste.`, 404);
+      if (!d) throw new BrainError(`Je ne connais pas de skill « ${lance.nom} ». Écris « Skills ? » pour voir la liste.`, 404);
       const cible = projet ?? lance.projet;
       const { taches, deja } = await lancer(this.brain, d, cible, client.nom);
       for (const t of taches) yield { type: "ecrit", texte: `Tâche ajoutée : ${[t.titre, t.echeance, cible].filter(Boolean).join(" · ")}` };

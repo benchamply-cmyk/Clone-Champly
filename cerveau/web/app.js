@@ -1,3 +1,5 @@
+import { mettreEnPage } from "./texte.js";
+
 const $ = (sel) => document.querySelector(sel);
 const etat = (texte = "") => ($("#etat").textContent = texte);
 
@@ -304,6 +306,11 @@ async function ouvrirProjet(id) {
 
 const phraseLancement = (r, projet) => `✓ ${r.taches.length} tâche(s) ajoutée(s)${projet ? ` dans ${projet}` : ""}${r.deja ? `, ${r.deja} déjà ouverte(s)` : ""}`;
 async function ouvrirDocument(chemin) {
+  const page = (texte) => {
+    const li = document.createElement("li");
+    li.append(mettreEnPage(texte));
+    return li;
+  };
   const d = await json("GET", `/api/documents/lire?chemin=${encodeURIComponent(chemin)}`);
   const tete = ligne(d.titre, d.chemin, ["← Tout le référentiel", vues.referentiel], ...(d.etapes.length && peut("ecriture") ? [["Lancer", lancer]] : []));
   async function lancer() {
@@ -318,7 +325,7 @@ async function ouvrirDocument(chemin) {
     });
     choix.focus();
   }
-  remplir("referentiel", [tete, ligne(d.erreur ? `⚠ ${d.erreur}` : d.contenu)]);
+  remplir("referentiel", [tete, d.erreur ? ligne(`⚠ ${d.erreur}`) : page(d.contenu)]);
   $("#referentiel .liste").scrollTop = 0;
 }
 
@@ -342,8 +349,9 @@ function ecart(e) {
 const vues = {
   async referentiel() {
     const docs = await json("GET", "/api/documents");
+    const dossier = docs.find((d) => d.chemin === "fourni/dossier-projet.md");
     const groupe = (nom, genre) => {
-      const siens = docs.filter((d) => d.genre === genre);
+      const siens = docs.filter((d) => d.genre === genre && d !== dossier);
       return siens.length ? [titre(nom), ...siens.map((d) => ligne(d.titre, d.erreur ? `⚠ ${d.erreur}` : d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : [];
     };
     const relire = async () => {
@@ -353,7 +361,8 @@ const vues = {
     };
     remplir("referentiel", [
       ligne("Les documents que BenLeClone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
-      ...groupe("Compétences", "compétence"),
+      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que BenLeClone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)])] : []),
+      ...groupe("Skills", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),
     ]);

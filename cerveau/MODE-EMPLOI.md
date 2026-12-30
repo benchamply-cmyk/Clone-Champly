@@ -1,12 +1,14 @@
-# BLC — Mode d'emploi de BenLeClone — v2.2 — INT
+# BLC — Mode d'emploi de BenLeClone — v2.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.2** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.3** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
+
+**Ce qu'il sait faire, ce qui est prévu et le sens des mots :** onglet **Référentiel**, « Dossier du projet », en haut de la liste.
 
 **À savoir :** seule une ligne qui commence par **✓** prouve que quelque chose a été enregistré.
 
@@ -125,9 +127,9 @@ Dans Discuter, écris le rythme, deux-points, puis la tâche :
 
 La tâche apparaît le jour venu. Si la précédente n'est pas finie, il n'en ajoute pas une deuxième. Les routines sont en bas de l'onglet Tâches, avec **Arrêter**. Celles d'un projet en pause ou terminé s'arrêtent avec lui.
 
-### Listes d'étapes
+### Skills : ses listes d'étapes
 
-BenLeClone connaît huit méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Compétences ?` pour la liste.
+BenLeClone connaît huit méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Skills ?` pour la liste.
 
 `Lance Préparer une réunion pour Flemme` ajoute chaque étape à tes tâches, avec ses dates. Tu peux aussi cliquer sur **Lancer** dans l'onglet Référentiel. La relancer n'ajoute pas les étapes encore ouvertes.
 
@@ -464,12 +466,13 @@ tail -20 ~/BenLeClone/journal.txt
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
 - **Trier la mémoire tout seul.**
 
-La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétences et plan d'action ».
+Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « Dossier du projet ». L'ordre des travaux est dans « Plan d'action ».
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.3 | 30/12/2026 | « Dossier du projet » : toutes les fonctions, les skills et le vocabulaire au même endroit. Les listes d'étapes s'appellent « skills ». Les documents du référentiel s'affichent mis en page, avec leurs tableaux |
 | 2.2 | 30/12/2026 | Sauvegarde chiffrée vers Google Drive et un disque externe, documents compris, avec essai et restauration |
 | 2.1 | 30/12/2026 | Modifier une tâche, annuler ses dernières actions, notification du bilan le vendredi |
 | 2.0 | 30/12/2026 | Onglet Référentiel et dossier `documents`, listes d'étapes, point du jour, bilan de la semaine, priorités, routines, tâches créées par des règles et vérification croisée des sources |

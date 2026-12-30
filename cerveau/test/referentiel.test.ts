@@ -8,11 +8,12 @@ import { buildApp } from "../src/app.js";
 import { createClient } from "../src/auth.js";
 import { Automatismes, echeanceArrivee, enClair, ordreRoutine } from "../src/automatismes.js";
 import { Brain } from "../src/brain.js";
-import { classer, ordreLancer, reconnaitre } from "../src/competences.js";
+import { classer, ordreLancer, ordreMontrer, reconnaitre } from "../src/competences.js";
 import { exporter } from "../src/copie.js";
 import { embarquee, migrate, type Db } from "../src/db.js";
 import { noEmbedder } from "../src/embed.js";
 import { lireJour, rappelerBilan } from "../src/rappels.js";
+import { ordreAnnuler, ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { decouper, etapes, Referentiel } from "../src/referentiel.js";
 import { valeurs, Verificateur } from "../src/verifier.js";
 
@@ -60,12 +61,32 @@ test("référentiel : les fichiers livrés sont lisibles et leurs étapes valide
   const liste = await ref.liste();
   assert.equal(liste.filter((d) => d.genre === "compétence").length, 8);
   assert.deepEqual(liste.filter((d) => d.erreur || !d.resume), []);
-  assert.ok(liste.some((d) => d.titre === "Compétences et plan d'action"));
+  assert.ok(liste.some((d) => d.titre === "Plan d'action"));
   for (const d of liste.filter((x) => x.genre === "compétence")) assert.ok((await ref.lire(d.chemin)).etapes.length >= 4, d.titre);
   assert.deepEqual(etapes("- [ ] Un (J+3)\n- [x] fait\n* [ ] **Deux**\n```text\n- [ ] exemple\n```"), [{ titre: "Un", jours: 3 }, { titre: "Deux" }]);
   assert.deepEqual(decouper("T", "intro\n## A\n```\n# pas un titre\n```\n## B\nx").map((p) => p.titre), ["T", "T › A", "T › B"]);
   const long = decouper("T", "mot ".repeat(2000));
   assert.ok(long.length > 5 && long.every((p) => p.contenu.length <= 1201));
+});
+
+test("dossier du projet : skills, phrases et numéros conformes au programme et au plan", async () => {
+  const dossierProjet = await ref.trouver("Dossier du projet");
+  const partie = (n: number) => dossierProjet!.contenu.split(/^## /m).find((p: string) => p.startsWith(`${n}. `));
+  const liste = (await ref.liste()).filter((d) => d.chemin.startsWith("fourni/"));
+  const skills = [...partie(5).matchAll(/^\| S\d+ \| (.+?) \| .+ \| (\d+) \|$/gm)].map((m) => [m[1], Number(m[2])]);
+  const reels = await Promise.all(liste.filter((d) => d.genre === "compétence").map(async (d) => [d.titre, (await ref.lire(d.chemin)).etapes.length]));
+  assert.deepEqual(skills.sort(), reels.sort());
+  for (const d of liste.filter((x) => x.chemin.includes("/connaissances/"))) assert.ok(partie(5).includes(d.titre), d.titre);
+  const phrases = [...partie(4).matchAll(/^\| `(.+?)` \|/gm)].map((m) => m[1]);
+  assert.ok(phrases.length > 10);
+  for (const p of phrases)
+    assert.ok(ordreDirect(p) || ordreTache(p, "2026-12-30") || ordreRoutine(p) || ordrePas(p) || ordreAnnuler(p) || reconnaitre(p) || ordreLancer(p, []) || ordreMontrer(p), p);
+  // Chaque fonction à venir est à un seul endroit du dossier, et citée dans une étape du plan.
+  const numeros = [...partie(6).matchAll(/^\| (\d+) \|/gm)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  assert.deepEqual(numeros, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  const etapesPlan = (await ref.trouver("Plan d'action"))!.contenu.split("## Les étapes")[1].split("## Règles")[0];
+  for (const n of numeros) assert.match(etapesPlan, new RegExp(`Contenu.*\\b${n}\\b`), `fonction ${n} absente du plan`);
+  assert.equal(dossierProjet!.contenu.match(/— v([\d.]+) — INT/)[1], dossierProjet!.contenu.split("## Historique")[1].match(/^\| ([\d.]+) \|/m)[1]);
 });
 
 test("référentiel : suit le dossier de Ben, sans en sortir ni lire de secret", async () => {
@@ -108,12 +129,12 @@ test("compétences : lancer crée les tâches une fois, avec dates, projet et dr
   assert.equal(un.ecrits.length, 5);
   assert.match(un.ecrits[0], new RegExp(`${brain.today()} · Phare$`));
   const deux = await discuter("Lance la préparation d'une réunion #Phare").catch((e) => e);
-  assert.match(deux.message, /Compétences \?/);
+  assert.match(deux.message, /Skills \?/);
   assert.match((await discuter("Lance préparer réunion #Phare")).texte, /0 étape\(s\).*5 déjà/);
   assert.equal((await brain.tasks("Phare")).length, 5);
   await assert.rejects(discuter("Lance un projet"), /Plusieurs/);
   assert.match((await discuter("Montre préparer une réunion")).texte, /Compte rendu type/);
-  assert.match((await discuter("Compétences ?")).texte, /Clore un projet[\s\S]*Lance/);
+  assert.match((await discuter("Skills ?")).texte, /Clore un projet[\s\S]*Lance/);
 });
 
 test("point du jour, priorités et bilan de la semaine", async () => {

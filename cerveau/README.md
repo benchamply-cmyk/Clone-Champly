@@ -1,7 +1,10 @@
 # BenLeClone — le cerveau
 
-Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
-Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
+Document technique : installation, fonctionnement et API. Pour savoir ce que BenLeClone fait et fera :
+[dossier du projet](referentiel/dossier-projet.md).
+
+Base et recherche tournent sur la machine de Ben, aujourd'hui son Mac. Aucun service externe, aucun abonnement, aucune clé
+d'IA. Une fois installé, il fonctionne sans Internet. Le modèle de langage est facultatif, et éteint sur le Mac.
 
 **Pour s'en servir au quotidien : [mode d'emploi](MODE-EMPLOI.md)**, aussi affiché sur `/mode-emploi`.
 
@@ -85,7 +88,7 @@ Tout fonctionne sans modèle de langage.
 
 - **Référentiel** (`src/referentiel.ts`) : fichiers `.md`, `.txt` et `.pdf` de `referentiel/` (livrés, publics) et de
   `DOCUMENTS_DIR` (ceux de Ben : `~/BenLeClone/documents` sur Mac, `./documents` avec Docker), relus chaque minute. La base
-  n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est une compétence, qui se lance en tâches.
+  n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est un skill, qui se lance en tâches.
 - **Automatismes** (`src/automatismes.ts`) : routines dictées, et tâches créées par règles pour les projets « en cours »,
   cinq ouvertes au plus. `AUTOMATISMES=non` éteint les règles, pas les routines.
 - **Annulation** (`src/journal.ts`) : chaque demande faite par l'API est notée et se défait en entier, pendant un jour.
@@ -95,6 +98,7 @@ Tout fonctionne sans modèle de langage.
 - **Sauvegarde hors du Mac** (`src/sauvegarde.ts`) : mémoire et documents, compressés puis chiffrés en AES-256-GCM avec une
   clé de 256 bits générée sur le Mac, déposés dans un dossier (disque externe, dossier de l'app Google Drive). Aucune
   connexion à Google. Le code est dans `donnees/sauvegarde.json`, lisible par le seul compte du Mac.
+- **Fonctions et skills** : [referentiel/dossier-projet.md](referentiel/dossier-projet.md).
 - **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).
 
 `referentiel/` est public : ne rien y mettre de personnel.

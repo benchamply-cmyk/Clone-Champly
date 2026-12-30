@@ -66,6 +66,7 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   for (const [url, fichier, type] of [
     ["/", "index.html", "text/html"],
     ["/app.js", "app.js", "text/javascript"],
+    ["/texte.js", "texte.js", "text/javascript"],
     ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
     ["/icone.svg", "icone.svg", "image/svg+xml"],
     ["/mode-emploi", null, "text/html"],

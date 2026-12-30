@@ -33,6 +33,16 @@
   label { display: grid; gap: 2px; }
   select { font: inherit; padding: 10px 12px; max-width: 100%; }
   .liste h2 { font-size: 1.1rem; margin: 8px 0 0; }
+  article { white-space: normal; }
+  article p { white-space: pre-line; }
+  article h3, article h4 { margin: 1.5rem 0 .5rem; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; overflow-wrap: break-word; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--trait); }
+  td { min-width: 5rem; }
+  code { font-size: .9em; background: color-mix(in srgb, currentColor 8%, transparent); padding: 2px 4px; border-radius: 4px; }
+  pre { overflow-x: auto; padding: 12px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; }
+  pre code { background: none; padding: 0; }
   footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 8px; min-height: 2em; }
   #annuler { padding: 6px 10px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
