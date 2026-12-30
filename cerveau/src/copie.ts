@@ -11,6 +11,9 @@ const TABLES = {
   taches: ["id", "titre", "projet_id", "echeance", "priorite", "statut", "reports", "origine", "cree_le", "maj_le"],
   propositions: ["id", "memoire_id", "raison", "client", "statut", "cree_le"],
   effaces: ["empreinte", "le"],
+  routines: ["id", "titre", "projet_id", "regle", "derniere", "tache_id", "cree_le"],
+  automatismes: ["cle", "tache_id", "le"],
+  ecarts_ignores: ["cle", "le"],
 } as const;
 type Copie = { format: "benleclone-1"; le: string } & Record<keyof typeof TABLES, Row[]>;
 

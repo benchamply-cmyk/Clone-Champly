@@ -1,19 +1,21 @@
-# Identité de Ben Le Clone — v1.0
+# Identité de Ben Le Clone — v1.1
 
 Le nom affiché est « Ben Le Clone ». Le code, les dossiers et les commandes gardent `BenLeClone` / `benleclone`.
 
 ## Logo
 
-Ben (corail) et son clone (bleu), qui fait un clin d'œil. Les yeux sont des curseurs de terminal.
+« bc », pour Ben et son clone. Le « b » corail, c'est Ben. Le « c » bleu, c'est le clone, qui fait un clin d'œil dans son
+ouverture. Les yeux sont des curseurs de terminal.
 
 | Fichier | Usage |
 |---|---|
 | `horizontal-*`, `vertical-*` | Logo avec le nom |
-| `symbole-*` | Personnages seuls, à partir de 24 px |
+| `symbole-*` | « bc » seul, à partir de 48 px |
+| `mini-*` | « bc » simplifié, de 24 à 48 px |
 | `*-fond-clair`, `*-fond-sombre` | Version en couleurs selon le fond |
 | `*-mono-nuit`, `*-mono-blanc` | Une seule couleur |
 
-En dessous de 24 px, Ben est affiché seul. Laisser autour du logo un espace égal à la largeur de la « tige » du b. Ne pas
+En dessous de 24 px, le « b » est affiché seul. Laisser autour du logo un espace égal à la largeur de la « tige » du b. Ne pas
 l'étirer, l'incliner ni changer ses couleurs.
 
 ## Couleurs

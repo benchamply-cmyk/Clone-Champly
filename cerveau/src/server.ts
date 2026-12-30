@@ -1,31 +1,65 @@
 import { Agent } from "./agent.js";
 import { buildApp } from "./app.js";
+import { Automatismes } from "./automatismes.js";
 import { Brain } from "./brain.js";
 import { config } from "./config.js";
 import { copieDuJour } from "./copie.js";
 import { actualiser, GitHub, lireCle } from "./github.js";
 import { ouvrirBase } from "./ouvrir.js";
 import { lireHeures, notifierMac, rappeler } from "./rappels.js";
+import { Referentiel } from "./referentiel.js";
 import { buildSynchro, iphoneLie, PORT_SYNCHRO } from "./synchro.js";
+import { Verificateur } from "./verifier.js";
 import { localEmbedder, noEmbedder } from "./embed.js";
 
 const db = await ouvrirBase();
 const brain = new Brain(db, noEmbedder, config.timezone);
-const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone);
-const app = await buildApp(db, brain, { logger: true, trustProxy: config.trustProxy, mcp: config.mcp, agent });
+const ref = new Referentiel(db, () => brain.embedder, config.documentsDir);
+const auto = new Automatismes(db, brain, config.automatismes);
+const verif = new Verificateur(db, brain);
+const agent = new Agent(brain, config.ollamaUrl, config.modele, config.timezone, { ref, auto, verif });
+const app = await buildApp(db, brain, { logger: true, trustProxy: config.trustProxy, mcp: config.mcp, agent, ref, auto, verif });
 await app.listen({ port: config.port, host: config.host });
 
 // Le réseau local n'est ouvert que si un iPhone a été lié (commande « iphone »).
 const synchro = (await iphoneLie(db)) ? await buildSynchro(db, brain, true) : null;
 await synchro?.listen({ port: PORT_SYNCHRO, host: "0.0.0.0" }).catch((err: Error) => app.log.error(`Synchronisation iPhone impossible : ${err.message}`));
 
+// Le référentiel suit les fichiers : au démarrage, puis chaque minute.
+const suivreDocuments = async () => {
+  try {
+    const { lus, retires } = await ref.actualiser();
+    if (lus || retires) app.log.info(`Référentiel : ${lus} document(s) lu(s), ${retires} retiré(s)`);
+    await ref.completer();
+  } catch (err) {
+    app.log.error(`Lecture des documents échouée : ${err instanceof Error ? err.message : err}`);
+  }
+};
+let lecture = suivreDocuments();
+setInterval(() => (lecture = lecture.then(suivreDocuments)), 60_000).unref();
+
 // Chargement en arrière-plan : la mémoire marche tout de suite, par mots, puis aussi par sens.
 void localEmbedder(config.modelDir)
   .then(async (embedder) => {
     brain.embedder = embedder;
     app.log.info(`Recherche par sens active, ${await brain.backfill()} souvenir(s) complété(s)`);
+    lecture = lecture.then(suivreDocuments);
   })
   .catch((err: Error) => app.log.warn(`Recherche par mots seulement (modèle non installé) : ${err.message}`));
+
+// Routines et règles : au démarrage, puis toutes les cinq minutes (un Mac dort, une échéance manquée est rattrapée).
+let automatique: Promise<void> = Promise.resolve();
+const passerAutomatismes = () =>
+  (automatique = automatique.then(async () => {
+    try {
+      const { routines, creees, resolues } = await auto.passer();
+      if (routines || creees || resolues) app.log.info(`Automatismes : ${routines + creees} tâche(s) créée(s), ${resolues} retirée(s)`);
+    } catch (err) {
+      app.log.error(`Automatismes en échec : ${err instanceof Error ? err.message : err}`);
+    }
+  }));
+void passerAutomatismes();
+setInterval(passerAutomatismes, 5 * 60_000).unref();
 
 if (config.backupDir) {
   const copier = () => void copieDuJour(db, config.backupDir).catch((err: Error) => app.log.error(`Copie de sécurité échouée : ${err.message}`));

@@ -47,6 +47,7 @@
   <button data-vue="projets">Projets</button>
   <button data-vue="memoire">Mémoire</button>
   <button data-vue="taches">Tâches</button>
+  <button data-vue="referentiel">Référentiel</button>
   <button data-vue="valider">À valider</button>
   <a href="/mode-emploi">Aide</a>
   <button id="sortir">Sortir</button>
@@ -74,6 +75,7 @@
     <form><input name="titre" aria-label="Nouvelle tâche" placeholder="Nouvelle tâche" maxlength="500" required /><input name="echeance" type="date" aria-label="Échéance" /><select name="projet" aria-label="Projet"></select><button>Ajouter</button></form>
     <ul class="liste"></ul>
   </section>
+  <section id="referentiel" hidden><ul class="liste"></ul></section>
   <section id="valider" hidden><ul class="liste"></ul></section>
 </main>
 <div id="etat" role="status"></div>
