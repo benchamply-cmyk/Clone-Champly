@@ -133,15 +133,20 @@ async function catalogue(ref?: Referentiel): Promise<string> {
   const docs = (await ref?.liste()) ?? [];
   return [
     "Je sais faire :",
+    "• Mes tâches ?, Planning ?, puis Applique le planning",
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",
+    "• Mes chats ?, Lis le chat 1, Ajoute les tâches du chat 1",
+    "• Crée un plan d'action, un planning, un audit, une fiche projet, un compte rendu ou un document",
+    "• Audit, ou : Audit de … (un projet ou un document)",
+    "• Corrige … (un document)",
     "• Annule (ta dernière action)",
     "• Vérifie mes infos, ou : Vérifie que …",
     "• Raccourcis : écris « / » pour les voir",
     "• Mes routines ?, et pour en créer une : Chaque lundi : …",
     "",
-    ...bloc("Mes skills : des listes d'étapes, qui deviennent des tâches", docs.filter((d) => d.genre === "compétence" && !d.erreur).map((d) => d.titre), 40),
+    ...bloc("Mes skills : des listes d'étapes, qui deviennent des tâches", docs.filter((d) => d.genre === "compétence" && !d.erreur && !d.remplace_par).map((d) => d.titre), 40),
     "Pour en lancer une : « Lance Préparer une réunion pour Flemme ». Pour la lire d'abord : « Montre Préparer une réunion ».",
   ].join("\n");
 }

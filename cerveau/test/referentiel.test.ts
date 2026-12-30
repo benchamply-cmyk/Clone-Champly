@@ -15,6 +15,7 @@ import { noEmbedder } from "../src/embed.js";
 import { lireJour, rappelerBilan } from "../src/rappels.js";
 import { ordreAnnuler, ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { decouper, etapes, Referentiel } from "../src/referentiel.js";
+import { ordreSecretaire } from "../src/secretaire.js";
 import { deplier, lireRaccourcis } from "../src/raccourcis.js";
 import { valeurs, Verificateur } from "../src/verifier.js";
 
@@ -84,7 +85,7 @@ test("dossier du projet : skills, phrases et numéros conformes au programme et 
   const phrases = [...commandes.split("## 2. ")[1].split("## 3. ")[0].matchAll(/^\| `(.+?)` \|/gm)].map((m) => m[1]);
   assert.ok(phrases.length > 10);
   for (const p of phrases)
-    assert.ok(ordreDirect(p) || ordreTache(p, "2026-12-30") || ordreRoutine(p) || ordrePas(p) || ordreAnnuler(p) || reconnaitre(p) || ordreLancer(p, []) || ordreMontrer(p), p);
+    assert.ok(ordreDirect(p) || ordreTache(p, "2026-12-30") || ordreRoutine(p) || ordrePas(p) || ordreAnnuler(p) || reconnaitre(p) || ordreLancer(p, []) || ordreSecretaire(p) || ordreMontrer(p), p);
   const cli = readFileSync(new URL("../src/cli.ts", import.meta.url), "utf8");
   const auTerminal = [...commandes.split("## 5. ")[1].matchAll(/^\| `([a-z-]+)[^`]*` \|/gm)].map((m) => m[1]);
   assert.deepEqual(auTerminal.sort(), [...new Set([...cli.matchAll(/commande === "([a-z-]+)"/g)].map((m) => m[1]))].sort());
@@ -102,11 +103,11 @@ test("dossier du projet : skills, phrases et numéros conformes au programme et 
 test("raccourcis : chacun mène à un ordre compris, ceux de Ben passent devant", async () => {
   await brain.saveProject({ nom: "Flemme", statut: "en cours" });
   const livres = lireRaccourcis((await ref.lire("fourni/commandes.md")).contenu);
-  assert.equal(livres.length, 19);
+  assert.equal(livres.length, 29);
   assert.ok(!livres.some((r) => r.nom === "achat"), "un exemple ne doit pas devenir un raccourci");
   for (const r of livres) {
     const p = r.phrase.replace("…", "Préparer une réunion");
-    assert.ok(ordreDirect(p) || ordreTache(p, "2026-12-30") || ordreAnnuler(p) || reconnaitre(p) || ordreLancer(p, []) || ordreMontrer(p) || /^(Mes tâches|Mes projets|Où en est)/.test(p), p);
+    assert.ok(ordreDirect(p) || ordreTache(p, "2026-12-30") || ordreAnnuler(p) || reconnaitre(p) || ordreLancer(p, []) || ordreMontrer(p) || ordreSecretaire(p) || /^(Mes projets|Où en est)/.test(p), p);
     assert.equal(r.suite, r.phrase.includes("…"), r.nom);
   }
   assert.deepEqual((await discuter("/t appeler Léa après-demain #Flemme")).ecrits.map((e) => e.replace(/\d{4}-\d\d-\d\d/, "DATE")), ["Tâche ajoutée : appeler Léa · DATE · Flemme"]);

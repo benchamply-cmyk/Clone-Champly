@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { promisify } from "node:util";
 import { BrainError, type Brain, type NewMemory } from "./brain.js";
+import { garderChat } from "./chats.js";
 import { norm, projetCite } from "./projets.js";
 
 interface ExportedChat {
@@ -141,9 +142,36 @@ export function lireFiche({ path, content }: Fiche) {
   return { projet: path.startsWith("/areas/"), nom: (brut[0].toUpperCase() + brut.slice(1)).slice(0, 200), alias: [code, ...alias], but: champ("description").slice(0, 1000), idees };
 }
 
+const texteDe = (m: NonNullable<ExportedChat["chat_messages"]>[number]) => {
+  const blocs = (m.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n\n").trim();
+  return blocs || (m.text ?? "").trim();
+};
+const lienDe = (chat: ExportedChat) => `https://claude.ai/chat/${chat.uuid}`;
+
+/** Copie chaque chat en entier dans documents/chats, pour que Ben Le Clone puisse le lire. Ceux que Ben a effacés ne reviennent pas. */
+export async function garderChats(brain: Brain, chats: ExportedChat[], dossier: string) {
+  const bilan = { ajoutes: 0, mis_a_jour: 0, deja_la: 0, ecartes: 0, refuses: 0 };
+  for (const chat of chats) {
+    const messages = (chat.chat_messages ?? []).map((m) => ({ qui: m.sender === "human" ? "Ben" : "Claude", texte: texteDe(m) })).filter((m) => m.texte);
+    if (!chat.uuid || !messages.some((m) => m.qui === "Ben")) continue;
+    if (await brain.chatEcarte(lienDe(chat))) {
+      bilan.ecartes++;
+      continue;
+    }
+    try {
+      const r = await garderChat(dossier, { titre: chat.name ?? "", date: chat.created_at, url: lienDe(chat), resume: chat.summary?.trim(), messages });
+      bilan[r === "ajouté" ? "ajoutes" : r === "mis à jour" ? "mis_a_jour" : "deja_la"]++;
+    } catch (err) {
+      if (!(err instanceof BrainError)) throw err;
+      bilan.refuses++;
+    }
+  }
+  return bilan;
+}
+
 /**
  * Range un export Claude dans la mémoire : projets, ce que Claude a retenu, et inventaire des chats
- * (titre, date, lien, première demande, résumé ; pas la transcription, qui noierait le reste). Relançable sans doublon.
+ * (titre, date, lien, première demande, résumé ; le texte complet est rangé à part, voir garderChats). Relançable sans doublon.
  */
 export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconnus">) {
   const bilan = { projets_crees: 0, projets_deja_la: 0, importes: 0, mis_a_jour: 0, deja_la: 0, refuses: 0, vides: 0 };
@@ -214,15 +242,13 @@ export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconn
     return projetCite(titre, suivis)?.projet ?? (cites.size === 1 ? [...cites][0] : undefined);
   };
   for (const chat of exp.chats) {
-    const texte = (m: NonNullable<ExportedChat["chat_messages"]>[number]) =>
-      (m.text || (m.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n")).trim();
-    const first = chat.chat_messages?.filter((m) => m.sender === "human").map(texte).find(Boolean);
+    const first = chat.chat_messages?.filter((m) => m.sender === "human").map(texteDe).find(Boolean);
     if (!chat.uuid || !first) {
       bilan.vides++;
       continue;
     }
     const resume = chat.summary?.replaceAll("**", "").trim() ?? "";
-    const source_url = `https://claude.ai/chat/${chat.uuid}`;
+    const source_url = lienDe(chat);
     const contenu = `Chat Claude du ${chat.created_at?.slice(0, 10) ?? "date inconnue"} (${chat.uuid}). Première demande : ${first.slice(0, 1500)}${resume ? `\n\nRésumé : ${resume.slice(0, 5000)}` : ""}`;
     // Un chat continué depuis l'export précédent : on remplace son résumé, sauf si Ben l'a corrigé lui-même.
     const ancien = await brain.importedChat(source_url);

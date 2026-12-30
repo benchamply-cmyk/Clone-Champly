@@ -10,6 +10,7 @@ import { deplier } from "./raccourcis.js";
 import type { Referentiel } from "./referentiel.js";
 import type { Sauvegardes } from "./sauvegarde.js";
 import { schemas } from "./schemas.js";
+import { ecritDans, listerTaches, ordreSecretaire, Secretaire } from "./secretaire.js";
 import { brainTools, type Tool } from "./tools.js";
 import type { Verificateur } from "./verifier.js";
 
@@ -78,7 +79,8 @@ export class Agent {
     const pas = ordrePas(question);
     const lance = ordreLancer(sansProjet, projets);
     const annule = ordreAnnuler(question);
-    if ((ordre || tache || pas || lance || routine || annule) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
+    const secretaire = !tache && !ordre && !routine && !pas ? ordreSecretaire(sansProjet) : null;
+    if ((ordre || tache || pas || lance || routine || annule || (secretaire && ecritDans(secretaire))) && !client.droits.includes("ecriture")) throw new BrainError("Cette clé ne peut pas écrire dans la mémoire.", 403);
     if (annule) {
       const { libelle } = await this.brain.journal.annuler(client.nom);
       void this.brain.backfill().catch((err) => console.error(err));
@@ -123,6 +125,13 @@ export class Agent {
       const { taches, deja } = await lancer(this.brain, d, cible, client.nom);
       for (const t of taches) yield { type: "ecrit", texte: `Tâche ajoutée : ${[t.titre, t.echeance, cible].filter(Boolean).join(" · ")}` };
       yield { type: "texte", texte: `« ${d.titre} » : ${taches.length} étape(s) ajoutée(s) à tes tâches${deja ? `, ${deja} déjà ouverte(s)` : ""}.` };
+      yield { type: "fin" };
+      return;
+    }
+    if (secretaire) {
+      const { ecrits, texte } = await new Secretaire(this.brain, this.moyens).executer(secretaire, projets, projet, client.nom);
+      for (const e of ecrits) yield { type: "ecrit", texte: e };
+      if (texte) yield { type: "texte", texte };
       yield { type: "fin" };
       return;
     }
@@ -196,21 +205,19 @@ export class Agent {
     const cite = projetCite(question, projets);
     // « Comment reporter une tâche ? » demande une explication, pas la liste.
     if (!/^\s*comment\b/i.test(question) && /t[âa]ches?|à faire/i.test(question)) {
-      const taches = await this.brain.tasks(cite?.nom);
-      return taches.length
-        ? taches.slice(0, 20).map((t) => `• ${t.titre}${t.echeance ? ` (${t.echeance}${t.en_retard ? ", en retard" : ""})` : ""}`).join("\n")
-        : `Aucune tâche ouverte${cite ? ` pour ${cite.nom}` : ""}.`;
+      return listerTaches(await this.brain.tasks(cite?.nom), this.brain.today(), cite?.nom);
     }
     if (cite && /\b(en est|en sont|point|avancement|avance|etat|statut|projet|prochain pas)\b/.test(norm(question))) return point(await this.brain.project(cite.id));
     if (/\bprojets\b/i.test(question)) {
       const suivis = projets.filter((p) => p.statut !== "terminé");
       return suivis.length ? suivis.slice(0, 30).map(ligneProjet).join("\n") : "Aucun projet suivi. Crées-en un dans l'onglet Projets.";
     }
-    const [trouves, passages] = await Promise.all([this.brain.search({ requete: question.slice(0, 500), limite: 5 }), this.moyens.ref?.chercher(question)]);
+    const [trouves, passages, chats] = await Promise.all([this.brain.search({ requete: question.slice(0, 500), limite: 5 }), this.moyens.ref?.chercher(question), this.moyens.ref?.chercher(question, 1, true)]);
     const souvenirs = trouves.length ? `Ce que j'ai de plus proche en mémoire :\n${trouves.map((m) => `• ${m.contenu.slice(0, 500)}`).join("\n")}` : "";
     const documents = passages?.length ? `Dans tes documents :\n${passages.map((p) => `« ${p.titre} »\n${p.contenu.slice(0, 900)}`).join("\n\n")}` : "";
+    const extrait = chats?.length ? `Dans tes chats, « ${chats[0].document} » :\n${chats[0].contenu.slice(0, 500)}` : "";
     // Un document qui contient tous les mots de la question passe devant des souvenirs seulement proches.
-    const reponse = (passages?.[0]?.sur ? [documents, souvenirs] : [souvenirs, documents]).filter(Boolean).join("\n\n");
+    const reponse = (passages?.[0]?.sur ? [documents, souvenirs, extrait] : [souvenirs, documents, extrait]).filter(Boolean).join("\n\n");
     return reponse
       ? reponse
       : "Je n'ai rien là-dessus. Pour m'apprendre quelque chose : « Retiens que… » ou « Tâche : … pour demain ».";

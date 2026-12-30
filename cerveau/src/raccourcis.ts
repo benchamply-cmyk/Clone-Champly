@@ -20,7 +20,7 @@ export function lireRaccourcis(contenu: string): Raccourci[] {
 
 async function tous(ref: Referentiel): Promise<Raccourci[]> {
   const docs = await ref.liste();
-  const siens = docs.find((d) => d.chemin.startsWith("documents/") && norm(d.titre) === "mes raccourcis" && !d.erreur);
+  const siens = docs.find((d) => d.chemin.startsWith("documents/") && norm(d.titre) === "mes raccourcis" && !d.erreur && !d.remplace_par);
   const lus = await Promise.all([siens?.chemin, "fourni/commandes.md"].filter((c) => c !== undefined).map(async (c) => lireRaccourcis((await ref.lire(c)).contenu)));
   // Les siens d'abord : à nom égal, c'est le choix de Ben qui compte.
   return lus.flat().filter((r, i, liste) => liste.findIndex((x) => x.nom === r.nom && x.suite === r.suite) === i);

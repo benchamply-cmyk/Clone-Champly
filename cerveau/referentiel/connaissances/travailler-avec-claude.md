@@ -21,3 +21,5 @@ Ouvre le projet dans Ben Le Clone et clique sur « Copier pour Claude ». Colle 
 ## Après
 
 Écris « bilan », copie la réponse, puis « Coller un bilan » dans le projet. Une décision qui reste dans un chat est une décision perdue.
+
+Pour un chat sans bilan, garde-le en entier, puis écris « Lis le dernier chat » : Ben Le Clone montre tes choix et ce qui reste à faire.

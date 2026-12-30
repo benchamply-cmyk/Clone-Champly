@@ -80,11 +80,11 @@ const cleDe = (genre: string, sources: Source[]) => createHash("sha256").update(
 export class Verificateur {
   constructor(private readonly db: Db, private readonly brain: Brain) {}
 
-  /** Souvenirs, documents de Ben, tâches et projets, découpés en phrases. Les chats et l'aide n'y sont pas : ils racontent, ils n'affirment pas. */
+  /** Souvenirs, documents de Ben, tâches et projets, découpés en phrases. Les chats, l'aide et les documents produits à partir de la mémoire n'y sont pas. */
   private async tout(): Promise<{ phrases: Phrase[]; souvenirs: Row[]; projets: Row[]; taches: Row[] }> {
     const [souvenirs, docs, taches, projets] = await Promise.all([
       this.db.query("SELECT m.id, m.type, m.titre, m.contenu, m.maj_le, p.nom AS projet FROM memoires m LEFT JOIN projets p ON p.id = m.projet_id WHERE m.statut = 'active' AND m.type NOT IN ('conversation','source') AND m.contenu NOT LIKE 'Historique : %' ORDER BY m.maj_le DESC LIMIT 5000"),
-      this.db.query("SELECT chemin, titre, contenu FROM documents WHERE chemin LIKE 'documents/%' AND contenu <> ''"),
+      this.db.query("SELECT chemin, titre, contenu FROM documents WHERE chemin LIKE 'documents/%' AND chemin NOT LIKE 'documents/chats/%' AND chemin NOT LIKE 'documents/crees/%' AND remplace_par IS NULL AND contenu <> ''"),
       this.brain.tasks(),
       this.brain.projects(),
     ]);

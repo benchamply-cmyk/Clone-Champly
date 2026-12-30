@@ -1,8 +1,8 @@
-# BLC — Commandes et raccourcis — v1.0 — INT
+# BLC — Commandes et raccourcis — v1.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.0** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
+| **1.1** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
 
 Écris une phrase ou son raccourci dans l'onglet Discuter : le résultat est le même. `/` seul affiche tous tes raccourcis.
 
@@ -28,6 +28,11 @@ Remplace `…` par ton texte.
 | `/go` | `Par quoi je commence ?` |
 | `/semaine` | `Bilan de la semaine` |
 | `/taches` | `Mes tâches ?` |
+| `/planning` | `Planning ?` |
+| `/chats` | `Mes chats ?` |
+| `/chat …` | `Lis le chat …` |
+| `/audit` | `Audit` |
+| `/audit …` | `Audit de …` |
 | `/projets` | `Mes projets ?` |
 | `/projet …` | `Où en est … ?` |
 | `/routines` | `Mes routines ?` |
@@ -39,6 +44,11 @@ Remplace `…` par ton texte.
 
 | Raccourci | Ce qu'il écrit pour toi |
 |---|---|
+| `/plan …` | `Crée un plan d'action pour …` |
+| `/cr …` | `Crée un compte rendu du chat …` |
+| `/doc …` | `Crée un document sur …` |
+| `/corrige …` | `Corrige …` |
+| `/date` | `Applique le planning` |
 | `/lance …` | `Lance …` |
 | `/verif` | `Vérifie mes infos` |
 | `/verif …` | `Vérifie que …` |
@@ -57,6 +67,25 @@ Remplace `…` par ton texte.
 | `Point du jour` | Montre le retard, le jour même et les projets |
 | `Par quoi je commence ?` | Choisit la première tâche, avec sa raison |
 | `Bilan de la semaine` | Résume les 7 derniers jours |
+| `Mes tâches ?` | Liste tes tâches par échéance |
+| `Mes tâches pour Flemme ?` | Les mêmes, pour un projet |
+| `Planning ?` | Propose un jour pour chaque tâche, sans rien changer |
+| `Planning avec 5 tâches par jour` | Le même, plus chargé |
+| `Applique le planning` | Date les tâches proposées |
+| `Mes chats ?` | Liste tes chats, avec leur numéro |
+| `Lis le chat 1` | Montre ta demande, tes choix et le reste à faire |
+| `Ajoute les tâches du chat 1 #Flemme` | Transforme le reste à faire en tâches |
+| `Cherche dans mes chats : logo` | Montre les passages qui en parlent |
+| `Crée un plan d'action pour Flemme` | Écrit un fichier : actions, dates, blocages |
+| `Crée un planning` | Écrit tes deux prochaines semaines |
+| `Crée un audit` | Écrit l'audit dans un fichier |
+| `Crée une fiche projet pour Flemme` | Écrit l'état complet du projet |
+| `Crée un compte rendu du chat 1` | Écrit la demande, les décisions et la suite |
+| `Crée un document sur le salon` | Rassemble ce qu'il sait du sujet |
+| `Audit` | Contrôle tout, et dit quoi faire |
+| `Audit de Flemme` | Contrôle un projet, ou un document |
+| `Corrige devis salon` | Écrit une version corrigée, sans toucher à l'original |
+| `Corrige devis salon : remplace « mars » par « avril »` | Change un mot partout |
 | `Vérifie mes infos` | Montre les écarts entre tes sources |
 | `Vérifie que le lancement est prévu le 12 mars` | Dit quelles sources confirment ou contredisent |
 | `Skills ?` | Liste ses skills |
@@ -64,7 +93,7 @@ Remplace `…` par ton texte.
 | `Lance Préparer une réunion pour Flemme` | Transforme ses étapes en tâches |
 | `Annule` | Défait ta dernière action, pendant 24 heures |
 
-`Mes tâches ?`, `Mes projets ?`, `Où en est Flemme ?` ou toute autre question : il montre ce qu'il trouve.
+`Mes projets ?`, `Où en est Flemme ?` ou toute autre question : il montre ce qu'il trouve.
 
 ## 3. Précisions utiles
 
@@ -115,4 +144,5 @@ Chaque commande commence par `~/BenLeClone/benleclone`. Le détail est dans le m
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.1 | 30/12/2026 | Chats, documents, plans d'action, planning, audits et corrections : 19 phrases et 10 raccourcis de plus |
 | 1.0 | 30/12/2026 | Première version, avec les raccourcis |

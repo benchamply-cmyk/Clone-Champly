@@ -3,18 +3,19 @@ import { mkdir, readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BrainError } from "./brain.js";
+import { plusRecent, versionDe } from "./fichiers.js";
 import type { Db, Row } from "./db.js";
 import type { Embedder } from "./embed.js";
 import { norm } from "./projets.js";
 import { findSecret } from "./secrets.js";
 
 const EXTENSIONS = [".md", ".txt", ".pdf"];
-const MAX_FICHIERS = 500;
+const MAX_FICHIERS = 3000;
 const MAX_OCTETS = 20 * 1024 * 1024;
 const MAX_TEXTE = 400_000;
 const TAILLE_PASSAGE = 1200;
 /** À augmenter quand la lecture des fichiers change : tout est alors relu. */
-const LECTURE = "1";
+const LECTURE = "2";
 /** Distance de sens sous laquelle un passage est retenu sans mot commun (réglée sur le modèle e5-small). */
 const PROCHE = 0.135;
 
@@ -38,7 +39,8 @@ export function decrire(chemin: string, contenu: string) {
   // « CODE — Titre — v1.0 — INT » se lit plus vite sans son code ni sa version.
   const titre = contenu.match(/^#\s+(.+)$/m)?.[1].trim().replace(/^\S{2,6} — (.+?) — v[\d.]+ — (?:INT|EXT)\b.*$/, "$1") ?? basename(chemin, extname(chemin)).replace(/[-_]+/g, " ");
   const resume = contenu.split(/\n\s*\n/).map((b) => b.trim()).find((b) => b && !/^([#|>`-]|\*\s|\d+\.)/.test(b)) ?? "";
-  const genre = etapes(contenu).length ? "compétence" : chemin.startsWith("fourni/") ? "connaissance" : "document";
+  // Une case à cocher dans un chat ou un document produit n'en fait pas un skill.
+  const genre = chemin.startsWith("documents/chats/") ? "chat" : chemin.startsWith("documents/crees/") ? "document" : etapes(contenu).length ? "compétence" : chemin.startsWith("fourni/") ? "connaissance" : "document";
   return { titre: titre.slice(0, 200), resume: resume.replace(/\s+/g, " ").replaceAll("**", "").replaceAll("`", "").slice(0, 300), genre };
 }
 
@@ -124,7 +126,19 @@ export class Referentiel {
       lus++;
     }
     for (const chemin of connus.keys()) await this.db.query("DELETE FROM documents WHERE chemin = $1", [chemin]);
+    if (lus || connus.size) await this.remplacer(sources.map((s) => s.chemin));
     return { lus, retires: connus.size };
+  }
+
+  /** « … — v1.1 » passe devant « … — v1.0 », qui reste lisible mais n'est plus cité. */
+  private async remplacer(chemins: string[]) {
+    const groupes = new Map<string, string[]>();
+    for (const c of chemins.filter((x) => x.startsWith("documents/") && !x.startsWith("documents/chats/"))) groupes.set(versionDe(c).cle.toLowerCase(), [...(groupes.get(versionDe(c).cle.toLowerCase()) ?? []), c]);
+    await this.db.query("UPDATE documents SET remplace_par = NULL WHERE remplace_par IS NOT NULL");
+    for (const memes of groupes.values()) {
+      const dernier = [...memes].sort(plusRecent).at(-1);
+      for (const c of memes) if (c !== dernier) await this.db.query("UPDATE documents SET remplace_par = $2 WHERE chemin = $1", [c, dernier]);
+    }
   }
 
   private async ranger(s: Source) {
@@ -154,11 +168,11 @@ export class Referentiel {
     });
   }
 
-  /** Calcule le sens des passages nouveaux, quand le modèle local est là. */
+  /** Calcule le sens des passages nouveaux, quand le modèle local est là. Les chats, trop longs, se cherchent par mots. */
   async completer(): Promise<number> {
     let faits = 0;
     while (this.sens().ready()) {
-      const lot = await this.db.query("SELECT chemin, rang, titre, contenu FROM passages WHERE vecteur IS NULL LIMIT 50");
+      const lot = await this.db.query("SELECT chemin, rang, titre, contenu FROM passages WHERE vecteur IS NULL AND chemin NOT LIKE 'documents/chats/%' LIMIT 50");
       if (!lot.length) break;
       for (const p of lot) {
         const v = await this.sens().embed(`${p.titre} ${p.contenu}`, "passage");
@@ -175,7 +189,7 @@ export class Referentiel {
    * Les passages qui répondent à une question. Contrairement à la mémoire, rien n'est montré « au plus proche » :
    * il faut au moins la moitié des mots de la question, ou un sens très voisin.
    */
-  async chercher(question: string, limite = 2): Promise<Row[]> {
+  async chercher(question: string, limite = 2, chats = false): Promise<Row[]> {
     const mots = question.replace(/(?<!\p{L})(comment|pourquoi|combien|quand|quels?|quelles?|où|quoi|est-ce|fait-on|faire|dois|peux|puis|faut|veux)(?!\p{L})/giu, " ").slice(0, 500);
     const v = await this.sens().embed(question.slice(0, 500), "query").catch(() => null);
     return this.db.query(
@@ -185,17 +199,17 @@ export class Referentiel {
            (SELECT count(*)::int FROM unnest(q.mots) m WHERE m = ANY(tsvector_to_array(p.recherche))) AS communs,
            (SELECT count(*)::int FROM unnest(q.mots) m WHERE m = ANY(tsvector_to_array(to_tsvector('french', p.titre)))) AS au_titre,
            coalesce(p.vecteur <=> $2::vector, 1) AS distance
-         FROM passages p JOIN documents d ON d.chemin = p.chemin, q
+         FROM passages p JOIN documents d ON d.chemin = p.chemin AND d.remplace_par IS NULL AND (d.genre = 'chat') = $5, q
        )
        SELECT chemin, titre, contenu, document, total > 0 AND communs = total AS sur FROM notes
        WHERE (total > 0 AND communs * 2 >= total AND (communs > 1 OR total = 1)) OR distance < $3
        ORDER BY CASE WHEN total > 0 THEN (communs + 0.5 * au_titre) / total ELSE 0 END - 4 * least(distance, 0.25) DESC, chemin, rang LIMIT $4`,
-      [mots, v && JSON.stringify(v), PROCHE, limite],
+      [mots, v && JSON.stringify(v), PROCHE, limite, chats],
     );
   }
 
   liste(): Promise<Row[]> {
-    return this.db.query("SELECT chemin, genre, titre, resume, erreur FROM documents ORDER BY array_position(ARRAY['compétence','document','connaissance'], genre), titre");
+    return this.db.query("SELECT chemin, genre, titre, resume, erreur, remplace_par FROM documents ORDER BY array_position(ARRAY['compétence','document','connaissance','chat'], genre), CASE WHEN genre = 'chat' THEN chemin END DESC, titre");
   }
 
   async lire(chemin: string): Promise<Row> {
@@ -209,7 +223,7 @@ export class Referentiel {
     const utiles = (s: string) => norm(s).split(" ").filter((m) => !/^(l|le|la|les|un|une|des|du|de|d|ma|mon|mes|sa|son|ses|s|a)$/.test(m));
     const cherche = utiles(nom);
     if (!cherche.length) return null;
-    const docs = (await this.liste()).filter((d) => !genre || d.genre === genre);
+    const docs = (await this.liste()).filter((d) => !d.remplace_par && (genre ? d.genre === genre : d.genre !== "chat"));
     const exact = docs.filter((d) => norm(d.titre) === norm(nom));
     const trouves = exact.length ? exact : docs.filter((d) => cherche.every((m) => utiles(d.titre).includes(m)));
     if (trouves.length > 1) throw new BrainError(`Plusieurs documents correspondent : ${trouves.map((d) => `« ${d.titre} »`).join(", ")}. Précise lequel.`, 409);

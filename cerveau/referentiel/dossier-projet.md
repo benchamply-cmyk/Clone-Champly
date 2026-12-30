@@ -1,23 +1,33 @@
-# BLC — Dossier du projet — v1.3 — INT
+# BLC — Dossier du projet — v2.0 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.3** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **2.0** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
 
 Ce dossier est la référence pour les fonctions : si un autre document dit autre chose, c'est celui-ci qui compte.
 
 ## 1. En clair
 
-**Ben Le Clone est ta mémoire numérique et ton secrétaire.** Tu lui dis quoi retenir. Il le retrouve, suit tes projets, te rappelle tes tâches et signale ce qui se contredit.
+**Ben Le Clone est ton secrétaire, et le manager de ta connaissance et de ta mémoire.** Son but : t'aider à t'organiser.
+
+| Son travail | Ce qu'il fait |
+|---|---|
+| Lire | Tes chats Claude en entier, tes documents, tes projets GitHub |
+| Se souvenir | Tes décisions, préférences, faits et procédures |
+| Organiser | Liste des tâches, planning, plans d'action, projets |
+| Écrire | Plans, comptes rendus, fiches projet, dossiers sur un sujet |
+| Contrôler | Audits, contradictions, doublons, dates passées |
+| Corriger | La forme de tes fichiers, dans une nouvelle version |
+| Te relancer | Rappels, routines, point du jour et bilan |
 
 | Question | Réponse |
 |---|---|
 | Où tourne-t-il ? | Sur ton Mac. Aucun serveur loué pour l'instant |
 | Où sont mes données ? | Sur ton Mac, et sur ton iPhone une fois relié. Ailleurs, seulement une sauvegarde chiffrée, si tu l'actives |
-| Utilise-t-il une IA qui rédige ? | Non. Il applique des règles et montre ce qu'il trouve. Un petit modèle local sert uniquement à chercher par le sens |
-| Est-il relié à Claude ? | Non. Tu fais passer les informations par copier-coller |
+| Utilise-t-il une IA qui rédige ? | Non. Il applique des règles, classe et assemble ce qu'il trouve. Il ne reformule pas. Un petit modèle local sert uniquement à chercher par le sens |
+| Est-il relié à Claude ? | Non. Tu lui donnes tes chats par un export ou l'extension Chrome, et le reste par copier-coller |
 | A-t-il accès à mes mails, à Notion, à mon agenda ? | Non. L'agenda est prévu ; mails et Notion ne sont pas retenus |
-| Peut-il effacer ou corriger tout seul ? | Non. Il propose, tu décides. Seules les tâches qu'il a créées lui-même peuvent être retirées par lui |
+| Peut-il effacer ou corriger tout seul ? | Non. Il propose, tu décides. Seules les tâches qu'il a créées lui-même peuvent être retirées par lui. Un fichier corrigé est toujours une nouvelle version |
 
 **Ce qu'il n'est pas :** un chatbot, un coach de vie, un remplaçant de Claude, ni un service en ligne.
 
@@ -31,6 +41,8 @@ Ce dossier est la référence pour les fonctions : si un autre document dit autr
 | **Fiche** | Un texte de conseils qu'il cite dans ses réponses. Rien à lancer | Skill |
 | **Référentiel** | Tous les fichiers qu'il consulte : skills, fiches et tes documents | Mémoire |
 | **Mémoire** | Tes souvenirs, tâches et projets | Référentiel |
+| **Plan d'action** | Un document qu'il écrit pour un de tes projets | « Plan d'action » du référentiel : l'ordre des travaux de Ben Le Clone |
+| **Audit** | Un contrôle complet par des règles, avec quoi faire | Vérification : seulement les écarts entre tes sources |
 | **Routine** | Une tâche qui revient, demandée par toi | Tâche automatique |
 | **Tâche automatique** | Une tâche créée par une règle quand un projet se bloque | Routine |
 | **Copie** | Fichier quotidien, non chiffré, qui reste sur le Mac | Sauvegarde |
@@ -43,6 +55,18 @@ Ce dossier est la référence pour les fonctions : si un autre document dit autr
 
 Elles sont dans cette version du programme. Pour en profiter, le Mac doit être à jour (mode d'emploi, partie 8).
 
+### Secrétariat
+
+| N° | Fonction | Ce qu'elle fait | Ce qu'elle ne fait pas |
+|---|---|---|---|
+| 15 | Lire les chats | Garde chaque chat en entier, montre tes choix et le reste à faire, l'ajoute à tes tâches si tu le demandes | Lire Claude en direct |
+| 16 | Créer des documents | Plan d'action, planning, audit, fiche projet, compte rendu, dossier sur un sujet | Inventer ce qui manque : c'est marqué « À compléter » |
+| 17 | Faire un plan d'action | Classe et date les actions d'un projet, avec blocages et décisions | Décider à ta place |
+| 18 | Faire un planning | Répartit les tâches sur deux semaines, puis les date si tu l'acceptes | Tenir compte de ton agenda : voir la fonction 7 |
+| 19 | Faire un audit | Contrôle tout, un projet ou un document, et dit quoi faire | Juger le fond |
+| 20 | Corriger un fichier | Forme et remplacements, dans une nouvelle version | Toute l'orthographe, Word et PDF |
+| 21 | Lister les tâches | Par échéance, pour tout ou pour un projet | |
+
 ### Mémoire
 
 - Retenir une note, un fait, une décision, une préférence ou une procédure.
@@ -50,7 +74,7 @@ Elles sont dans cette version du programme. Pour en profiter, le Mac doit être 
 - Corriger, ranger dans un projet, effacer pour de bon.
 - Signaler un souvenir déjà connu ou très proche.
 - Refuser les mots de passe, clés et numéros de carte les plus évidents.
-- Reprendre un export Claude : projets, mémoire et résumés de chats.
+- Reprendre un export Claude : projets, mémoire et chats.
 
 ### Tâches
 
@@ -94,7 +118,7 @@ Elles sont dans cette version du programme. Pour en profiter, le Mac doit être 
 |---|---|
 | Page web sur le Mac | Tout |
 | App iPhone | Retenir, chercher par mots, corriger, tâches et projets, même sans réseau. Rappel à 8 h 30, Face ID, synchronisation sur le Wi-Fi de la maison |
-| Extension Chrome | Retenir un texte sélectionné ou une note, chercher |
+| Extension Chrome | Retenir un texte sélectionné ou une note, garder un chat Claude en entier, chercher |
 | Terminal du Mac | Clés, sauvegardes, import, liaison de l'iPhone |
 
 **Présent dans le code, mais éteint chez toi :** le modèle de langage local, le connecteur pour des IA externes, et l'installation sur un serveur.
@@ -107,7 +131,7 @@ Toutes les phrases, les raccourcis comme `/t` ou `/jour`, et les commandes du Te
 
 Neuf méthodes sont livrées : Démarrer un projet, Clore un projet, Préparer une réunion, Prendre une décision, Débloquer une tâche, Revue de la semaine, Publier une version, Trier des documents et Amélioration continue.
 
-Le catalogue, le choix du bon skill et la façon d'en créer un sont dans « Skills de Ben Le Clone ». Les pistes de nouveaux skills, non décidées, sont dans « Amélioration continue ».
+Le catalogue, le choix du bon skill et la façon d'en créer un sont dans « Skills de Ben Le Clone ». Pour le faire évoluer : « Amélioration continue ».
 
 ### Les fiches qu'il consulte
 
@@ -115,7 +139,7 @@ Prioriser ses tâches, Tenir une routine, Écrire un souvenir utile, Nommer et v
 
 ## 6. Les fonctions à venir
 
-Rien de cette partie n'existe encore. Les numéros ne changent jamais ; 1, 2 et 3 sont livrées. Valeur et effort vont de 1 (faible) à 3 (fort).
+Rien de cette partie n'existe encore. Les numéros ne changent jamais ; 1, 2, 3 et 15 à 21 sont livrées. Valeur et effort vont de 1 (faible) à 3 (fort).
 
 ### Prévues
 
@@ -143,7 +167,7 @@ Ce que chacune apportera, et ce qu'elle ne fera pas :
 |---|---|---|
 | 9 | Réponses rédigées par un modèle local | Décision du 30/12/2026 |
 | 10 | Vérification des écarts par le sens | Dépend de la 9 |
-| 11 | Résumer un long document et en tirer des tâches | Dépend de la 9 |
+| 11 | Résumer un long document avec ses propres mots | Dépend de la 9. Les tâches d'un chat, elles, sont déjà repérées (15) |
 
 ### Non retenues
 
@@ -158,6 +182,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Sujet | Décision |
 |---|---|
+| Rôle | Secrétaire et manager de ta connaissance et de ta mémoire |
 | Indépendance | Tout en local, indépendant de Claude |
 | Hébergement | Le Mac d'abord ; un serveur loué, plus tard, si besoin |
 | Claude | On garde le copier-coller |
@@ -187,6 +212,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.0 | 30/12/2026 | Rôle recentré : secrétaire et manager de ta connaissance. Fonctions 15 à 21 livrées |
 | 1.3 | 30/12/2026 | Raccourcis, neuvième skill ; les phrases et le catalogue des skills ont leur propre document |
 | 1.2 | 30/12/2026 | Nom « Ben Le Clone », identité visuelle, choix pour l'étape 3 et l'agenda |
 | 1.1 | 30/12/2026 | Dépôt GitHub renommé |

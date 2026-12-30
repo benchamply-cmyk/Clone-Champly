@@ -1,8 +1,8 @@
-# BLC — Skills de Ben Le Clone — v1.0 — INT
+# BLC — Skills de Ben Le Clone — v1.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.0** | 30/12/2026 | Les méthodes que Ben Le Clone transforme en tâches |
+| **1.1** | 30/12/2026 | Les méthodes que Ben Le Clone transforme en tâches |
 
 Un skill est une liste d'étapes écrite dans un fichier. Quand tu le lances, chaque étape devient une tâche, avec sa date. Ben Le Clone ne fait pas les étapes à ta place : il te les rappelle.
 
@@ -35,6 +35,7 @@ Relancer un skill n'ajoute pas les étapes encore ouvertes.
 ## 3. Lequel choisir
 
 - Tu ne sais pas par où commencer : ce n'est pas un skill, écris `/go`.
+- Tu veux un plan, un audit, un compte rendu ou un planning : ce sont des fonctions, il les fait lui-même. Vois « Commandes et raccourcis ».
 - Une seule tâche coince : S5. Tout le projet est flou : S1.
 - Tu repousses un choix : S4. Le choix dépend d'autres personnes : S3.
 - Un projet ne sert plus : S2, plutôt que de le laisser en pause.
@@ -69,4 +70,5 @@ Pour partir sans rien oublier.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.1 | 30/12/2026 | Différence avec ce que Ben Le Clone fait lui-même |
 | 1.0 | 30/12/2026 | Première version : les huit skills livrés, et S9 |

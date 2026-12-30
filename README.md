@@ -5,7 +5,8 @@
 
 # Ben Le Clone
 
-Mémoire numérique et secrétaire personnel de Ben. Il tourne sur son Mac, sans service en ligne et sans IA qui rédige ; une
+Secrétaire de Ben, et manager de sa connaissance et de sa mémoire : il lit ses chats et ses documents, liste ses tâches, écrit
+plans d'action, plannings et comptes rendus, fait des audits et corrige des fichiers. Il tourne sur son Mac, sans service en ligne et sans IA qui rédige ; une
 app iPhone et une extension Chrome s'y relient.
 
 **Commence ici : [Dossier du projet](cerveau/referentiel/dossier-projet.md)** — ce qu'il est, ce qu'il fait, ce qu'il fera, ses skills

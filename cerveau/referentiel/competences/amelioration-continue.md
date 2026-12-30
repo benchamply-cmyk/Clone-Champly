@@ -1,8 +1,8 @@
-# BLC — Amélioration continue — v1.0 — INT
+# BLC — Amélioration continue — v1.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.0** | 30/12/2026 | Comment Ben Le Clone progresse, un défaut à la fois |
+| **1.1** | 30/12/2026 | Comment Ben Le Clone progresse, un défaut à la fois |
 
 Pour corriger chaque mois ce qui te gêne le plus dans Ben Le Clone, et retirer ce qui ne sert pas.
 
@@ -59,19 +59,20 @@ Quatre nombres à regarder chaque mois, à la main :
 - Aucune amélioration ne donne un nouvel accès, n'efface un souvenir ou n'envoie de données sans ton accord.
 - Une phrase corrigée devient un test, pour ne pas casser à nouveau.
 
-## Pistes à décider
+## Priorités
 
-Rien de cette liste n'existe ni n'est décidé. Une piste acceptée reçoit un numéro dans le « Dossier du projet ».
+Une amélioration passe d'abord si elle aide Ben Le Clone à mieux faire son métier de secrétaire : lire, organiser, écrire, contrôler, corriger. Le reste attend.
 
-| Piste | Ce qu'elle apporte | Effort |
-|---|---|---|
-| P1. Garder sur le Mac les questions restées sans réponse | Les défauts se voient sans que tu les notes | 1 |
-| P2. Compter les skills et raccourcis utilisés | Savoir lesquels retirer | 1 |
-| P3. Skill « Relancer quelqu'un » | Moins d'attentes oubliées | 1 |
-| P4. Skill « Préparer un devis » | Un devis complet, HT et TTC | 1 |
+| Piste écartée le 30/12/2026 | Raison |
+|---|---|
+| Garder les questions sans réponse, compter les skills utilisés | Mesure l'outil, n'aide pas à s'organiser |
+| Skills « Relancer quelqu'un » et « Préparer un devis » | Pas le besoin |
+
+Aucune autre piste n'est en attente.
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.1 | 30/12/2026 | Pistes écartées, priorité au métier de secrétaire |
 | 1.0 | 30/12/2026 | Première version |

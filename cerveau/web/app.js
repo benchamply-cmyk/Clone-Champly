@@ -351,8 +351,9 @@ const vues = {
     const docs = await json("GET", "/api/documents");
     const dossier = docs.find((d) => d.chemin === "fourni/dossier-projet.md");
     const reperes = ["fourni/commandes.md", "fourni/skills.md"].map((c) => docs.find((d) => d.chemin === c)).filter(Boolean);
+    const anciens = docs.filter((d) => d.remplace_par);
     const groupe = (nom, genre) => {
-      const siens = docs.filter((d) => d.genre === genre && d !== dossier && !reperes.includes(d));
+      const siens = docs.filter((d) => d.genre === genre && d !== dossier && !reperes.includes(d) && !d.remplace_par);
       return siens.length ? [titre(nom), ...siens.map((d) => ligne(d.titre, d.erreur ? `⚠ ${d.erreur}` : d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : [];
     };
     const relire = async () => {
@@ -366,6 +367,8 @@ const vues = {
       ...groupe("Skills", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),
+      ...groupe("Tes chats", "chat"),
+      ...(anciens.length ? [titre("Anciennes versions"), ...anciens.map((d) => ligne(d.titre, d.chemin, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : []),
     ]);
   },
   discuter() {},

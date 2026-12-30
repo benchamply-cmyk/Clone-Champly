@@ -138,6 +138,7 @@ Droits : `lecture`, `ecriture`, `admin`.
 | POST | `/api/memoires/:id/oubli` `{raison}` | ecriture |
 | DELETE | `/api/memoires/:id` (définitif) | admin |
 | GET, POST | `/api/propositions`, `/api/propositions/:id` `{approuver}` | admin |
+| POST | `/api/chats` `{titre, url, messages: [{qui, texte}]}` (chat complet, envoyé par l'extension) | ecriture |
 | GET, PUT | `/api/projets` `{nom, but?, statut?, prochain_pas?}` | lecture, ecriture |
 | GET | `/api/projets/:id`, `/api/projets/:id/fiche` (texte à coller dans Claude) | lecture |
 | PUT | `/api/memoires/:id/projet` `{projet \| null}` | ecriture |

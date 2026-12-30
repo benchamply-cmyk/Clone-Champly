@@ -1,8 +1,8 @@
-# BLC — Plan d'action — v1.3 — INT
+# BLC — Plan d'action — v1.4 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.3** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
+| **1.4** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
 
 Ce plan range les fonctions à venir par utilité et par prudence : d'abord ce qui marche sans IA et sans nouvel accès, ensuite ce qui touche à d'autres données.
 
@@ -10,6 +10,7 @@ Ce plan range les fonctions à venir par utilité et par prudence : d'abord ce q
 
 | Sujet | Décision |
 |---|---|
+| Rôle | Secrétaire et manager de ta connaissance et de ta mémoire |
 | Sauvegarde | Disque externe et Google Drive, chiffrée avant envoi |
 | Revue de la semaine | Le vendredi, et à la demande |
 | Claude | On garde le copier-coller |
@@ -32,6 +33,12 @@ Réussi quand : les projets suivis sont « en cours » avec un prochain pas, au 
 Contenu : fonction 3 (sauvegarde chiffrée), livrée. Elle passe avant les nouvelles sources, car plus la mémoire est riche, plus sa perte coûte.
 
 Réussi quand : les deux destinations sont actives, le code de secours est dans le gestionnaire de mots de passe, et l'essai de rechargement a réussi avec ce code.
+
+### Étape 2 bis — Le secrétaire (développée, à pratiquer)
+
+Contenu : fonctions 15 à 21 (chats, documents, plans d'action, planning, audits, corrections, tâches), livrées.
+
+Réussi quand : tes chats sont importés en entier, un planning a été appliqué deux semaines de suite, et chaque projet « en cours » a son plan d'action.
 
 ### Étape 3 — Capturer partout (prochaine)
 
@@ -73,6 +80,7 @@ Réussi quand : chaque accès est en lecture seule, peut être coupé d'une comm
 | Perte du Mac | Étape 2 |
 | Perte du code de secours | Rangé dans le gestionnaire de mots de passe, essayé une fois par trimestre |
 | Sauvegarde qui s'arrête sans bruit | Alerte dans le point du jour et le lundi matin |
+| Tâche mal repérée dans un chat | Rien n'est ajouté sans ta demande, et `Annule` retire tout |
 | Trop de fonctions, peu utilisées | Terminer une étape avant d'ouvrir la suivante |
 
 ## Décisions à prendre
@@ -83,6 +91,7 @@ Aucune pour l'instant.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.4 | 30/12/2026 | Rôle de secrétaire et étape 2 bis |
 | 1.3 | 30/12/2026 | Choix pour l'étape 3 et l'agenda |
 | 1.2 | 30/12/2026 | La liste des fonctions passe dans le Dossier du projet ; « compétence » ne désigne plus qu'un skill |
 | 1.1 | 30/12/2026 | Décisions reportées, compétences 1 à 3 livrées, modèle local en pause, agenda limité à Calendrier |

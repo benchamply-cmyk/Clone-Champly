@@ -1,10 +1,20 @@
-# BLC — Mode d'emploi de Ben Le Clone — v2.6 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v3.0 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.6** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **3.0** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
-Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
+Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats et tes documents, liste tes tâches, prépare tes plannings et tes plans d'action, contrôle et corrige tes fichiers. Tout reste sur ton Mac.
+
+**Une journée avec lui :**
+
+| Moment | Écris | Tu obtiens |
+|---|---|---|
+| Le matin | `/jour` | Le retard, le jour même, tes projets |
+| Pour t'organiser | `/planning` | Une répartition de tes tâches, jour par jour |
+| Après un chat Claude | `/chat 1` | Ta demande, tes choix et ce qui reste à faire |
+| Avant d'avancer sur un projet | `/plan Flemme` | Un plan d'action daté, dans un fichier |
+| Le vendredi | `/semaine`, puis `/audit` | Le bilan, et ce qui cloche |
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
 
@@ -52,6 +62,17 @@ Une question qui contient « tâche » ou « à faire » affiche ta liste de tâ
 
 `Où en est Flemme ?` affiche l'état du projet, et `Mes projets ?` la liste avec les points à surveiller.
 
+### Tes chats
+
+Ben Le Clone garde tes chats Claude en entier et les lit pour toi. Pour les lui donner : partie 3, « Reprendre tes anciens chats Claude ».
+
+- `Mes chats ?` les liste, le plus récent d'abord, avec un numéro.
+- `Lis le chat 1` montre ta demande, tes choix repérés, ce qui reste à faire et le résumé écrit par Claude. Tu peux aussi donner le titre, ou écrire `Lis le dernier chat`.
+- `Ajoute les tâches du chat 1` transforme ce qui reste à faire en tâches sans date. Termine par `#Flemme` pour les ranger dans un projet. `Annule` les retire toutes.
+- `Cherche dans mes chats : logo` montre les passages qui en parlent.
+
+Il repère les choix à des mots comme « on garde », « je valide » ou « go merge », et le reste à faire aux listes de la fin. Il peut en oublier ou se tromper : relis avant d'ajouter. Une ligne qui ressemble à un mot de passe est masquée.
+
 ### Tes documents
 
 Ben Le Clone lit aussi des fichiers. Quand l'un d'eux répond à ta question, il affiche le passage et le nom du document.
@@ -75,13 +96,21 @@ L'onglet **Référentiel** les montre tous, avec les fiches et les listes d'éta
 
 Ben Le Clone compare des phrases qui se ressemblent : dates, montants, versions, « oui » contre « non ». Il ne sait pas laquelle est vraie, et une phrase tournée autrement peut lui échapper. Tu tranches dans l'onglet **À valider** (partie 5).
 
+### Contrôler avec un audit
+
+- `Audit` passe tout en revue : tâches, projets, documents, sauvegardes et écarts entre tes sources.
+- `Audit de Flemme` ne regarde qu'un projet, et `Audit de mes documents` que tes fichiers.
+- `Audit de` suivi du titre d'un document contrôle ce fichier.
+
+Le résultat est classé : à traiter d'abord, à compléter, à ranger. Chaque point dit quoi faire. Il voit par exemple un projet sans but, une tâche en double, un montant sans HT ni TTC, une date passée ou un nom de fichier sans version. Il ne juge pas le fond.
+
 ### Corriger, ranger, effacer
 
 **Corriger ou effacer un souvenir** : cherche-le dans l'onglet Mémoire. Sous chaque résultat :
 
 - **Corriger** : modifie le texte, puis **Enregistrer**. L'ancienne version est gardée dans la base.
 - **Ranger** : place le souvenir dans un projet, ou l'en sort.
-- **Effacer** : supprime le souvenir pour de bon, après confirmation. **Annuler** n'y peut rien. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, Ben Le Clone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
+- **Effacer** : supprime le souvenir pour de bon, après confirmation. **Annuler** n'y peut rien. Ce bouton n'apparaît qu'avec une clé administrateur. Pour un chat, sa copie complète part avec. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, Ben Le Clone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
 
 ## 3. Tâches et projets
 
@@ -104,13 +133,43 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 
 **Ou les saisir** dans l'onglet Tâches, avec un calendrier pour la date et le choix du projet.
 
-**Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Les plus urgentes sont en haut.
+**Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Elles sont groupées : en retard, aujourd'hui, 7 prochains jours, plus tard, sans date. `Mes tâches pour Flemme ?` ne montre qu'un projet.
 
 **Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. Ben Le Clone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
 
 **Modifier** : dans l'onglet Tâches, ce bouton change le texte, la date, le projet ou la priorité. Vide la date pour ne plus en avoir.
 
 **Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste.
+
+### Planning
+
+1. Écris `Planning ?`. Ben Le Clone garde les dates que tu as fixées, puis répartit les tâches en retard et sans date sur les deux prochaines semaines, du lundi au vendredi, les plus urgentes d'abord. Rien n'est encore changé.
+2. Si cela te va, écris `Applique le planning`. Les tâches marquées « proposé » reçoivent leur date. `Annule` remet les dates d'avant.
+
+Il met trois tâches par jour au plus. Pour changer : `Planning avec 5 tâches par jour`. Il laisse de côté les projets en pause, et ne connaît ni ton agenda, ni les jours fériés.
+
+### Créer un document
+
+| Écris | Le fichier contient |
+|---|---|
+| `Crée un plan d'action pour Flemme` | But, actions classées et datées, blocages, décisions, pistes vues dans tes chats |
+| `Crée un plan d'action` | La même chose pour tous tes projets « en cours » |
+| `Crée un planning` | Tes deux prochaines semaines |
+| `Crée un audit pour Flemme` | L'audit du projet |
+| `Crée une fiche projet pour Flemme` | État, tâches, décisions, documents et chats |
+| `Crée un compte rendu du chat 1` | Demande, résumé, décisions, reste à faire |
+| `Crée un document sur le salon` | Ce que ta mémoire, tes documents et tes chats en disent |
+
+Les fichiers arrivent dans `documents/crees`, avec un nom comme `FLE — Plan d'action Flemme — v1.0 — INT.md`. Le refaire crée la version suivante : l'ancienne reste.
+
+Ben Le Clone assemble ce qu'il connaît, il n'invente pas : ce qui manque est marqué « À compléter ». `Annule` n'efface pas un fichier : retire-le toi-même du dossier.
+
+### Corriger un document
+
+- `Corrige devis salon` retire les fautes de forme : espaces, ponctuation, guillemets, mots répétés et une vingtaine de fautes courantes. Il liste aussi ce que toi seul peux corriger.
+- `Corrige devis salon : remplace « mars » par « avril »` change un mot partout dans le document.
+
+L'original n'est jamais modifié : la correction est un nouveau fichier, avec la version suivante. Seuls les `.md` et `.txt` de ton dossier `documents` se corrigent. Ce n'est pas un correcteur d'orthographe complet.
 
 ### Annuler
 
@@ -222,10 +281,13 @@ Si les nombres te semblent justes, lance l'import :
 ```
 
 - Tes projets Claude et les sujets que Claude suit dans sa mémoire deviennent des projets. Ils arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
-- Pour chaque chat, il garde le titre, la date, le lien, ta première demande et le résumé, pas toute la conversation.
+- Chaque chat est gardé en entier dans `documents/chats`, sauf les pièces jointes et les images. Dans l'onglet Mémoire, tu retrouves son titre, sa date, son lien, ta première demande et son résumé.
+- **Tu as déjà fait un import avant la version 3.0 ?** Relance-le avec les mêmes archives : il ajoute les chats complets.
 - Un chat est rangé dans un projet si Claude l'indique, ou s'il parle d'un seul projet. Sinon, range-le avec **Ranger**.
 - Tu peux relancer la commande : rien n'est créé en double, et le résumé d'un chat continué est mis à jour, sauf si tu l'as corrigé. Un souvenir que tu as corrigé, effacé ou accepté d'oublier ne revient pas.
 - Si un fichier a un format inconnu, il est signalé et laissé de côté.
+
+**Garder un seul chat, sans export** : ouvre-le dans Chrome, clique sur l'icône de l'extension, puis sur **Garder ce chat en entier**. Remonte d'abord en haut du chat : seul le texte chargé dans la page est lu. Le recommencer plus tard met la copie à jour si elle est plus longue.
 
 ## 4. Rappels
 
@@ -458,15 +520,17 @@ tail -20 ~/BenLeClone/journal.txt
 
 ## 9. Ce qu'il ne fait pas encore
 
-- **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
+- **Rédiger, reformuler ou résumer avec ses propres mots** : sans modèle de langage, il assemble, classe et contrôle. Les résumés de chats viennent de Claude.
+- **Corriger toute l'orthographe**, ou modifier un fichier Word, Excel ou PDF.
+- **Tenir compte de ton agenda** dans le planning.
 - **Savoir quelle source dit vrai**, ou vérifier sur Internet : il montre les écarts entre tes propres sources.
 - **Lire Word, Excel ou un PDF scanné.**
 - **Vérifier que Google Drive a bien envoyé la sauvegarde.**
 - **Annuler un effacement**, ou une action de plus de 24 heures.
 - **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
-- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
+- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents et tes chats, créer un document, faire un audit ou un planning, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
-- **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
+- **Se synchroniser tout seul avec Claude** : il faut copier les bilans, et refaire un export ou utiliser l'extension pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
 - **Trier la mémoire tout seul.**
@@ -477,6 +541,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 3.0 | 30/12/2026 | Ben Le Clone devient ton secrétaire : il lit tes chats en entier, crée des documents, plans d'action et plannings, fait des audits, corrige tes fichiers et groupe tes tâches par échéance |
 | 2.6 | 30/12/2026 | Raccourcis comme `/t` ou `/jour`, et les tiens. Documents « Commandes et raccourcis », « Skills de Ben Le Clone » et « Amélioration continue », qui est aussi un neuvième skill |
 | 2.5 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
 | 2.4 | 30/12/2026 | Nouvelle adresse du dépôt GitHub, et explication de l'erreur 404 |
