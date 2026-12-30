@@ -10,7 +10,25 @@ Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, i
 | `extension/` | Navigateurs Chrome, Edge, Brave, Arc |
 | `/mcp` | IA externes compatibles. **Fermé par défaut** (`MCP_ACTIF=true` pour l'ouvrir) |
 
-## Installer
+## Installer sur un serveur loué
+
+Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseillés), connexion par clé SSH.
+
+1. DNS de champly.fr (chez Netlify) : ajouter un enregistrement **A**, nom `cerveau`, valeur = adresse IPv4 du serveur.
+   Ne rien changer d'autre : champly.fr reste sur Netlify.
+2. Sur le serveur, connecté en `root` (tant que la PR n'est pas fusionnée, d'où le nom de branche) :
+
+```bash
+git clone -b claude/dreamy-euler-hxiop0 https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+```
+
+Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé
+administrateur une seule fois. Il est relançable sans risque. Pour mettre à jour : `git pull`, puis le relancer.
+
+Seuls les ports 80 et 443 sont ouverts par BenLeClone. La page est visible de tous, mais tout accès à la mémoire exige
+une clé. Sur un serveur loué, l'hébergeur a techniquement accès à la machine, donc aux données.
+
+## Installer sur une machine chez soi
 
 Prérequis : Docker. Internet sert seulement ici, pour récupérer les programmes et les modèles.
 
@@ -87,7 +105,13 @@ Droits : `lecture`, `ecriture`, `admin`.
 ## Sauvegardes
 
 Une copie par jour dans `./sauvegardes`, 14 jours gardés. **Elles ne sont pas chiffrées et restent sur le même serveur** :
-en copier ailleurs. Un effacement définitif reste présent dans les copies antérieures jusqu'à leur expiration.
+en copier ailleurs, par exemple depuis son ordinateur :
+
+```bash
+scp -r root@cerveau.champly.fr:/opt/benleclone/cerveau/sauvegardes ~/Documents/BenLeClone-sauvegardes
+```
+
+Un effacement définitif reste présent dans les copies antérieures jusqu'à leur expiration.
 
 ```bash
 docker compose exec -T db pg_restore -U cerveau -d cerveau --clean --if-exists < sauvegardes/cerveau-AAAA-MM-JJ.dump

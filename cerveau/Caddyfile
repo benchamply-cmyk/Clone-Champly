@@ -1,0 +1,14 @@
+# HTTPS automatique (certificat Let's Encrypt obtenu et renouvelé par Caddy).
+{$DOMAINE} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy cerveau:8787 {
+		flush_interval -1
+	}
+}

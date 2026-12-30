@@ -16,6 +16,21 @@ services:
       db: { condition: service_healthy }
     restart: unless-stopped
 
+  https: # seule porte ouverte sur Internet, sur un serveur loué : COMPOSE_PROFILES=internet
+    profiles: [internet]
+    image: caddy:2
+    environment:
+      DOMAINE: ${DOMAINE:-localhost}
+    networks: [acces]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+    depends_on: [cerveau]
+    restart: unless-stopped
+
   ollama: # le modèle de langage, sans aucun accès à Internet
     image: ollama/ollama:latest
     networks: [interne]
@@ -78,5 +93,6 @@ networks:
     internal: true
 
 volumes:
+  certificats:
   base:
   modeles:
