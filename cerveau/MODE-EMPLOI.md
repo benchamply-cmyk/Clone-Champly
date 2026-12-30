@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.1 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.2 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.1** | 30/12/2026 | Version légère pour Mac |
+| **1.2** | 30/12/2026 | Version légère pour Mac |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Tout reste sur ton Mac.
 
@@ -42,6 +42,11 @@ Il cherche par mots et par sens : « vélo » peut retrouver « bicyclette ». I
 
 Une question qui contient « tâche » ou « à faire » affiche ta liste de tâches.
 
+**Corriger ou effacer un souvenir** : cherche-le dans l'onglet Mémoire. Sous chaque résultat :
+
+- **Corriger** : modifie le texte, puis **Enregistrer**. L'ancienne version est gardée dans la base.
+- **Effacer** : supprime le souvenir pour de bon, après confirmation. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7).
+
 ## 3. Tâches
 
 **Dicter une tâche** dans l'onglet Discuter :
@@ -55,6 +60,8 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 **Ou les saisir** dans l'onglet Tâches, avec un calendrier pour la date.
 
 **Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Les plus urgentes sont en haut.
+
+**Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. BenLeClone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
 
 **Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste, et il n'y a pas de bouton pour revenir en arrière.
 
@@ -189,8 +196,8 @@ tail -20 ~/BenLeClone/journal.txt
 ## 9. Ce qu'il ne fait pas encore
 
 - **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
-- **Corriger ou effacer un souvenir depuis la page.** En attendant, enregistre la nouvelle information avec sa date.
-- **Reporter une tâche ou changer sa date depuis la page.** En attendant, abandonne-la et recrée-la.
+- **Annuler un effacement, ou revenir à l'ancienne version d'un souvenir depuis la page.**
+- **Modifier le texte d'une tâche.** En attendant, abandonne-la et recrée-la.
 - **Fonctionner sur ton téléphone** ou hors de ce Mac : il faudra un serveur.
 - **Lire Notion, Drive, GitHub, tes mails ou ton agenda.**
 - **Gérer ton compte Claude** : tes chats et tes projets Claude restent à gérer dans Claude.
@@ -200,5 +207,6 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.2 | 30/12/2026 | Corriger et effacer un souvenir, reporter une tâche depuis la page |
 | 1.1 | 30/12/2026 | Commande de mise à jour plus courte |
 | 1.0 | 30/12/2026 | Première version |

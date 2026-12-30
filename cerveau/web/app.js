@@ -36,27 +36,100 @@ function ligne(texte, info, ...boutons) {
 }
 const remplir = (vue, lignes, vide) => $(`#${vue} .liste`).replaceChildren(...(lignes.length ? lignes : [ligne(vide)]));
 
+let droits = [];
+const peut = (droit) => droits.includes(droit);
+const aujourdhui = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-JJ, heure locale
+
+/** Remplace une ligne par un petit formulaire ; « Annuler » ou Échap la remet telle quelle. */
+function saisir(li, champ, valider, action) {
+  const form = document.createElement("form");
+  const annuler = Object.assign(document.createElement("button"), { type: "button", textContent: "Annuler" });
+  const ok = Object.assign(document.createElement("button"), { textContent: valider });
+  const editeur = document.createElement("li");
+  form.append(champ, ok, annuler);
+  editeur.append(form);
+  const fermer = () => {
+    etat();
+    editeur.replaceWith(li);
+    li.querySelector("button")?.focus();
+  };
+  annuler.addEventListener("click", fermer);
+  editeur.addEventListener("keydown", (e) => e.key === "Escape" && !e.isComposing && fermer());
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (ok.disabled) return;
+    ok.disabled = true;
+    // En cas de refus, la saisie reste ouverte : rien n'est perdu.
+    void essayer(action)(editeur).finally(() => (ok.disabled = false));
+  });
+  li.replaceWith(editeur);
+  return { annuler, ok };
+}
+
+function souvenir(m) {
+  const li = ligne(
+    m.contenu,
+    [m.type, m.projet, m.origine, m.maj_le.slice(0, 10)].filter(Boolean).join(" · "),
+    ...(peut("ecriture") ? [["Corriger", corriger]] : []),
+    ...(peut("admin") ? [["Effacer", effacer]] : []),
+  );
+  function corriger() {
+    const champ = Object.assign(document.createElement("textarea"), { value: m.contenu, maxLength: 8000, required: true, rows: Math.min(12, 2 + Math.ceil(m.contenu.length / 60)) });
+    champ.setAttribute("aria-label", "Texte du souvenir");
+    saisir(li, champ, "Enregistrer", async (editeur) => {
+      const nouveau = souvenir(await json("PATCH", `/api/memoires/${m.id}`, { contenu: champ.value }));
+      editeur.replaceWith(nouveau);
+      nouveau.querySelector("button")?.focus();
+      etat("✓ Souvenir corrigé");
+    });
+    champ.focus();
+  }
+  function effacer() {
+    const question = Object.assign(document.createElement("p"), { textContent: `Effacer définitivement « ${m.contenu.length > 150 ? m.contenu.slice(0, 150) + "…" : m.contenu} » ?` });
+    const { annuler } = saisir(li, question, "Oui, effacer", async (editeur) => {
+      await requete("DELETE", `/api/memoires/${m.id}`);
+      editeur.remove();
+      if (!$("#memoire .liste").children.length) remplir("memoire", [], "Plus rien dans ces résultats.");
+      etat("✓ Souvenir effacé");
+    });
+    annuler.focus();
+  }
+  return li;
+}
+
+function tache(t) {
+  const maj = (statut) => async () => {
+    await requete("PATCH", `/api/taches/${t.id}`, { statut });
+    await vues.taches();
+  };
+  const echeance = t.echeance?.slice(0, 10);
+  const li = ligne(
+    t.titre,
+    [t.projet, echeance, t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`, `priorité ${t.priorite}`].filter(Boolean).join(" · "),
+    ...(peut("ecriture") ? [["Terminée", maj("terminée")], [echeance ? "Reporter" : "Dater", reporter], ["Abandonner", maj("abandonnée")]] : []),
+  );
+  function reporter() {
+    const demain = new Date();
+    demain.setDate(demain.getDate() + 1);
+    const champ = Object.assign(document.createElement("input"), { type: "date", min: aujourdhui(), value: demain.toLocaleDateString("sv-SE"), required: true });
+    champ.setAttribute("aria-label", `Nouvelle date pour ${t.titre}`);
+    const { ok } = saisir(li, champ, "Changer la date", async () => {
+      await requete("PATCH", `/api/taches/${t.id}`, { echeance: champ.value });
+      const [a, m, j] = champ.value.split("-");
+      await vues.taches();
+      etat(`✓ « ${t.titre} » : ${j}/${m}/${a}`);
+    });
+    champ.before(Object.assign(document.createElement("span"), { textContent: t.titre }));
+    ok.focus();
+  }
+  return li;
+}
+
 const vues = {
   discuter() {},
   memoire() {},
   async taches() {
-    const maj = (id, statut) => async () => {
-      await requete("PATCH", `/api/taches/${id}`, { statut });
-      await vues.taches();
-    };
-    const taches = await json("GET", "/api/taches");
-    remplir(
-      "taches",
-      taches.map((t) =>
-        ligne(
-          t.titre,
-          [t.projet, t.echeance?.slice(0, 10), t.en_retard && "en retard", t.reports > 0 && `reportée ${t.reports} fois`, `priorité ${t.priorite}`].filter(Boolean).join(" · "),
-          ["Terminée", maj(t.id, "terminée")],
-          ["Abandonner", maj(t.id, "abandonnée")],
-        ),
-      ),
-      "Aucune tâche ouverte.",
-    );
+    remplir("taches", (await json("GET", "/api/taches")).map(tache), "Aucune tâche ouverte.");
   },
   async valider() {
     const decider = (id, approuver) => async () => {
@@ -81,6 +154,7 @@ function montrer(vue) {
 function sortir() {
   localStorage.removeItem("cle");
   messages.length = 0;
+  droits = [];
   for (const l of document.querySelectorAll(".liste")) l.replaceChildren();
   montrer("connexion");
 }
@@ -100,7 +174,7 @@ envoi("connexion", async (form) => {
 
 envoi("memoire", async (form) => {
   const trouves = await json("GET", `/api/memoires?requete=${encodeURIComponent(form.requete.value)}&limite=30`);
-  remplir("memoire", trouves.map((m) => ligne(m.contenu, [m.type, m.projet, m.origine, m.maj_le.slice(0, 10)].filter(Boolean).join(" · "))), "Rien trouvé.");
+  remplir("memoire", trouves.map(souvenir), "Rien trouvé.");
 });
 
 envoi("taches", async (form) => {
@@ -190,6 +264,7 @@ for (const b of document.querySelectorAll("nav [data-vue]")) b.addEventListener(
 $("#sortir").addEventListener("click", sortir);
 
 function entrer(moi) {
+  droits = moi.droits;
   $('[data-vue="valider"]').hidden = !moi.droits.includes("admin");
   montrer("discuter");
 }
