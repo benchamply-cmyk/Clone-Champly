@@ -61,6 +61,7 @@ function refuseSecrets(...texts: (string | undefined)[]) {
 }
 
 const JOURS_SANS_NOUVELLES = 14;
+const JOURS_PR_OUVERTE = 7;
 
 /** Ce qui cloche dans un projet « en cours ». Les autres statuts ne déclenchent rien, sauf les tâches en retard. */
 function alertes(p: Row): string[] {
@@ -69,6 +70,7 @@ function alertes(p: Row): string[] {
     p.taches_en_retard > 0 && `${p.taches_en_retard} tâche(s) en retard`,
     actif && !p.prochain_pas && "pas de prochain pas",
     actif && p.jours_sans_activite >= JOURS_SANS_NOUVELLES && `sans nouvelles depuis ${p.jours_sans_activite} jours`,
+    actif && p.pr_anciennes > 0 && `${p.pr_anciennes} PR ouverte(s) depuis plus de ${JOURS_PR_OUVERTE} jours`,
   ].filter((x): x is string => Boolean(x));
 }
 
@@ -259,10 +261,13 @@ export class Brain {
            (SELECT count(*)::int FROM taches t WHERE t.projet_id = p.id AND t.statut IN ('à faire','en cours')
               AND t.echeance < (now() AT TIME ZONE $1)::date) AS taches_en_retard,
            greatest(p.maj_le, (SELECT max(maj_le) FROM memoires m WHERE m.projet_id = p.id AND m.origine <> 'import-claude'),
-              (SELECT max(maj_le) FROM taches t WHERE t.projet_id = p.id)) AS activite
+              (SELECT max(maj_le) FROM taches t WHERE t.projet_id = p.id),
+              (SELECT max((d.etat->>'pousse')::timestamptz) FROM depots d WHERE d.projet_id = p.id)) AS activite,
+           (SELECT count(*)::int FROM depots d, jsonb_array_elements(d.etat->'pr') pr WHERE d.projet_id = p.id
+              AND NOT (pr->>'brouillon')::boolean AND (pr->>'le')::timestamptz < now() - make_interval(days => $2)) AS pr_anciennes
          FROM projets p) x
        ORDER BY array_position(ARRAY['en cours','idée','en pause','terminé'], x.statut), x.activite DESC`,
-      [this.timezone],
+      [this.timezone, JOURS_PR_OUVERTE],
     );
     return rows.map((p) => ({ ...p, alertes: alertes(p) }));
   }
@@ -273,14 +278,29 @@ export class Brain {
     if (!projet) throw new BrainError("Projet introuvable.", 404);
     const souvenirs = (types: string[], limite: number) =>
       this.db.query(`SELECT ${COLS} ${FROM} WHERE m.projet_id = $1 AND m.statut = 'active' AND m.type = ANY($2::text[]) ORDER BY m.maj_le DESC, m.id LIMIT $3`, [id, types, limite]);
-    const [taches, terminees, decisions, notes, conversations] = await Promise.all([
+    const [taches, depots, terminees, decisions, notes, conversations] = await Promise.all([
       this.tasks(projet.nom),
+      this.db.query("SELECT nom, etat, erreur, lu_le FROM depots WHERE projet_id = $1 ORDER BY nom", [id]),
       this.db.query("SELECT id, titre, maj_le FROM taches WHERE projet_id = $1 AND statut = 'terminée' ORDER BY maj_le DESC LIMIT 5", [id]),
       souvenirs(["décision"], 10),
       souvenirs(["fait", "préférence", "procédure", "note", "source"], 10),
       souvenirs(["conversation"], 20),
     ]);
-    return { ...projet, taches, terminees, decisions, notes, conversations };
+    return { ...projet, taches, depots, terminees, decisions, notes, conversations };
+  }
+
+  /** Remplace la liste des dépôts GitHub suivis par un projet. */
+  async setRepos(id: string, noms: string[]) {
+    await this.db.tx(async (sql) => {
+      if (!(await sql.query("SELECT id FROM projets WHERE id = $1 FOR UPDATE", [id])).length) throw new BrainError("Projet introuvable.", 404);
+      const voulus = noms.map((n) => n.toLowerCase());
+      await sql.query("DELETE FROM depots WHERE projet_id = $1 AND NOT (lower(nom) = ANY($2::text[]))", [id, voulus]);
+      for (const nom of noms) {
+        await sql.query("INSERT INTO depots (nom, projet_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [nom, id]);
+        const [d] = await sql.query("SELECT d.projet_id, p.nom FROM depots d JOIN projets p ON p.id = d.projet_id WHERE lower(d.nom) = lower($1)", [nom]);
+        if (d.projet_id !== id) throw new BrainError(`${nom} est déjà suivi dans « ${d.nom} ».`, 409);
+      }
+    });
   }
 
   /** Range un souvenir dans un projet, ou l'en sort (`null`). */

@@ -155,6 +155,19 @@ const champ = (nom, element) => {
   return label;
 };
 
+function depot(d) {
+  const lien = `https://github.com/${d.nom}`;
+  const le = (date) => date.slice(0, 10);
+  const e = d.etat ?? { pr: [], fusionnees: [], commits: [], issues: 0 };
+  return [
+    titre(`Code : ${d.nom}`),
+    ligneLiee(d.erreur ? `⚠ ${d.erreur}` : d.lu_le ? `${e.pr.length} PR ouverte(s), ${e.issues} ticket(s)` : "Pas encore lu", d.lu_le && `lu le ${new Date(d.lu_le).toLocaleString("fr-FR")}`, lien),
+    ...e.pr.slice(0, 10).map((x) => ligneLiee(x.titre, `PR n° ${x.numero} · ouverte le ${le(x.le)}${x.brouillon ? " · brouillon" : ""}`, `${lien}/pull/${x.numero}`)),
+    ...e.fusionnees.slice(0, 3).map((x) => ligneLiee(x.titre, `PR n° ${x.numero} · fusionnée le ${le(x.le)}`, `${lien}/pull/${x.numero}`)),
+    ...e.commits.slice(0, 3).map((x) => ligne(x.titre, `commit du ${le(x.le)}`)),
+  ];
+}
+
 async function ouvrirProjet(id) {
   const p = await json("GET", `/api/projets/${id}`);
   const recharger = () => ouvrirProjet(id);
@@ -163,7 +176,7 @@ async function ouvrirProjet(id) {
     [p.statut, p.but && `But : ${p.but}`, `Prochain pas : ${p.prochain_pas || "à définir"}`, ...p.alertes.map((a) => `⚠ ${a}`)].filter(Boolean).join("\n"),
     ["← Tous les projets", vues.projets],
     ["Copier pour Claude", copier],
-    ...(peut("ecriture") ? [["Coller un bilan", coller], ["Modifier", modifier]] : []),
+    ...(peut("ecriture") ? [["Coller un bilan", coller], ["Modifier", modifier], ["Dépôts GitHub", choisirDepots], ...(p.depots.length ? [["Relire GitHub", relire]] : [])] : []),
   );
   async function copier() {
     // Safari n'autorise la copie que si elle est demandée dès le clic : on lui donne une promesse.
@@ -185,6 +198,25 @@ async function ouvrirProjet(id) {
       etat("✓ Projet mis à jour");
     });
     pas.focus();
+  }
+  async function relire() {
+    etat("Lecture de GitHub…");
+    const { lus, erreurs } = await json("POST", `/api/projets/${id}/actualiser`);
+    await recharger();
+    etat(erreurs.length ? erreurs.join(" ; ") : `✓ ${lus} dépôt(s) relu(s)`);
+  }
+  function choisirDepots() {
+    const noms = Object.assign(document.createElement("textarea"), { value: p.depots.map((d) => d.nom).join("\n"), rows: 3, maxLength: 3000, placeholder: "proprietaire/depot" });
+    const champs = document.createElement("div");
+    champs.append(champ("Dépôts GitHub à suivre, un par ligne", noms));
+    saisir(tete, champs, "Enregistrer", async () => {
+      const depots = noms.value.split("\n").map((l) => l.trim()).filter(Boolean);
+      await requete("PUT", `/api/projets/${id}/depots`, { depots });
+      await recharger();
+      if (depots.length) await relire();
+      else etat("✓ Plus aucun dépôt suivi");
+    });
+    noms.focus();
   }
   function coller() {
     const texte = Object.assign(document.createElement("textarea"), { rows: 8, maxLength: 20000, required: true, placeholder: "Colle ici le bilan écrit par Claude" });
@@ -225,6 +257,7 @@ async function ouvrirProjet(id) {
   remplir("projets", [
     tete,
     ...bloc("Tâches ouvertes", p.taches.map((t) => tache(t, recharger))),
+    ...p.depots.flatMap(depot),
     ...bloc("Terminé récemment", p.terminees.map((t) => ligne(t.titre, t.maj_le.slice(0, 10)))),
     ...bloc("Décisions", p.decisions.map(souvenir)),
     ...bloc("À savoir", p.notes.map(souvenir)),

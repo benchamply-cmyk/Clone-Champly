@@ -3,6 +3,7 @@ import { buildApp } from "./app.js";
 import { Brain } from "./brain.js";
 import { config } from "./config.js";
 import { copieDuJour } from "./copie.js";
+import { actualiser, GitHub, lireCle } from "./github.js";
 import { ouvrirBase } from "./ouvrir.js";
 import { lireHeures, notifierMac, rappeler } from "./rappels.js";
 import { localEmbedder, noEmbedder } from "./embed.js";
@@ -27,6 +28,20 @@ if (config.backupDir) {
   // Toutes les heures : un ordinateur portable dort souvent, une minuterie de 24 h raterait des jours.
   setInterval(copier, 60 * 60_000).unref();
 }
+
+// GitHub, seulement si Ben a donné une clé : lecture au démarrage puis toutes les heures.
+const suivreCode = async () => {
+  try {
+    const cle = await lireCle();
+    if (!cle) return;
+    const { lus, erreurs } = await actualiser(db, new GitHub(cle));
+    if (lus || erreurs.length) app.log.info(`GitHub : ${lus} dépôt(s) lu(s), ${erreurs.length} en erreur`);
+  } catch (err) {
+    app.log.error(`Lecture de GitHub échouée : ${err instanceof Error ? err.message : err}`);
+  }
+};
+void suivreCode();
+setInterval(suivreCode, 60 * 60_000).unref();
 
 if (config.rappels && process.platform === "darwin") {
   const heures = lireHeures(config.rappels);

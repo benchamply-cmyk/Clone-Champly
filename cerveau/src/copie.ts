@@ -5,6 +5,7 @@ import type { Db, Row } from "./db.js";
 // Dans l'ordre des dépendances. Les clés d'accès n'en font pas partie : on en recrée sur la nouvelle machine.
 const TABLES = {
   projets: ["id", "nom", "but", "statut", "prochain_pas", "maj_le"],
+  depots: ["nom", "projet_id"],
   memoires: ["id", "type", "titre", "contenu", "projet_id", "tags", "origine", "source_url", "statut", "utilite", "empreinte", "cree_le", "maj_le"],
   historique: ["memoire_id", "action", "avant", "client", "le"],
   taches: ["id", "titre", "projet_id", "echeance", "priorite", "statut", "reports", "origine", "cree_le", "maj_le"],
@@ -32,7 +33,7 @@ export async function importer(db: Db, copie: Copie) {
       if (n) throw new Error(`Cette installation contient déjà des données (${table}) : rien n'a été importé.`);
     }
     for (const [table, cols] of Object.entries(TABLES)) {
-      const rows = copie[table as keyof typeof TABLES];
+      const rows = copie[table as keyof typeof TABLES] ?? []; // table absente des copies plus anciennes
       for (const row of rows) {
         const valeurs = cols.map((c) => (c === "avant" && row[c] ? JSON.stringify(row[c]) : row[c]));
         await sql.query(`INSERT INTO ${table} (${cols.join(",")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(",")})`, valeurs);

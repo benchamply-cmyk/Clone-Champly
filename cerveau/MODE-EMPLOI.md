@@ -1,10 +1,10 @@
-# BLC — Mode d'emploi de BenLeClone — v1.3 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.4 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.3** | 30/12/2026 | Version légère pour Mac |
+| **1.4** | 30/12/2026 | Version légère pour Mac |
 
-BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Tout reste sur ton Mac.
+BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Il démarre tout seul avec ta session.
 
@@ -79,7 +79,8 @@ L'onglet **Projets** montre où tu en es. Les projets « en cours » sont en hau
 
 - une tâche est en retard ;
 - un projet « en cours » n'a pas de prochain pas ;
-- un projet « en cours » n'a pas bougé depuis 14 jours.
+- un projet « en cours » n'a pas bougé depuis 14 jours ;
+- une PR attend depuis plus de 7 jours, si tu suis ton code (plus bas).
 
 Clique sur **Ouvrir** pour voir ses tâches, ses décisions et ses chats Claude, et sur **Modifier** pour changer son statut, son but ou son prochain pas. Mets « en pause » ce que tu ne suis pas en ce moment : cela calme les alertes.
 
@@ -93,6 +94,34 @@ BenLeClone ne se connecte pas à Claude : c'est toi qui fais passer les informat
 2. Travaille normalement. À la fin, écris `bilan` : Claude répond avec un résumé dans le bon format.
 3. Copie ce résumé, reviens dans le projet et clique sur **Coller un bilan**, puis **Vérifier**. BenLeClone montre ce qui va changer.
 4. Clique sur **Tout enregistrer**. Les tâches, les décisions et le prochain pas sont à jour.
+
+### Suivre ton code sur GitHub
+
+C'est facultatif et éteint par défaut. BenLeClone lit les titres des PR et des derniers commits, leurs dates et le nombre de tickets ouverts. Il ne lit pas ton code et ne modifie rien sur GitHub.
+
+**1. Crée une clé en lecture seule** sur [GitHub](https://github.com/settings/personal-access-tokens/new) :
+
+- **Resource owner** : ton compte. **Expiration** : 90 jours par exemple.
+- **Repository access** : **Only select repositories**, puis choisis tes dépôts.
+- **Permissions** : ajoute **Contents** et **Pull requests**, en **Read-only**. N'ajoute rien d'autre : « Metadata » se met tout seul.
+
+**2. Donne-la à BenLeClone.** La clé ne s'affiche pas quand tu la colles, c'est normal. Ne la colle nulle part ailleurs.
+
+```bash
+~/BenLeClone/benleclone github
+```
+
+**3. Choisis les dépôts** : Projets > **Ouvrir** > **Dépôts GitHub**, un par ligne, sous la forme `proprietaire/depot`. Un dépôt n'appartient qu'à un seul projet.
+
+BenLeClone relit GitHub au démarrage, puis toutes les heures quand le Mac est allumé. **Relire GitHub** le fait tout de suite. Du code envoyé sur GitHub compte comme une activité du projet, et **Copier pour Claude** inclut ces informations.
+
+**Pour arrêter**, lance cette commande, puis supprime la clé sur GitHub :
+
+```bash
+~/BenLeClone/benleclone github-oublier
+```
+
+La clé est rangée dans un fichier que seul ton compte Mac peut lire. Elle n'est pas dans les sauvegardes.
 
 ### Reprendre tes anciens chats Claude
 
@@ -232,6 +261,7 @@ Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de 
 | « Cette clé n'a pas le droit… » | Utilise une clé avec le bon droit (partie 6) |
 | « Le nom a déjà servi » | Choisis un autre nom de clé, par exemple « telephone2 » |
 | « BenLeClone est déjà ouvert » | Attends 10 secondes et relance la commande |
+| « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Il ne retrouve pas un souvenir | Essaie d'autres mots dans l'onglet Mémoire |
@@ -251,13 +281,14 @@ tail -20 ~/BenLeClone/journal.txt
 - **Lire Notion, Drive, tes mails ou ton agenda.**
 - **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
-- **Suivre l'avancée du code tout seul** : il ne lit pas GitHub.
+- **Voir si les tests d'une PR passent**, ni agir sur GitHub.
 - **Faire le bilan de ta semaine** ou trier la mémoire tout seul.
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |
 | 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
 | 1.2 | 30/12/2026 | Corriger et effacer un souvenir, reporter une tâche depuis la page |
 | 1.1 | 30/12/2026 | Commande de mise à jour plus courte |

@@ -117,6 +117,8 @@ Droits : `lecture`, `ecriture`, `admin`.
 | GET, PUT | `/api/projets` `{nom, but?, statut?, prochain_pas?}` | lecture, ecriture |
 | GET | `/api/projets/:id`, `/api/projets/:id/fiche` (texte à coller dans Claude) | lecture |
 | PUT | `/api/memoires/:id/projet` `{projet \| null}` | ecriture |
+| PUT | `/api/projets/:id/depots` `{depots: ["proprietaire/depot"]}` | ecriture |
+| POST | `/api/projets/:id/actualiser` (relit GitHub) | ecriture |
 | POST | `/api/bilan` `{texte, projet?, appliquer?}` ; sans `appliquer`, montre seulement | ecriture |
 | GET, POST | `/api/taches` `{titre, projet?, echeance?, priorite?}` | lecture, ecriture |
 | PATCH | `/api/taches/:id` `{statut?, echeance?, priorite?}` | ecriture |

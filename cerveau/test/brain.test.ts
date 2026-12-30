@@ -14,6 +14,7 @@ import { Brain } from "../src/brain.js";
 import { copieDuJour, exporter, importer } from "../src/copie.js";
 import { embarquee, migrate, postgres, type Db } from "../src/db.js";
 import { noEmbedder, type Embedder } from "../src/embed.js";
+import { actualiser, GitHub, nomDepot, verifierCle } from "../src/github.js";
 import { importClaude, lireExport, morceaux } from "../src/import-claude.js";
 import { ordreDirect, ordrePas, ordreTache } from "../src/ordres.js";
 import { etiquette, lireBilan, projetCite } from "../src/projets.js";
@@ -462,4 +463,57 @@ test("mode d'emploi : 9 parties, versions cohérentes, commandes réelles, page 
   assert.equal(page.status, 200);
   const html = await page.text();
   for (let i = 1; i <= 10; i++) assert.ok(html.includes(`id="p${i}"`) && html.includes(`href="#p${i}"`));
+});
+
+test("GitHub : lecture seule, activité et alertes du projet, erreurs claires, clé hors des copies", async () => {
+  const vus: string[] = [];
+  let panne = 0;
+  const faux = createServer((req, res) => {
+    vus.push(`${req.method} ${req.headers.authorization}`);
+    if (panne) return void res.writeHead(panne).end("{}");
+    const u = req.url!;
+    const pr = (number: number, plus = {}) => ({ number, title: `PR ${number}`, draft: false, created_at: "2026-01-01T00:00:00Z", merged_at: null, ...plus });
+    if (u.startsWith("/repos/ben/vide/commits")) return void res.writeHead(409).end("{}");
+    const corps = u.includes("/commits")
+      ? [{ commit: { message: "Ajout du mât\n\ndétails", committer: { date: "2026-02-01T00:00:00Z" } } }]
+      : u.includes("state=open") ? [pr(3), pr(4, { draft: true })]
+      : u.includes("state=closed") ? [pr(1, { merged_at: "2026-01-02T00:00:00Z" }), pr(2)]
+      : { pushed_at: new Date().toISOString(), open_issues_count: 5 };
+    res.end(JSON.stringify(corps));
+  });
+  await new Promise<void>((ok) => faux.listen(0, "127.0.0.1", ok));
+  const g = new GitHub("cle-test", `http://127.0.0.1:${(faux.address() as any).port}`);
+  try {
+    const { data: p } = await call("claude", "PUT", "/api/projets", { nom: "Code", prochain_pas: "x" });
+    await db.query("UPDATE projets SET maj_le = now() - interval '30 days' WHERE id = $1", [p.id]);
+    const lu = async () => (await call("lecteur", "GET", `/api/projets/${p.id}`)).data;
+    assert.deepEqual((await lu()).alertes, ["sans nouvelles depuis 30 jours"]);
+    const choisir = (depots: string[], qui = "claude", id = p.id) => call(qui, "PUT", `/api/projets/${id}/depots`, { depots });
+    assert.equal((await choisir(["ben/site"], "lecteur")).status, 403);
+    assert.equal((await choisir(["pas un depot"])).status, 400);
+    assert.equal((await choisir(["https://github.com/ben/site.git", "ben/vide"])).status, 200);
+    assert.deepEqual(await actualiser(db, g, p.id), { lus: 2, erreurs: [] });
+    const apres = await lu();
+    assert.deepEqual(apres.alertes, ["2 PR ouverte(s) depuis plus de 7 jours"]); // une par dépôt, sans les brouillons
+    assert.deepEqual([apres.jours_sans_activite, apres.depots[0].etat.issues, apres.depots[0].etat.commits[0].titre], [0, 3, "Ajout du mât"]);
+    assert.deepEqual(apres.depots[0].etat.fusionnees.map((x: any) => x.numero), [1]);
+    assert.deepEqual(apres.depots[1].etat.commits, []);
+    const fiche = await (await fetch(`${url}/api/projets/${p.id}/fiche`, { headers: { authorization: `Bearer ${keys.lecteur}` } })).text();
+    assert.match(fiche, /Code \(ben\/site\) :\n- PR n° 3 ouverte le 01\/01\/2026 : PR 3/);
+    assert.ok(vus.every((v) => v === "GET Bearer cle-test"));
+
+    panne = 401;
+    assert.match((await actualiser(db, g)).erreurs[0], /refusée ou expirée/);
+    assert.equal((await lu()).depots[0].etat.issues, 3); // l'état précédent reste
+    const { data: q } = await call("claude", "PUT", "/api/projets", { nom: "Autre code" });
+    assert.equal((await choisir(["Ben/Site"], "claude", q.id)).status, 409);
+    const copie = JSON.stringify(await exporter(db));
+    assert.match(copie, /ben\/site/);
+    assert.doesNotMatch(copie, /cle-test/);
+    assert.equal((await choisir([])).data.depots.length, 0);
+  } finally {
+    faux.close();
+  }
+  for (const n of ["ben/..", "ben/a/b", "a b/c", "../x"]) assert.throws(() => nomDepot(n), /pas un dépôt/);
+  assert.throws(() => verifierCle("ghp_" + "a".repeat(36)), /github_pat_/);
 });
