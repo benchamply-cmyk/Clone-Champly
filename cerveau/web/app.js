@@ -350,8 +350,9 @@ const vues = {
   async referentiel() {
     const docs = await json("GET", "/api/documents");
     const dossier = docs.find((d) => d.chemin === "fourni/dossier-projet.md");
+    const reperes = ["fourni/commandes.md", "fourni/skills.md"].map((c) => docs.find((d) => d.chemin === c)).filter(Boolean);
     const groupe = (nom, genre) => {
-      const siens = docs.filter((d) => d.genre === genre && d !== dossier);
+      const siens = docs.filter((d) => d.genre === genre && d !== dossier && !reperes.includes(d));
       return siens.length ? [titre(nom), ...siens.map((d) => ligne(d.titre, d.erreur ? `⚠ ${d.erreur}` : d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : [];
     };
     const relire = async () => {
@@ -361,7 +362,7 @@ const vues = {
     };
     remplir("referentiel", [
       ligne("Les documents que Ben Le Clone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
-      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que Ben Le Clone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)])] : []),
+      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que Ben Le Clone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)]), ...reperes.map((d) => ligne(d.titre, d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : []),
       ...groupe("Skills", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),

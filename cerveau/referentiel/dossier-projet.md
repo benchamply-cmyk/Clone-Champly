@@ -1,10 +1,10 @@
-# BLC — Dossier du projet — v1.2 — INT
+# BLC — Dossier du projet — v1.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.2** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
+| **1.3** | 30/12/2026 | Ce qu'est Ben Le Clone, ce qu'il fait, ce qu'il fera, et ses skills |
 
-Ce dossier est la seule liste de référence : si un autre document dit autre chose, c'est celui-ci qui compte.
+Ce dossier est la référence pour les fonctions : si un autre document dit autre chose, c'est celui-ci qui compte.
 
 ## 1. En clair
 
@@ -59,6 +59,7 @@ Elles sont dans cette version du programme. Pour en profiter, le Mac doit être 
 - Routines : chaque jour, chaque jour ouvré, chaque semaine ou chaque mois.
 - Tâches automatiques pour les projets « en cours » : pas de prochain pas, 14 jours sans activité, PR qui attend.
 - Annuler ses dernières actions, pendant 24 heures.
+- Raccourcis comme `/t` ou `/jour`, et les tiens.
 
 ### Projets
 
@@ -100,46 +101,13 @@ Elles sont dans cette version du programme. Pour en profiter, le Mac doit être 
 
 ## 4. Ce que tu peux lui écrire
 
-Dans l'onglet Discuter. Remplace les exemples par les tiens.
-
-| Tu écris | Il fait |
-|---|---|
-| `Retiens que Léa préfère les réunions le matin` | Garde un souvenir |
-| `Retiens cette décision : on garde ce nom #Flemme` | Garde une décision, dans un projet |
-| `Tâche : appeler Léa pour demain` | Ajoute une tâche datée |
-| `Chaque lundi : préparer la semaine` | Crée une routine |
-| `Mes routines ?` | Liste tes routines |
-| `Prochain pas de Flemme : envoyer le devis` | Met à jour le projet |
-| `Point du jour` | Montre le retard, le jour même et les projets |
-| `Par quoi je commence ?` | Choisit la première tâche, avec sa raison |
-| `Bilan de la semaine` | Résume les 7 derniers jours |
-| `Vérifie mes infos` | Montre les écarts entre tes sources |
-| `Vérifie que le lancement est prévu le 12 mars` | Dit quelles sources confirment ou contredisent |
-| `Skills ?` | Liste ses skills |
-| `Montre Préparer une réunion` | Affiche un skill ou un document |
-| `Lance Préparer une réunion pour Flemme` | Transforme ses étapes en tâches |
-| `Annule` | Défait ta dernière action |
-
-`Mes tâches ?`, `Mes projets ?`, `Où en est Flemme ?` ou toute autre question : il montre ce qu'il trouve.
+Toutes les phrases, les raccourcis comme `/t` ou `/jour`, et les commandes du Terminal sont dans « Commandes et raccourcis ». Écris `/` dans Discuter pour voir tes raccourcis.
 
 ## 5. Les skills
 
-Huit méthodes sont livrées. Lancer un skill ajoute ses étapes à tes tâches, avec leurs dates.
+Neuf méthodes sont livrées : Démarrer un projet, Clore un projet, Préparer une réunion, Prendre une décision, Débloquer une tâche, Revue de la semaine, Publier une version, Trier des documents et Amélioration continue.
 
-| N° | Skill | Quand s'en servir | Étapes |
-|---|---|---|---|
-| S1 | Démarrer un projet | Tu as une idée à cadrer | 6 |
-| S2 | Clore un projet | C'est fini, ou tu arrêtes | 6 |
-| S3 | Préparer une réunion | Avant un rendez-vous qui doit décider | 5 |
-| S4 | Prendre une décision | Tu hésites entre plusieurs options | 5 |
-| S5 | Débloquer une tâche | Tu la reportes depuis longtemps | 4 |
-| S6 | Revue de la semaine | Le vendredi | 6 |
-| S7 | Publier une version | Avant de mettre en ligne un site ou une app | 7 |
-| S8 | Trier des documents | Un dossier devient illisible | 7 |
-
-**Ajouter le tien :** un fichier `.md` avec des lignes à cocher, dans ton dossier `documents` (mode d'emploi, partie 3). Aucun code à écrire.
-
-**Aucun autre skill n'est prévu pour l'instant.** Les nouveautés à venir sont des fonctions, listées en partie 6.
+Le catalogue, le choix du bon skill et la façon d'en créer un sont dans « Skills de Ben Le Clone ». Les pistes de nouveaux skills, non décidées, sont dans « Amélioration continue ».
 
 ### Les fiches qu'il consulte
 
@@ -207,6 +175,9 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 | Tu veux… | Ouvre |
 |---|---|
 | Savoir ce que Ben Le Clone fait ou fera | Ce dossier |
+| Lui donner un ordre, ou créer un raccourci | « Commandes et raccourcis », onglet **Référentiel** |
+| Choisir, lancer ou créer un skill | « Skills de Ben Le Clone », onglet **Référentiel** |
+| Le faire progresser | « Amélioration continue », onglet **Référentiel** |
 | Savoir comment faire quelque chose | Le mode d'emploi, onglet **Aide** |
 | Connaître l'ordre des travaux et les risques | Le plan d'action, onglet **Référentiel** |
 | Installer sur un serveur, ou utiliser l'API | `cerveau/README.md` |
@@ -216,6 +187,7 @@ Ne sont pas prévus non plus : la connexion directe à Claude, la suppression de
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.3 | 30/12/2026 | Raccourcis, neuvième skill ; les phrases et le catalogue des skills ont leur propre document |
 | 1.2 | 30/12/2026 | Nom « Ben Le Clone », identité visuelle, choix pour l'étape 3 et l'agenda |
 | 1.1 | 30/12/2026 | Dépôt GitHub renommé |
 | 1.0 | 30/12/2026 | Première version |

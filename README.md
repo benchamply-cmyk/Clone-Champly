@@ -14,6 +14,9 @@ et le vocabulaire.
 | Pour | Document |
 |---|---|
 | S'en servir | [Mode d'emploi](cerveau/MODE-EMPLOI.md) |
+| Lui donner un ordre | [Commandes et raccourcis](cerveau/referentiel/commandes.md) |
+| Choisir ou créer un skill | [Skills](cerveau/referentiel/skills.md) |
+| Le faire progresser | [Amélioration continue](cerveau/referentiel/competences/amelioration-continue.md) |
 | Connaître l'ordre des travaux | [Plan d'action](cerveau/referentiel/plan-action.md) |
 | Installer, utiliser l'API | [`cerveau/README.md`](cerveau/README.md) |
 | Compiler et envoyer l'app iPhone | [`ios/README.md`](ios/README.md) |

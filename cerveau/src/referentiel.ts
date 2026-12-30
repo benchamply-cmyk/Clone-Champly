@@ -39,7 +39,7 @@ export function decrire(chemin: string, contenu: string) {
   const titre = contenu.match(/^#\s+(.+)$/m)?.[1].trim().replace(/^\S{2,6} — (.+?) — v[\d.]+ — (?:INT|EXT)\b.*$/, "$1") ?? basename(chemin, extname(chemin)).replace(/[-_]+/g, " ");
   const resume = contenu.split(/\n\s*\n/).map((b) => b.trim()).find((b) => b && !/^([#|>`-]|\*\s|\d+\.)/.test(b)) ?? "";
   const genre = etapes(contenu).length ? "compétence" : chemin.startsWith("fourni/") ? "connaissance" : "document";
-  return { titre: titre.slice(0, 200), resume: resume.replace(/\s+/g, " ").replaceAll("**", "").slice(0, 300), genre };
+  return { titre: titre.slice(0, 200), resume: resume.replace(/\s+/g, " ").replaceAll("**", "").replaceAll("`", "").slice(0, 300), genre };
 }
 
 /** Coupe un texte par titres, puis par paragraphes : chaque passage se comprend seul. */

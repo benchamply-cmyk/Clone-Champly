@@ -6,6 +6,7 @@ import { lancer, ordreLancer, ordreMontrer, reconnaitre, repondre } from "./comp
 import type { Row } from "./db.js";
 import { ordreAnnuler, ordreDirect, ordrePas, ordreTache } from "./ordres.js";
 import { etiquette, ligneProjet, norm, point, projetCite } from "./projets.js";
+import { deplier } from "./raccourcis.js";
 import type { Referentiel } from "./referentiel.js";
 import type { Sauvegardes } from "./sauvegarde.js";
 import { schemas } from "./schemas.js";
@@ -61,7 +62,13 @@ export class Agent {
   ) {}
 
   async *discuter(historique: Message[], client: Client, signal: AbortSignal): AsyncGenerator<Evenement> {
-    const question = historique.at(-1)!.content;
+    const demandee = await deplier(historique.at(-1)!.content, this.moyens.ref);
+    if ("liste" in demandee) {
+      yield { type: "texte", texte: demandee.liste };
+      yield { type: "fin" };
+      return;
+    }
+    const question = demandee.phrase;
     const iso = new Date().toLocaleDateString("sv-SE", { timeZone: this.timezone });
     const projets = await this.brain.projects();
     const { texte: sansProjet, projet } = etiquette(question, projets);

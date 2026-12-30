@@ -1,14 +1,18 @@
-# BLC — Mode d'emploi de Ben Le Clone — v2.5 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v2.6 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.5** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.6** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
 
 **Ce qu'il sait faire, ce qui est prévu et le sens des mots :** onglet **Référentiel**, « Dossier du projet », en haut de la liste.
+
+**Aller plus vite :** écris `/` dans Discuter pour voir tes raccourcis. `/t appeler Léa demain` ajoute une tâche, `/jour` donne le point du jour. Tout est dans « Commandes et raccourcis », onglet **Référentiel**, avec la façon de créer les tiens.
+
+**Quelque chose coince ?** Note-le avec `/a` et ta remarque. Une fois par mois, `/lance amélioration continue` t'aide à choisir quoi corriger.
 
 **À savoir :** seule une ligne qui commence par **✓** prouve que quelque chose a été enregistré.
 
@@ -129,7 +133,7 @@ La tâche apparaît le jour venu. Si la précédente n'est pas finie, il n'en aj
 
 ### Skills : ses listes d'étapes
 
-Ben Le Clone connaît huit méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Skills ?` pour la liste.
+Ben Le Clone connaît neuf méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Skills ?` pour la liste. Le document « Skills de Ben Le Clone » aide à choisir.
 
 `Lance Préparer une réunion pour Flemme` ajoute chaque étape à tes tâches, avec ses dates. Tu peux aussi cliquer sur **Lancer** dans l'onglet Référentiel. La relancer n'ajoute pas les étapes encore ouvertes.
 
@@ -473,6 +477,7 @@ Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « D
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.6 | 30/12/2026 | Raccourcis comme `/t` ou `/jour`, et les tiens. Documents « Commandes et raccourcis », « Skills de Ben Le Clone » et « Amélioration continue », qui est aussi un neuvième skill |
 | 2.5 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
 | 2.4 | 30/12/2026 | Nouvelle adresse du dépôt GitHub, et explication de l'erreur 404 |
 | 2.3 | 30/12/2026 | « Dossier du projet » : toutes les fonctions, les skills et le vocabulaire au même endroit. Les listes d'étapes s'appellent « skills ». Les documents du référentiel s'affichent mis en page, avec leurs tableaux |

@@ -138,6 +138,7 @@ async function catalogue(ref?: Referentiel): Promise<string> {
     "• Par quoi je commence ?",
     "• Annule (ta dernière action)",
     "• Vérifie mes infos, ou : Vérifie que …",
+    "• Raccourcis : écris « / » pour les voir",
     "• Mes routines ?, et pour en créer une : Chaque lundi : …",
     "",
     ...bloc("Mes skills : des listes d'étapes, qui deviennent des tâches", docs.filter((d) => d.genre === "compétence" && !d.erreur).map((d) => d.titre), 40),
