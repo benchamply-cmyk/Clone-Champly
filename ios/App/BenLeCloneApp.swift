@@ -41,6 +41,7 @@ struct EcranVerrouille: View {
     let verrou: Verrou
     var body: some View {
         VStack(spacing: 16) {
+            Image("AvatarDuo").accessibilityHidden(true)
             Image("Symbole").accessibilityHidden(true)
             Text("Ben Le Clone est verrouillé")
             Button("Déverrouiller") { Task { await verrou.demander() } }.buttonStyle(.borderedProminent)

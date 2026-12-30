@@ -3,6 +3,8 @@
   <img src="identite/horizontal-fond-clair.svg" alt="Ben Le Clone" width="420" />
 </picture>
 
+<img src="identite/avatars/duo-entier.svg" alt="Ben et son clone" width="320" />
+
 # Ben Le Clone
 
 Mémoire numérique personnelle de Ben, hébergée sur son serveur et accessible depuis tous ses outils. Tout tourne en local, modèle de langage compris.

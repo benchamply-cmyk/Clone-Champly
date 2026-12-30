@@ -3,21 +3,27 @@
 <meta charset="utf-8" />
 <title>Ben Le Clone</title>
 <style>
-  :root { color-scheme: light dark; --bord: light-dark(#767F9F, #7580AB); --surface: light-dark(#FFFFFF, #1A2147); }
-  html { background: light-dark(#EEF1F8, #0F1430); color: light-dark(#0F1430, #EEF1F8); }
-  ::placeholder { color: light-dark(#5B6485, #A9B3D3); opacity: 1; }
-  header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 700; }
+  /* Valeurs de identite/tokens.json */
+  :root { color-scheme: light dark; --fond: light-dark(#eef1f8, #0f1430); --surface: light-dark(#ffffff, #1a2147); --surface-creuse: light-dark(#dfe5f2, #0a0e24); --texte: light-dark(#0f1430, #eef1f8); --discret: light-dark(#535c7c, #a9b3d3); --lien: light-dark(#2747c7, #86acff); --focus: light-dark(#2747c7, #86acff); --trait: light-dark(#c9d0e4, #333c6b); --bord: light-dark(#767f9f, #7580ab); --action: #f5522d; --action-survol: #ff6a47; --action-texte: #0f1430; --action-tranche: #a92f10; --erreur: light-dark(#a3123f, #ff9db0); }
+  html { background: var(--fond); color: var(--texte); }
   body { width: 340px; margin: 0; padding: 12px; font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 700; font-size: 16px; }
+  header img { width: 40px; height: 40px; border-radius: 999px; }
   form { display: grid; gap: 8px; margin-bottom: 12px; }
-  input, textarea, select, button { font: inherit; padding: 7px; box-sizing: border-box; width: 100%; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: inherit; }
-  button { background: #F5522D; border-color: #F5522D; color: #0F1430; font-weight: 700; cursor: pointer; }
+  input, textarea, select, button { font: inherit; padding: 8px 10px; box-sizing: border-box; width: 100%; border: 1px solid var(--bord); border-radius: 10px; background: var(--surface); color: inherit; }
+  button { background: var(--action); border-color: var(--action); color: var(--action-texte); font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--action-tranche); }
+  button:hover { background: var(--action-survol); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--action-tranche); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  ::placeholder { color: var(--discret); opacity: 1; }
+  a { color: var(--lien); }
   textarea { min-height: 80px; resize: vertical; }
   ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
-  li { padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); overflow-wrap: anywhere; }
-  small { opacity: .7; }
+  li { padding: 8px 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
+  small { color: var(--discret); }
   #etat { min-height: 1.4em; }
 </style>
-<header><img src="icone-48.png" width="28" height="28" alt="" />Ben Le Clone</header>
+<header><img src="avatar-clone.svg" alt="" />Ben Le Clone</header>
 <form id="retenir">
   <textarea id="contenu" aria-label="À retenir" placeholder="À retenir…" maxlength="8000" required></textarea>
   <input id="projet" aria-label="Projet" placeholder="Projet (facultatif)" maxlength="200" />

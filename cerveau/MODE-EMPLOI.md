@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de Ben Le Clone — v2.3 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v2.4 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.3** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **2.4** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -470,6 +470,7 @@ La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétence
 
 | Version | Date | Changements |
 |---|---|---|
+| 2.4 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |
 | 2.3 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
 | 2.2 | 30/12/2026 | Sauvegarde chiffrée vers Google Drive et un disque externe, documents compris, avec essai et restauration |
 | 2.1 | 30/12/2026 | Modifier une tâche, annuler ses dernières actions, notification du bilan le vendredi |

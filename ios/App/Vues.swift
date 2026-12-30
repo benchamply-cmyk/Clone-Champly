@@ -39,6 +39,26 @@ struct Accueil: View {
     }
 }
 
+/// Écran sans contenu : le clone fait patienter.
+struct VueVide: View {
+    let titre: String
+    let detail: String
+    init(_ titre: String, detail: String = "") {
+        self.titre = titre
+        self.detail = detail
+    }
+    var body: some View {
+        ContentUnavailableView {
+            VStack(spacing: 12) {
+                Image("AvatarClone").clipShape(Circle()).accessibilityHidden(true)
+                Text(titre)
+            }
+        } description: {
+            if !detail.isEmpty { Text(detail) }
+        }
+    }
+}
+
 // MARK: - Tâches
 
 struct VueTaches: View {
@@ -49,7 +69,7 @@ struct VueTaches: View {
     var body: some View {
         NavigationStack {
             List(magasin.vue.tachesTriees) { LigneTache(tache: $0) { aDater = $0 } }
-                .overlay { if magasin.vue.taches.isEmpty { ContentUnavailableView("Aucune tâche ouverte", systemImage: "checkmark.circle") } }
+                .overlay { if magasin.vue.taches.isEmpty { VueVide("Aucune tâche ouverte") } }
                 .refreshable { await magasin.synchroniserMaintenant() }
                 .navigationTitle("Tâches")
                 .toolbar { Button("Ajouter une tâche", systemImage: "plus") { ajout = true } }
@@ -173,7 +193,7 @@ struct VueMemoire: View {
             }
             .overlay {
                 if trouves.isEmpty {
-                    if requete.isEmpty { ContentUnavailableView("Rien en mémoire", systemImage: "brain") } else { ContentUnavailableView.search(text: requete) }
+                    if requete.isEmpty { VueVide("Rien en mémoire") } else { ContentUnavailableView.search(text: requete) }
                 }
             }
             .navigationDestination(for: String.self) { DetailSouvenir(id: $0) }
@@ -276,7 +296,7 @@ struct VueProjets: View {
                     }
                 }
             }
-            .overlay { if magasin.vue.projets.isEmpty { ContentUnavailableView("Aucun projet", systemImage: "folder", description: Text("Tes projets arrivent du Mac à la première synchronisation.")) } }
+            .overlay { if magasin.vue.projets.isEmpty { VueVide("Aucun projet", detail: "Tes projets arrivent du Mac à la première synchronisation.") } }
             .navigationDestination(for: String.self) { DetailProjet(nom: $0) }
             .refreshable { await magasin.synchroniserMaintenant() }
             .navigationTitle("Projets")

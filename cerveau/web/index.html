@@ -9,41 +9,32 @@
 <meta name="theme-color" content="#0F1430" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 760px; height: 100dvh; display: flex; flex-direction: column; }
-  nav { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--trait); overflow-x: auto; }
-  nav button { border-color: transparent; background: none; white-space: nowrap; }
-  nav button[aria-current="page"] { background: var(--nuit); color: var(--brume); box-shadow: inset 0 -3px var(--corail); }
-  form > button:not([type="button"]) { background: var(--corail); border-color: var(--corail); color: var(--nuit); font-weight: 700; }
-  #connexion { justify-content: center; }
-  #connexion h1 { margin: 0; font-size: 3.5rem; }
-  #connexion img { width: 96px; height: 96px; }
-  nav a { padding: 10px 12px; align-self: center; }
-  button, input, textarea { font: inherit; padding: 10px 12px; }
+  body { margin: 0 auto; max-width: 820px; height: 100dvh; display: flex; flex-direction: column; }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; gap: 12px; }
-  [hidden] { display: none !important; }
-  .liste { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; }
-  .liste > li { padding: 10px 0; border-bottom: 1px solid var(--trait); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .liste > li.user { font-weight: 700; padding-left: 12px; border-left: 4px solid var(--corail); }
-  form { display: flex; gap: 8px; }
+  section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--espace-3); gap: var(--espace-3); }
+  .liste { flex: 1; overflow: auto; }
+  #connexion { overflow: auto; }
+  #connexion.accueil form { width: min(100%, 420px); }
+  #connexion h1 { font: var(--affiche); }
+  /* L'accueil s'efface dès le premier message. */
+  #discuter .liste:empty { display: none; }
+  #discuter .liste:not(:empty) + .accueil { display: none; }
+  #discuter .accueil { flex: 1; min-height: 0; overflow: auto; }
+  form { display: flex; gap: var(--espace-2); }
+  form > input, form > textarea { flex: 1; min-width: 0; }
   #taches > form { flex-wrap: wrap; }
   #taches > form > input[name="titre"] { flex: 1 1 100%; }
-  form > input, form > textarea { flex: 1; min-width: 0; }
-  small { color: var(--discret); display: block; font-weight: 400; }
-  li button { margin: 6px 6px 0 0; padding: 6px 10px; }
   li form { flex-wrap: wrap; align-items: center; }
   li form > textarea, li form > p, li form > span, li form > div { flex: 1 1 100%; margin: 0; }
   li form > input { flex: 0 1 auto; }
   li form button { margin: 0; }
-  li form > div { display: grid; gap: 8px; }
-  label { display: grid; gap: 2px; }
-  select { font: inherit; padding: 10px 12px; max-width: 100%; }
-  .liste h2 { font-size: 1.6rem; margin: 8px 0 0; }
-  footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 8px; min-height: 2em; }
-  #annuler { padding: 6px 10px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li form > div { display: grid; gap: var(--espace-2); }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-2); padding: 0 var(--espace-3) var(--espace-3); min-height: 48px; }
+  #annuler { padding: 5px 11px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 480px) { #connexion h1 { font: var(--titre-1); } }
 </style>
-<nav hidden>
+<nav class="onglets" hidden>
+  <img src="/icone.svg" alt="" />
   <button data-vue="discuter">Discuter</button>
   <button data-vue="projets">Projets</button>
   <button data-vue="memoire">Mémoire</button>
@@ -54,14 +45,19 @@
   <button id="sortir">Sortir</button>
 </nav>
 <main>
-  <section id="connexion" hidden>
-    <img src="/icone.svg" alt="" />
-    <h1>Ben Le Clone</h1>
+  <section id="connexion" class="accueil" hidden>
+    <img src="/avatar-duo.svg" alt="Ben et son clone" />
+    <h1 class="curseur">Ben Le Clone</h1>
     <form><input name="cle" type="password" aria-label="Clé d'accès" placeholder="Clé blc_…" autocomplete="current-password" required /><button>Entrer</button></form>
     <p><a href="/mode-emploi">Mode d'emploi</a></p>
   </section>
   <section id="discuter" hidden>
     <ul class="liste" aria-live="polite"></ul>
+    <div class="accueil">
+      <img src="/avatar-duo.svg" alt="" />
+      <h2 class="curseur">Salut Ben</h2>
+      <p>Pose une question à ta mémoire, ou écris <code>Retiens que…</code> ou <code>Tâche : … pour demain</code>.</p>
+    </div>
     <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire…" maxlength="20000" required></textarea><button>Envoyer</button></form>
   </section>
   <section id="projets" hidden>
