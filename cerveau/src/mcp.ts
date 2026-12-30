@@ -3,7 +3,7 @@ import type { Client } from "./auth.js";
 import { BrainError, type Brain } from "./brain.js";
 import { brainTools } from "./tools.js";
 
-const INSTRUCTIONS = `BenLeClone est la mémoire numérique de Ben, commune à tous ses outils et projets.
+const INSTRUCTIONS = `Ben Le Clone est la mémoire numérique de Ben, commune à tous ses outils et projets.
 - Au début d'un travail, appelle contexte (avec le projet si tu le connais), puis chercher avant de demander à Ben une information qu'il a pu déjà donner.
 - Enregistre avec retenir ce qui est durable et dit ou validé par Ben : décision, préférence, fait, procédure, source. Une idée par souvenir. Pas de transcription.
 - Si retenir signale des souvenirs proches, corrige l'ancien au lieu d'accumuler ; en cas de contradiction, demande à Ben.

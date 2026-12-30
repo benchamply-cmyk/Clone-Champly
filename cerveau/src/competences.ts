@@ -14,7 +14,7 @@ export type Demande = "liste" | "jour" | "semaine" | "commencer" | "routines" | 
 const AFFIRMATION = /^\s*vérifie(?:r)?\s*(?:que\s+|qu['’]\s*|si\s+|:\s*)(\S[\s\S]*)$/i;
 export function reconnaitre(question: string): Demande | null {
   const q = norm(question);
-  if (/^(mes |tes |les |quelles sont tes )?(competences|procedures)( disponibles)?$|^que sais tu faire$/.test(q)) return "liste";
+  if (/^(mes |tes |les |quelles sont tes )?(competences|skills|procedures)( disponibles)?$|^que sais tu faire$/.test(q)) return "liste";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?(point du jour|brief( du (jour|matin))?)$/.test(q)) return "jour";
   if (/^(fais |fais moi |donne moi )?(le |mon |un )?bilan (de |de la |de ma )?semaine$|^(mon )?bilan hebdo(madaire)?$|^(fais |fais moi )?(la |ma )?revue (de |de la |de ma )?semaine$/.test(q)) return "semaine";
   if (/^par quoi (je |dois je )?commence(r)?( aujourd hui)?$|^(que|qu est ce que je) (dois je )?(fais je |fais |faire )(maintenant|aujourd hui|en premier)$|^(mes |quelles sont mes )?priorites( du jour)?$/.test(q)) return "commencer";
@@ -133,14 +133,20 @@ async function catalogue(ref?: Referentiel): Promise<string> {
   const docs = (await ref?.liste()) ?? [];
   return [
     "Je sais faire :",
+    "• Mes tâches ?, Planning ?, puis Applique le planning",
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",
+    "• Mes chats ?, Lis le chat 1, Ajoute les tâches du chat 1",
+    "• Crée un plan d'action, un planning, un audit, une fiche projet, un compte rendu ou un document",
+    "• Audit, ou : Audit de … (un projet ou un document)",
+    "• Corrige … (un document)",
     "• Annule (ta dernière action)",
     "• Vérifie mes infos, ou : Vérifie que …",
+    "• Raccourcis : écris « / » pour les voir",
     "• Mes routines ?, et pour en créer une : Chaque lundi : …",
     "",
-    ...bloc("Et lancer ces listes d'étapes, qui deviennent des tâches", docs.filter((d) => d.genre === "compétence" && !d.erreur).map((d) => d.titre), 40),
+    ...bloc("Mes skills : des listes d'étapes, qui deviennent des tâches", docs.filter((d) => d.genre === "compétence" && !d.erreur && !d.remplace_par).map((d) => d.titre), 40),
     "Pour en lancer une : « Lance Préparer une réunion pour Flemme ». Pour la lire d'abord : « Montre Préparer une réunion ».",
   ].join("\n");
 }

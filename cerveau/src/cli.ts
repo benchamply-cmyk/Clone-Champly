@@ -13,7 +13,7 @@ import { ouvrirBase } from "./ouvrir.js";
 import { notifierMac, resume } from "./rappels.js";
 import { adresseLocale, lierIphone, montrerQr } from "./synchro.js";
 import { noEmbedder } from "./embed.js";
-import { importClaude, lireExport, lireFiche } from "./import-claude.js";
+import { garderChats, importClaude, lireExport, lireFiche } from "./import-claude.js";
 
 const AIDE = `Commandes :
   cle <nom> <droits>       créer une clé (droits séparés par des virgules : ${DROITS.join(",")})
@@ -80,7 +80,12 @@ try {
     console.log(`Trouvé : ${trouve.chats.length} chat(s), ${fiches.length + trouve.memoires.length} fiche(s) de mémoire, ${projets.length} projet(s)${projets.length ? ` : ${projets.join(", ")}` : ""}.`);
     if (trouve.inconnus.length) console.log(`Format non reconnu, laissé de côté : ${trouve.inconnus.length} fichier(s), dont\n  ${trouve.inconnus.slice(0, 10).join("\n  ")}`);
     if (args.includes("--essai")) console.log("Essai : rien n'a été enregistré.");
-    else console.log("Importé :", await importClaude(new Brain(db, noEmbedder, config.timezone), trouve), "\nLa recherche par sens se complète au prochain démarrage du serveur.");
+    else {
+      const brain = new Brain(db, noEmbedder, config.timezone);
+      console.log("Importé :", await importClaude(brain, trouve));
+      if (config.documentsDir) console.log("Chats gardés en entier :", await garderChats(brain, trouve.chats, config.documentsDir));
+      console.log("La recherche par sens se complète au prochain démarrage du serveur.");
+    }
   } else if (commande === "rappel") {
     const jour = new Date().toLocaleDateString("sv-SE", { timeZone: config.timezone });
     const message = resume(await new Brain(db, noEmbedder, config.timezone).tasks(), jour);

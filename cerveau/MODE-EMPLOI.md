@@ -1,12 +1,28 @@
-# BLC — Mode d'emploi de Ben Le Clone — v2.4 — INT
+# BLC — Mode d'emploi de Ben Le Clone — v3.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **2.4** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **3.1** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
-Ben Le Clone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
+Ben Le Clone est ton secrétaire et le gardien de ta mémoire. Il lit tes chats et tes documents, liste tes tâches, prépare tes plannings et tes plans d'action, contrôle et corrige tes fichiers. Tout reste sur ton Mac.
+
+**Une journée avec lui :**
+
+| Moment | Écris | Tu obtiens |
+|---|---|---|
+| Le matin | `/jour` | Le retard, le jour même, tes projets |
+| Pour t'organiser | `/planning` | Une répartition de tes tâches, jour par jour |
+| Après un chat Claude | `/chat 1` | Ta demande, tes choix et ce qui reste à faire |
+| Avant d'avancer sur un projet | `/plan Flemme` | Un plan d'action daté, dans un fichier |
+| Le vendredi | `/semaine`, puis `/audit` | Le bilan, et ce qui cloche |
 
 **Pour l'ouvrir :** [http://localhost:8787](http://localhost:8787), depuis ce Mac uniquement. Sur iPhone, utilise l'app (partie 6). Il démarre tout seul avec ta session.
+
+**Ce qu'il sait faire, ce qui est prévu et le sens des mots :** onglet **Référentiel**, « Dossier du projet », en haut de la liste.
+
+**Aller plus vite :** écris `/` dans Discuter pour voir tes raccourcis. `/t appeler Léa demain` ajoute une tâche, `/jour` donne le point du jour. Tout est dans « Commandes et raccourcis », onglet **Référentiel**, avec la façon de créer les tiens.
+
+**Quelque chose coince ?** Note-le avec `/a` et ta remarque. Une fois par mois, `/lance amélioration continue` t'aide à choisir quoi corriger.
 
 **À savoir :** seule une ligne qui commence par **✓** prouve que quelque chose a été enregistré.
 
@@ -30,7 +46,7 @@ Tu peux préciser le type à la place de « décision » : préférence, fait, p
 
 - Une seule idée par souvenir, compréhensible dans six mois.
 - Écris « le 15 janvier 2027 » plutôt que « mardi prochain ».
-- N'enregistre ni mot de passe ni numéro de carte. BenLeClone refuse les plus évidents, mais pas tous.
+- N'enregistre ni mot de passe ni numéro de carte. Ben Le Clone refuse les plus évidents, mais pas tous.
 
 Si tu enregistres deux fois la même phrase, il répond « Déjà connu ». Si un souvenir très proche existe, il te le signale.
 
@@ -46,9 +62,20 @@ Une question qui contient « tâche » ou « à faire » affiche ta liste de tâ
 
 `Où en est Flemme ?` affiche l'état du projet, et `Mes projets ?` la liste avec les points à surveiller.
 
+### Tes chats
+
+Ben Le Clone garde tes chats Claude en entier et les lit pour toi. Pour les lui donner : partie 3, « Reprendre tes anciens chats Claude ».
+
+- `Mes chats ?` les liste, le plus récent d'abord, avec un numéro.
+- `Lis le chat 1` montre ta demande, tes choix repérés, ce qui reste à faire et le résumé écrit par Claude. Tu peux aussi donner le titre, ou écrire `Lis le dernier chat`.
+- `Ajoute les tâches du chat 1` transforme ce qui reste à faire en tâches sans date. Termine par `#Flemme` pour les ranger dans un projet. `Annule` les retire toutes.
+- `Cherche dans mes chats : logo` montre les passages qui en parlent.
+
+Il repère les choix à des mots comme « on garde », « je valide » ou « go merge », et le reste à faire aux listes de la fin. Il peut en oublier ou se tromper : relis avant d'ajouter. Une ligne qui ressemble à un mot de passe est masquée.
+
 ### Tes documents
 
-BenLeClone lit aussi des fichiers. Quand l'un d'eux répond à ta question, il affiche le passage et le nom du document.
+Ben Le Clone lit aussi des fichiers. Quand l'un d'eux répond à ta question, il affiche le passage et le nom du document.
 
 **Ajouter les tiens** : dépose tes fichiers `.md`, `.txt` ou `.pdf` dans ce dossier. Ils sont lus en une minute environ. Tu peux créer des sous-dossiers.
 
@@ -56,9 +83,9 @@ BenLeClone lit aussi des fichiers. Quand l'un d'eux répond à ta question, il a
 open ~/BenLeClone/documents
 ```
 
-L'onglet **Référentiel** les montre tous, avec les fiches et les listes d'étapes livrées avec BenLeClone. **Relire le dossier** le met à jour tout de suite.
+L'onglet **Référentiel** les montre tous, avec les fiches et les listes d'étapes livrées avec Ben Le Clone. **Relire le dossier** le met à jour tout de suite.
 
-- Si tu modifies ou supprimes un fichier, BenLeClone suit. Le fichier reste l'original.
+- Si tu modifies ou supprimes un fichier, Ben Le Clone suit. Le fichier reste l'original.
 - Un fichier qui semble contenir un mot de passe, un PDF scanné ou un fichier de plus de 20 Mo n'est pas lu. L'onglet dit pourquoi.
 - `Montre Nommer et versionner ses documents` affiche un document dans Discuter.
 
@@ -67,7 +94,15 @@ L'onglet **Référentiel** les montre tous, avec les fiches et les listes d'éta
 - `Vérifie mes infos` compare tes souvenirs, tes documents, tes tâches et tes projets, et montre ce qui se contredit.
 - `Vérifie que le lancement est prévu le 12 mars` montre les sources d'accord et celles qui disent autre chose.
 
-BenLeClone compare des phrases qui se ressemblent : dates, montants, versions, « oui » contre « non ». Il ne sait pas laquelle est vraie, et une phrase tournée autrement peut lui échapper. Tu tranches dans l'onglet **À valider** (partie 5).
+Ben Le Clone compare des phrases qui se ressemblent : dates, montants, versions, « oui » contre « non ». Il ne sait pas laquelle est vraie, et une phrase tournée autrement peut lui échapper. Tu tranches dans l'onglet **À valider** (partie 5).
+
+### Contrôler avec un audit
+
+- `Audit` passe tout en revue : tâches, projets, documents, sauvegardes et écarts entre tes sources.
+- `Audit de Flemme` ne regarde qu'un projet, et `Audit de mes documents` que tes fichiers.
+- `Audit de` suivi du titre d'un document contrôle ce fichier.
+
+Le résultat est classé : à traiter d'abord, à compléter, à ranger. Chaque point dit quoi faire. Il voit par exemple un projet sans but, une tâche en double, un montant sans HT ni TTC, une date passée ou un nom de fichier sans version. Il ne juge pas le fond.
 
 ### Corriger, ranger, effacer
 
@@ -75,7 +110,7 @@ BenLeClone compare des phrases qui se ressemblent : dates, montants, versions, �
 
 - **Corriger** : modifie le texte, puis **Enregistrer**. L'ancienne version est gardée dans la base.
 - **Ranger** : place le souvenir dans un projet, ou l'en sort.
-- **Effacer** : supprime le souvenir pour de bon, après confirmation. **Annuler** n'y peut rien. Ce bouton n'apparaît qu'avec une clé administrateur. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, BenLeClone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
+- **Effacer** : supprime le souvenir pour de bon, après confirmation. **Annuler** n'y peut rien. Ce bouton n'apparaît qu'avec une clé administrateur. Pour un chat, sa copie complète part avec. Le texte reste dans les sauvegardes des jours précédents, jusqu'à leur remplacement (partie 7). D'un souvenir importé de Claude, Ben Le Clone garde une empreinte, sans le texte, pour ne pas le ramener à l'import suivant.
 
 ## 3. Tâches et projets
 
@@ -98,13 +133,43 @@ Dates comprises, à placer en fin de phrase : aujourd'hui, demain, après-demain
 
 **Ou les saisir** dans l'onglet Tâches, avec un calendrier pour la date et le choix du projet.
 
-**Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Les plus urgentes sont en haut.
+**Voir la liste** : onglet Tâches, ou demande `Mes tâches ?`. Elles sont groupées : en retard, aujourd'hui, 7 prochains jours, plus tard, sans date. `Mes tâches pour Flemme ?` ne montre qu'un projet.
 
-**Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. BenLeClone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
+**Changer la date** : dans l'onglet Tâches, clique sur **Reporter** (ou **Dater** si elle n'a pas de date), choisis le jour, puis **Changer la date**. Ben Le Clone compte les reports : au bout de 3, le rappel te demande s'il faut la découper ou l'abandonner.
 
 **Modifier** : dans l'onglet Tâches, ce bouton change le texte, la date, le projet ou la priorité. Vide la date pour ne plus en avoir.
 
 **Les finir** : dans l'onglet Tâches, clique sur **Terminée** ou **Abandonner**. La tâche disparaît de la liste.
+
+### Planning
+
+1. Écris `Planning ?`. Ben Le Clone garde les dates que tu as fixées, puis répartit les tâches en retard et sans date sur les deux prochaines semaines, du lundi au vendredi, les plus urgentes d'abord. Rien n'est encore changé.
+2. Si cela te va, écris `Applique le planning`. Les tâches marquées « proposé » reçoivent leur date. `Annule` remet les dates d'avant.
+
+Il met trois tâches par jour au plus. Pour changer : `Planning avec 5 tâches par jour`. Il laisse de côté les projets en pause, et ne connaît ni ton agenda, ni les jours fériés.
+
+### Créer un document
+
+| Écris | Le fichier contient |
+|---|---|
+| `Crée un plan d'action pour Flemme` | But, actions classées et datées, blocages, décisions, pistes vues dans tes chats |
+| `Crée un plan d'action` | La même chose pour tous tes projets « en cours » |
+| `Crée un planning` | Tes deux prochaines semaines |
+| `Crée un audit pour Flemme` | L'audit du projet |
+| `Crée une fiche projet pour Flemme` | État, tâches, décisions, documents et chats |
+| `Crée un compte rendu du chat 1` | Demande, résumé, décisions, reste à faire |
+| `Crée un document sur le salon` | Ce que ta mémoire, tes documents et tes chats en disent |
+
+Les fichiers arrivent dans `documents/crees`, avec un nom comme `FLE — Plan d'action Flemme — v1.0 — INT.md`. Le refaire crée la version suivante : l'ancienne reste.
+
+Ben Le Clone assemble ce qu'il connaît, il n'invente pas : ce qui manque est marqué « À compléter ». `Annule` n'efface pas un fichier : retire-le toi-même du dossier.
+
+### Corriger un document
+
+- `Corrige devis salon` retire les fautes de forme : espaces, ponctuation, guillemets, mots répétés et une vingtaine de fautes courantes. Il liste aussi ce que toi seul peux corriger.
+- `Corrige devis salon : remplace « mars » par « avril »` change un mot partout dans le document.
+
+L'original n'est jamais modifié : la correction est un nouveau fichier, avec la version suivante. Seuls les `.md` et `.txt` de ton dossier `documents` se corrigent. Ce n'est pas un correcteur d'orthographe complet.
 
 ### Annuler
 
@@ -112,7 +177,7 @@ Après une action, un bouton **Annuler** apparaît en bas de la page et dit ce q
 
 - Cela marche pour les tâches, les souvenirs, les projets, les routines, les bilans collés et les listes d'étapes, qui se défont en une fois.
 - Cela ne marche pas pour un effacement, un écart marqué « C'est normal », le choix des dépôts GitHub, un import, ni ce qui vient de l'iPhone.
-- Si l'élément a changé depuis, BenLeClone refuse plutôt que d'écraser. Chaque clé n'annule que ses propres actions.
+- Si l'élément a changé depuis, Ben Le Clone refuse plutôt que d'écraser. Chaque clé n'annule que ses propres actions.
 
 ### Tâches qui reviennent
 
@@ -125,9 +190,9 @@ Dans Discuter, écris le rythme, deux-points, puis la tâche :
 
 La tâche apparaît le jour venu. Si la précédente n'est pas finie, il n'en ajoute pas une deuxième. Les routines sont en bas de l'onglet Tâches, avec **Arrêter**. Celles d'un projet en pause ou terminé s'arrêtent avec lui.
 
-### Listes d'étapes
+### Skills : ses listes d'étapes
 
-BenLeClone connaît huit méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Compétences ?` pour la liste.
+Ben Le Clone connaît neuf méthodes, par exemple Démarrer un projet, Préparer une réunion ou Prendre une décision. Écris `Skills ?` pour la liste. Le document « Skills de Ben Le Clone » aide à choisir.
 
 `Lance Préparer une réunion pour Flemme` ajoute chaque étape à tes tâches, avec ses dates. Tu peux aussi cliquer sur **Lancer** dans l'onglet Référentiel. La relancer n'ajoute pas les étapes encore ouvertes.
 
@@ -141,7 +206,7 @@ BenLeClone connaît huit méthodes, par exemple Démarrer un projet, Préparer u
 
 ### Tâches créées toutes seules
 
-Pour tes projets « en cours » seulement, BenLeClone ajoute une tâche quand :
+Pour tes projets « en cours » seulement, Ben Le Clone ajoute une tâche quand :
 
 - le projet n'a pas de prochain pas ;
 - il n'a pas bougé depuis 14 jours ;
@@ -166,16 +231,16 @@ Tu peux aussi écrire dans Discuter : `Prochain pas de Flemme : envoyer le devis
 
 ### Travailler avec Claude
 
-BenLeClone ne se connecte pas à Claude : c'est toi qui fais passer les informations, par copier-coller.
+Ben Le Clone ne se connecte pas à Claude : c'est toi qui fais passer les informations, par copier-coller.
 
 1. Dans le projet, clique sur **Copier pour Claude**, puis colle le texte au début de ton chat. Il contient l'état du projet, ses tâches, ses décisions et ses notes : **ce que tu colles part chez Claude**.
 2. Travaille normalement. À la fin, écris `bilan` : Claude répond avec un résumé dans le bon format.
-3. Copie ce résumé, reviens dans le projet et clique sur **Coller un bilan**, puis **Vérifier**. BenLeClone montre ce qui va changer.
+3. Copie ce résumé, reviens dans le projet et clique sur **Coller un bilan**, puis **Vérifier**. Ben Le Clone montre ce qui va changer.
 4. Clique sur **Tout enregistrer**. Les tâches, les décisions et le prochain pas sont à jour.
 
 ### Suivre ton code sur GitHub
 
-C'est facultatif et éteint par défaut. BenLeClone lit les titres des PR et des derniers commits, leurs dates et le nombre de tickets ouverts. Il ne lit pas ton code et ne modifie rien sur GitHub.
+C'est facultatif et éteint par défaut. Ben Le Clone lit les titres des PR et des derniers commits, leurs dates et le nombre de tickets ouverts. Il ne lit pas ton code et ne modifie rien sur GitHub.
 
 **1. Crée une clé en lecture seule** sur [GitHub](https://github.com/settings/personal-access-tokens/new) :
 
@@ -183,7 +248,7 @@ C'est facultatif et éteint par défaut. BenLeClone lit les titres des PR et des
 - **Repository access** : **Only select repositories**, puis choisis tes dépôts.
 - **Permissions** : ajoute **Contents** et **Pull requests**, en **Read-only**. N'ajoute rien d'autre : « Metadata » se met tout seul.
 
-**2. Donne-la à BenLeClone.** La clé ne s'affiche pas quand tu la colles, c'est normal. Ne la colle nulle part ailleurs.
+**2. Donne-la à Ben Le Clone.** La clé ne s'affiche pas quand tu la colles, c'est normal. Ne la colle nulle part ailleurs.
 
 ```bash
 ~/BenLeClone/benleclone github
@@ -191,7 +256,7 @@ C'est facultatif et éteint par défaut. BenLeClone lit les titres des PR et des
 
 **3. Choisis les dépôts** : Projets > **Ouvrir** > **Dépôts GitHub**, un par ligne, sous la forme `proprietaire/depot`. Un dépôt n'appartient qu'à un seul projet.
 
-BenLeClone relit GitHub au démarrage, puis toutes les heures quand le Mac est allumé. **Relire GitHub** le fait tout de suite. Du code envoyé sur GitHub compte comme une activité du projet, et **Copier pour Claude** inclut ces informations.
+Ben Le Clone relit GitHub au démarrage, puis toutes les heures quand le Mac est allumé. **Relire GitHub** le fait tout de suite. Du code envoyé sur GitHub compte comme une activité du projet, et **Copier pour Claude** inclut ces informations.
 
 **Pour arrêter**, lance cette commande, puis supprime la clé sur GitHub :
 
@@ -216,10 +281,13 @@ Si les nombres te semblent justes, lance l'import :
 ```
 
 - Tes projets Claude et les sujets que Claude suit dans sa mémoire deviennent des projets. Ils arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
-- Pour chaque chat, il garde le titre, la date, le lien, ta première demande et le résumé, pas toute la conversation.
+- Chaque chat est gardé en entier dans `documents/chats`, sauf les pièces jointes et les images. Dans l'onglet Mémoire, tu retrouves son titre, sa date, son lien, ta première demande et son résumé.
+- **Tu as déjà fait un import avant la version 3.0 ?** Relance-le avec les mêmes archives : il ajoute les chats complets.
 - Un chat est rangé dans un projet si Claude l'indique, ou s'il parle d'un seul projet. Sinon, range-le avec **Ranger**.
 - Tu peux relancer la commande : rien n'est créé en double, et le résumé d'un chat continué est mis à jour, sauf si tu l'as corrigé. Un souvenir que tu as corrigé, effacé ou accepté d'oublier ne revient pas.
 - Si un fichier a un format inconnu, il est signalé et laissé de côté.
+
+**Garder un seul chat, sans export** : ouvre-le dans Chrome, clique sur l'icône de l'extension, puis sur **Garder ce chat en entier**. Remonte d'abord en haut du chat : seul le texte chargé dans la page est lu. Le recommencer plus tard met la copie à jour si elle est plus longue.
 
 ## 4. Rappels
 
@@ -249,7 +317,7 @@ Laisse `RAPPELS=` vide pour ne plus rien recevoir. Pour changer le jour du bilan
 
 ## 5. À valider
 
-Cet onglet réunit ce que BenLeClone ne décide pas à ta place. Il n'apparaît qu'avec une clé administrateur.
+Cet onglet réunit ce que Ben Le Clone ne décide pas à ta place. Il n'apparaît qu'avec une clé administrateur.
 
 **Écarts entre tes sources** : contradictions, dates passées, doublons, projet terminé avec des tâches ouvertes, document illisible. Chaque source est affichée.
 
@@ -258,7 +326,7 @@ Cet onglet réunit ce que BenLeClone ne décide pas à ta place. Il n'apparaît 
 
 **Souvenirs à ranger** : un souvenir sans projet qui n'en cite qu'un. Un clic le range.
 
-**Oublis proposés** : un outil branché à BenLeClone ne peut pas effacer un souvenir, il peut seulement proposer de l'oublier. Aucun ne le fait encore.
+**Oublis proposés** : un outil branché à Ben Le Clone ne peut pas effacer un souvenir, il peut seulement proposer de l'oublier. Aucun ne le fait encore.
 
 - **Oublier** : le souvenir ne sort plus dans les recherches. Il reste archivé dans la base.
 - **Garder** : rien ne change.
@@ -283,7 +351,7 @@ Une clé ouvre ta mémoire. **Crée-en une par appareil ou par outil** : si tu e
 
 L'app garde sa propre copie de ta mémoire. Elle marche partout, même sans réseau et Mac éteint : retenir, chercher, corriger, gérer tes tâches et tes projets. Elle s'ouvre avec Face ID ou le code de l'iPhone, et te rappelle tes tâches à 8 h 30.
 
-Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/Clone-Champly/blob/main/ios/README.md).
+Son installation est expliquée dans [ios/README.md](https://github.com/benchamply-cmyk/BenLeClone/blob/main/ios/README.md).
 
 **La relier à ton Mac**, une seule fois et sur le même Wi-Fi :
 
@@ -334,9 +402,9 @@ Un nom ne sert qu'une fois : pour remplacer « telephone », crée par exemple �
 
 ### Sauvegarde chiffrée hors du Mac
 
-Chaque jour, BenLeClone chiffre ta mémoire et ton dossier `documents`, puis dépose un fichier là où tu veux. Sans ton **code de secours**, ce fichier est illisible, même pour Google.
+Chaque jour, Ben Le Clone chiffre ta mémoire et ton dossier `documents`, puis dépose un fichier là où tu veux. Sans ton **code de secours**, ce fichier est illisible, même pour Google.
 
-**1. Google Drive.** Installe l'app [Google Drive pour ordinateur](https://support.google.com/drive/answer/12178485) et connecte-toi. BenLeClone n'a pas accès à ton compte : il dépose le fichier dans le dossier Drive du Mac, et l'app l'envoie.
+**1. Google Drive.** Installe l'app [Google Drive pour ordinateur](https://support.google.com/drive/answer/12178485) et connecte-toi. Ben Le Clone n'a pas accès à ton compte : il dépose le fichier dans le dossier Drive du Mac, et l'app l'envoie.
 
 ```bash
 ~/BenLeClone/benleclone sauvegarde-vers drive
@@ -366,7 +434,7 @@ Ensuite, branche-le quand tu veux : la copie du jour se fait dans les 10 minutes
 
 - Les 14 dernières copies sont gardées sur chaque destination, dans un dossier `BenLeClone`.
 - `Point du jour` et une notification le lundi te préviennent si une copie échoue, si Drive n'en a pas eu depuis 3 jours ou le disque depuis 14 jours.
-- BenLeClone vérifie le fichier qu'il dépose, pas son envoi par Google : regarde de temps en temps qu'il apparaît sur drive.google.com.
+- Ben Le Clone vérifie le fichier qu'il dépose, pas son envoi par Google : regarde de temps en temps qu'il apparaît sur drive.google.com.
 - Tes clés d'accès, tes réglages, la clé GitHub et le code n'y sont pas.
 
 **Sauvegarder tout de suite**, sur toutes les destinations :
@@ -389,7 +457,7 @@ Ensuite, branche-le quand tu veux : la copie du jour se fait dans les 10 minutes
 ~/BenLeClone/benleclone exporter ~/Desktop/memoire.json
 ```
 
-**Changer de Mac, ou repartir après une perte** : installe BenLeClone sur le nouveau. Avant d'y enregistrer quoi que ce soit, copie la sauvegarde la plus récente sur le Bureau et recharge-la avec ton code de secours. Remplace la date :
+**Changer de Mac, ou repartir après une perte** : installe Ben Le Clone sur le nouveau. Avant d'y enregistrer quoi que ce soit, copie la sauvegarde la plus récente sur le Bureau et recharge-la avec ton code de secours. Remplace la date :
 
 ```bash
 ~/BenLeClone/benleclone restaurer ~/Desktop/benleclone-2026-12-30.blcs
@@ -420,23 +488,24 @@ Tes anciennes clés ne marchent plus après cette opération : recrée-les (part
 **Mettre à jour** : ta mémoire, tes clés et tes réglages sont conservés. Il faut 2,5 Go libres pendant l'opération.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/BenLeClone/main/cerveau/installer-mac.sh | bash
 ```
 
 Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de l'extension Ben Le Clone.
 
 | Problème | Que faire |
 |---|---|
-| La page ne s'ouvre pas | Lance `~/BenLeClone/benleclone clients` : cela redémarre BenLeClone |
+| La page ne s'ouvre pas | Lance `~/BenLeClone/benleclone clients` : cela redémarre Ben Le Clone |
 | « Clé absente, inconnue ou révoquée » | Vérifie la clé collée, ou crées-en une autre (partie 6) |
 | « Cette clé n'a pas le droit… » | Utilise une clé avec le bon droit (partie 6) |
 | « Le nom a déjà servi » | Choisis un autre nom de clé, par exemple « telephone2 » |
-| « BenLeClone est déjà ouvert » | Attends 10 secondes et relance la commande |
+| « Ben Le Clone est déjà ouvert » | Attends 10 secondes et relance la commande |
 | « Clé GitHub refusée ou expirée » | Crée une nouvelle clé et relance `~/BenLeClone/benleclone github` (partie 3) |
 | L'iPhone ne lit pas le QR code | Vérifie que l'app est installée, agrandis la fenêtre d'Aperçu et recule un peu l'iPhone. Touche ensuite le lien jaune qui apparaît |
 | L'iPhone affiche « Mac injoignable » | Allume le Mac, mets les deux sur le même Wi-Fi, et vérifie Réglages > Confidentialité > Réseau local sur l'iPhone |
 | Sauvegarde refusée (« macOS refuse l'accès ») | Réglages Système > Confidentialité et sécurité > Fichiers et dossiers : autorise `node`. S'il n'y est pas : Accès complet au disque, bouton +, puis Cmd+Maj+G et colle `~/BenLeClone/node/bin/node`. Relance ensuite `~/BenLeClone/benleclone sauvegarde` |
 | « Dossier introuvable, ou disque non branché » | Branche le disque et vérifie son nom dans le Finder |
+| « 404 » pendant l'installation ou la mise à jour | Le dépôt GitHub est privé : la commande ne marche que s'il est public. Ta mémoire n'est pas touchée |
 | Pas de notification | Vois la partie 4 |
 | L'extension affiche « ! » | Ouvre-la et vérifie l'adresse et la clé dans **Réglages** |
 | Un document n'apparaît pas | Vérifie qu'il finit par `.md`, `.txt` ou `.pdf`, puis clique sur **Relire le dossier** dans l'onglet Référentiel |
@@ -451,27 +520,33 @@ tail -20 ~/BenLeClone/journal.txt
 
 ## 9. Ce qu'il ne fait pas encore
 
-- **Répondre avec ses propres phrases** : sans modèle de langage, il montre ce qu'il trouve sans l'expliquer.
+- **Rédiger, reformuler ou résumer avec ses propres mots** : sans modèle de langage, il assemble, classe et contrôle. Les résumés de chats viennent de Claude.
+- **Corriger toute l'orthographe**, ou modifier un fichier Word, Excel ou PDF.
+- **Tenir compte de ton agenda** dans le planning.
 - **Savoir quelle source dit vrai**, ou vérifier sur Internet : il montre les écarts entre tes propres sources.
 - **Lire Word, Excel ou un PDF scanné.**
 - **Vérifier que Google Drive a bien envoyé la sauvegarde.**
 - **Annuler un effacement**, ou une action de plus de 24 heures.
 - **Synchroniser l'iPhone hors de chez toi** : les deux doivent être sur le même Wi-Fi.
-- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
+- **Sur iPhone** : chercher par sens, effacer un souvenir, retenir un texte depuis une autre app, lire tes documents et tes chats, créer un document, faire un audit ou un planning, lancer une liste d'étapes, créer une routine, modifier le texte d'une tâche ou annuler. Les tâches créées sur le Mac, elles, arrivent sur le téléphone.
 - **Lire Notion, Drive, tes mails ou ton agenda.**
-- **Se synchroniser tout seul avec Claude** : il faut copier les bilans et refaire un export pour les nouveaux chats.
+- **Se synchroniser tout seul avec Claude** : il faut copier les bilans, et refaire un export ou utiliser l'extension pour les nouveaux chats.
 - **Agir dans ton compte Claude** : supprimer un chat ou changer les instructions d'un projet se fait dans Claude.
 - **Voir si les tests d'une PR passent**, ni agir sur GitHub.
 - **Trier la mémoire tout seul.**
 
-La suite prévue, dans l'ordre, est dans l'onglet Référentiel : « Compétences et plan d'action ».
+Ce qui est prévu, en pause ou non retenu est dans l'onglet Référentiel : « Dossier du projet ». L'ordre des travaux est dans « Plan d'action ».
 
 ## Historique
 
 | Version | Date | Changements |
 |---|---|---|
-| 2.4 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |
-| 2.3 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
+| 3.1 | 30/12/2026 | Ton avatar et celui du clone à l'accueil, dans la discussion, dans l'extension et sur l'iPhone. Boutons, champs, listes et messages redessinés partout |
+| 3.0 | 30/12/2026 | Ben Le Clone devient ton secrétaire : il lit tes chats en entier, crée des documents, plans d'action et plannings, fait des audits, corrige tes fichiers et groupe tes tâches par échéance |
+| 2.6 | 30/12/2026 | Raccourcis comme `/t` ou `/jour`, et les tiens. Documents « Commandes et raccourcis », « Skills de Ben Le Clone » et « Amélioration continue », qui est aussi un neuvième skill |
+| 2.5 | 30/12/2026 | Nouveau logo « bc », nouvelles couleurs et police rétro sur la page, l'extension et l'app iPhone. Le nom affiché devient « Ben Le Clone » ; le dossier et les commandes gardent `BenLeClone` |
+| 2.4 | 30/12/2026 | Nouvelle adresse du dépôt GitHub, et explication de l'erreur 404 |
+| 2.3 | 30/12/2026 | « Dossier du projet » : toutes les fonctions, les skills et le vocabulaire au même endroit. Les listes d'étapes s'appellent « skills ». Les documents du référentiel s'affichent mis en page, avec leurs tableaux |
 | 2.2 | 30/12/2026 | Sauvegarde chiffrée vers Google Drive et un disque externe, documents compris, avec essai et restauration |
 | 2.1 | 30/12/2026 | Modifier une tâche, annuler ses dernières actions, notification du bilan le vendredi |
 | 2.0 | 30/12/2026 | Onglet Référentiel et dossier `documents`, listes d'étapes, point du jour, bilan de la semaine, priorités, routines, tâches créées par des règles et vérification croisée des sources |

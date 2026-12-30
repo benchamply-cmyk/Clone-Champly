@@ -1,3 +1,5 @@
+import { mettreEnPage } from "./texte.js";
+
 const $ = (sel) => document.querySelector(sel);
 const etat = (texte = "", genre = texte.startsWith("✓") ? "succes" : "") => {
   $("#etat").textContent = texte;
@@ -307,6 +309,11 @@ async function ouvrirProjet(id) {
 
 const phraseLancement = (r, projet) => `✓ ${r.taches.length} tâche(s) ajoutée(s)${projet ? ` dans ${projet}` : ""}${r.deja ? `, ${r.deja} déjà ouverte(s)` : ""}`;
 async function ouvrirDocument(chemin) {
+  const page = (texte) => {
+    const li = document.createElement("li");
+    li.append(mettreEnPage(texte));
+    return li;
+  };
   const d = await json("GET", `/api/documents/lire?chemin=${encodeURIComponent(chemin)}`);
   const tete = ligne(d.titre, d.chemin, ["← Tout le référentiel", vues.referentiel], ...(d.etapes.length && peut("ecriture") ? [["Lancer", lancer]] : []));
   async function lancer() {
@@ -321,7 +328,7 @@ async function ouvrirDocument(chemin) {
     });
     choix.focus();
   }
-  remplir("referentiel", [tete, ligne(d.erreur ? `⚠ ${d.erreur}` : d.contenu)]);
+  remplir("referentiel", [tete, d.erreur ? ligne(`⚠ ${d.erreur}`) : page(d.contenu)]);
   $("#referentiel .liste").scrollTop = 0;
 }
 
@@ -345,8 +352,11 @@ function ecart(e) {
 const vues = {
   async referentiel() {
     const docs = await json("GET", "/api/documents");
+    const dossier = docs.find((d) => d.chemin === "fourni/dossier-projet.md");
+    const reperes = ["fourni/commandes.md", "fourni/skills.md"].map((c) => docs.find((d) => d.chemin === c)).filter(Boolean);
+    const anciens = docs.filter((d) => d.remplace_par);
     const groupe = (nom, genre) => {
-      const siens = docs.filter((d) => d.genre === genre);
+      const siens = docs.filter((d) => d.genre === genre && d !== dossier && !reperes.includes(d) && !d.remplace_par);
       return siens.length ? [titre(nom), ...siens.map((d) => ligne(d.titre, d.erreur ? `⚠ ${d.erreur}` : d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : [];
     };
     const relire = async () => {
@@ -356,9 +366,12 @@ const vues = {
     };
     remplir("referentiel", [
       ligne("Les documents que Ben Le Clone consulte pour te répondre.", "Dépose les tiens (.md, .txt, .pdf) dans le dossier BenLeClone/documents de ton Mac.", ...(peut("ecriture") ? [["Relire le dossier", relire]] : [])),
-      ...groupe("Compétences", "compétence"),
+      ...(dossier ? [titre("Commence ici"), ligne(dossier.titre, "Ce que Ben Le Clone fait, ce qui est prévu, ses skills et le sens des mots.", ["Ouvrir", () => ouvrirDocument(dossier.chemin)]), ...reperes.map((d) => ligne(d.titre, d.resume, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : []),
+      ...groupe("Skills", "compétence"),
       ...groupe("Tes documents", "document"),
       ...groupe("Connaissances", "connaissance"),
+      ...groupe("Tes chats", "chat"),
+      ...(anciens.length ? [titre("Anciennes versions"), ...anciens.map((d) => ligne(d.titre, d.chemin, ["Ouvrir", () => ouvrirDocument(d.chemin)]))] : []),
     ]);
   },
   discuter() {},

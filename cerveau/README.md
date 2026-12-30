@@ -1,7 +1,10 @@
-# BenLeClone — le cerveau
+# Ben Le Clone — le cerveau
 
-Mémoire numérique et secrétaire de Ben, entièrement sur son serveur : base, recherche et modèle de langage.
-Aucun service externe, aucun abonnement, aucune clé d'IA. Une fois installé, il fonctionne sans Internet.
+Document technique : installation, fonctionnement et API. Pour savoir ce que Ben Le Clone fait et fera :
+[dossier du projet](referentiel/dossier-projet.md).
+
+Base et recherche tournent sur la machine de Ben, aujourd'hui son Mac. Aucun service externe, aucun abonnement, aucune clé
+d'IA. Une fois installé, il fonctionne sans Internet. Le modèle de langage est facultatif, et éteint sur le Mac.
 
 **Pour s'en servir au quotidien : [mode d'emploi](MODE-EMPLOI.md)**, aussi affiché sur `/mode-emploi`.
 
@@ -18,10 +21,10 @@ Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans m
 installés, 2,5 Go libres nécessaires pendant l'installation.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/BenLeClone/main/cerveau/installer-mac.sh | bash
 ```
 
-Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
+Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. Ben Le Clone démarre avec
 la session, n'est accessible que depuis ce Mac, et se copie chaque jour dans `~/BenLeClone/sauvegardes`.
 
 - Dire « Retiens que… », « Tâche : … pour demain », « Mes tâches ? » ou poser une question : sans modèle de langage, il
@@ -45,13 +48,13 @@ Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseill�
 2. Sur le serveur, connecté en `root` :
 
 ```bash
-git clone https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+git clone https://github.com/benchamply-cmyk/BenLeClone.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
 ```
 
 Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé
 administrateur une seule fois. Il est relançable sans risque. Pour mettre à jour : `git pull`, puis le relancer.
 
-Seuls les ports 80 et 443 sont ouverts par BenLeClone. La page est visible de tous, mais tout accès à la mémoire exige
+Seuls les ports 80 et 443 sont ouverts par Ben Le Clone. La page est visible de tous, mais tout accès à la mémoire exige
 une clé. Sur un serveur loué, l'hébergeur a techniquement accès à la machine, donc aux données.
 
 ## Installer sur une machine chez soi
@@ -85,7 +88,7 @@ Tout fonctionne sans modèle de langage.
 
 - **Référentiel** (`src/referentiel.ts`) : fichiers `.md`, `.txt` et `.pdf` de `referentiel/` (livrés, publics) et de
   `DOCUMENTS_DIR` (ceux de Ben : `~/BenLeClone/documents` sur Mac, `./documents` avec Docker), relus chaque minute. La base
-  n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est une compétence, qui se lance en tâches.
+  n'en garde qu'une image. Un fichier avec des lignes `- [ ] étape (J+2)` est un skill, qui se lance en tâches.
 - **Automatismes** (`src/automatismes.ts`) : routines dictées, et tâches créées par règles pour les projets « en cours »,
   cinq ouvertes au plus. `AUTOMATISMES=non` éteint les règles, pas les routines.
 - **Annulation** (`src/journal.ts`) : chaque demande faite par l'API est notée et se défait en entier, pendant un jour.
@@ -95,9 +98,10 @@ Tout fonctionne sans modèle de langage.
 - **Sauvegarde hors du Mac** (`src/sauvegarde.ts`) : mémoire et documents, compressés puis chiffrés en AES-256-GCM avec une
   clé de 256 bits générée sur le Mac, déposés dans un dossier (disque externe, dossier de l'app Google Drive). Aucune
   connexion à Google. Le code est dans `donnees/sauvegarde.json`, lisible par le seul compte du Mac.
+- **Fonctions et skills** : [referentiel/dossier-projet.md](referentiel/dossier-projet.md).
 - **Plan d'action** : [referentiel/plan-action.md](referentiel/plan-action.md).
 
-`referentiel/` est public : ne rien y mettre de personnel.
+`referentiel/` est livré avec le code : ne rien y mettre de personnel.
 
 ## L'agent local
 
@@ -134,6 +138,7 @@ Droits : `lecture`, `ecriture`, `admin`.
 | POST | `/api/memoires/:id/oubli` `{raison}` | ecriture |
 | DELETE | `/api/memoires/:id` (définitif) | admin |
 | GET, POST | `/api/propositions`, `/api/propositions/:id` `{approuver}` | admin |
+| POST | `/api/chats` `{titre, url, messages: [{qui, texte}]}` (chat complet, envoyé par l'extension) | ecriture |
 | GET, PUT | `/api/projets` `{nom, but?, statut?, prochain_pas?}` | lecture, ecriture |
 | GET | `/api/projets/:id`, `/api/projets/:id/fiche` (texte à coller dans Claude) | lecture |
 | PUT | `/api/memoires/:id/projet` `{projet \| null}` | ecriture |

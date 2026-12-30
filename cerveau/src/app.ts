@@ -11,6 +11,7 @@ import { actualiser, GitHub, lireCle, nomDepot } from "./github.js";
 import { mcpServer } from "./mcp.js";
 import { pageModeEmploi } from "./mode-emploi.js";
 import { fiche, traiterBilan } from "./projets.js";
+import { garderChat, retirerChat } from "./chats.js";
 import { lancer } from "./competences.js";
 import { schemas as s } from "./schemas.js";
 
@@ -66,6 +67,7 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   for (const [url, fichier, type] of [
     ["/", "index.html", "text/html"],
     ["/app.js", "app.js", "text/javascript"],
+    ["/texte.js", "texte.js", "text/javascript"],
     ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"],
     ["/icone.svg", "icone.svg", "image/svg+xml"],
     ["/icone-192.png", "icone-192.png", "image/png"],
@@ -125,7 +127,14 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
   app.put("/api/memoires/:id/projet", ecriture, async (req) => brain.file(id(req), body(s.classement, req).projet, req.client.nom));
   app.post("/api/memoires/:id/avis", ecriture, async (req) => brain.feedback(id(req), body(s.avis, req).utile));
   app.post("/api/memoires/:id/oubli", ecriture, async (req) => brain.proposeForget(id(req), body(s.oubli, req).raison, req.client.nom));
-  app.delete("/api/memoires/:id", async (req) => brain.erase(id(req)));
+  app.delete("/api/memoires/:id", async (req) => {
+    const { chat, ...fait } = await brain.erase(id(req));
+    if (chat && opts.ref?.dossier) {
+      await retirerChat(opts.ref.dossier, chat);
+      await opts.ref.actualiser();
+    }
+    return fait;
+  });
 
   app.get("/api/propositions", async () => brain.proposals());
   app.post("/api/propositions/:id", async (req) => brain.decide(id(req), body(s.decision, req).approuver, req.client.nom));
@@ -163,6 +172,16 @@ export async function buildApp(db: Db, brain: Brain, opts: { logger?: boolean; t
     const r = await ref().actualiser();
     void ref().completer().catch((err) => app.log.error(err));
     return r;
+  });
+  // Un chat gardé depuis le navigateur : texte complet dans le dossier, et une ligne dans la mémoire pour le retrouver.
+  app.post("/api/chats", { ...ecriture, bodyLimit: 3 * 1024 * 1024 }, async (req) => {
+    const c = body(s.chat, req);
+    if (await brain.chatEcarte(c.url)) throw new BrainError("Tu as effacé ou fait oublier ce chat : je ne le reprends pas.", 409);
+    const etat = await garderChat(ref().dossier, { ...c, date: brain.today() });
+    if (!(await brain.importedChat(c.url)))
+      await brain.remember({ type: "conversation", titre: c.titre.slice(0, 200) || "Sans titre", contenu: `Chat du ${brain.today()} : ${c.titre || "sans titre"} (${c.url}).`, source_url: c.url }, req.client.nom);
+    await ref().actualiser();
+    return { etat, messages: c.messages.length };
   });
   app.post("/api/documents/lancer", ecriture, async (req) => {
     const { chemin, projet } = body(s.lancement, req);

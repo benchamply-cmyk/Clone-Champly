@@ -54,6 +54,12 @@ export class Journal {
     if (c) await this.noter(sql, c, libelle, null, null, null, null);
   }
 
+  /** Un fichier écrit ne s'annule pas d'ici, mais il compte comme la dernière action : « Annule » ne doit pas défaire celle d'avant. */
+  async fichier(libelle: string) {
+    const c = this.contexte.getStore();
+    if (c) await this.noter(this.db, c, libelle.slice(0, 300), null, null, null, null);
+  }
+
   private async noter(sql: Sql, c: { client: string; groupe: string }, ...valeurs: (string | null)[]) {
     await sql.query("INSERT INTO actions (groupe, client, libelle, nom_table, cible, avant, apres) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)", [c.groupe, c.client, ...valeurs]);
   }
@@ -81,6 +87,7 @@ export class Journal {
       const d = await this.derniere(client, sql);
       if (!d) throw new BrainError("Rien à annuler sur les dernières 24 heures.", 404);
       if (attendu && attendu !== d.groupe) throw new BrainError("Une autre action a eu lieu depuis. Recharge la page.", 409);
+      if (d.libelle.startsWith("Document créé")) throw new BrainError(`${d.libelle}. Je n'efface pas tes fichiers : retire-le de ton dossier documents si tu n'en veux pas.`, 409);
       if (!d.possible) throw new BrainError(`${d.libelle} : c'est définitif, cela ne s'annule pas.`, 409);
       const lignes = await sql.query("SELECT nom_table, cible, avant::text AS avant, apres, libelle FROM actions WHERE groupe = $1 ORDER BY id DESC", [d.groupe]);
       for (const l of lignes) await this.remettre(sql, l, lignes.length > 1);

@@ -1,4 +1,4 @@
-# BenLeClone pour iPhone
+# Ben Le Clone pour iPhone
 
 App native (SwiftUI, iOS 17 ou plus récent), sans aucun composant extérieur. Elle garde sa propre copie de la mémoire et
 marche seule, hors ligne. Elle se synchronise avec le Mac quand les deux sont sur le même Wi-Fi.

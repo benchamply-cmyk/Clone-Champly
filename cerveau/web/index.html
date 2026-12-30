@@ -29,6 +29,11 @@
   li form > input { flex: 0 1 auto; }
   li form button { margin: 0; }
   li form > div { display: grid; gap: var(--espace-2); }
+  article { white-space: normal; }
+  article p { white-space: pre-line; }
+  article h4 { font: var(--fort); }
+  article h3, article h4 { margin: var(--espace-5) 0 var(--espace-2); }
+  article td { min-width: 5rem; }
   footer { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-2); padding: 0 var(--espace-3) var(--espace-3); min-height: 48px; }
   #annuler { padding: 5px 11px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 480px) { #connexion h1 { font: var(--titre-1); } }
@@ -56,9 +61,9 @@
     <div class="accueil">
       <img src="/avatar-duo.svg" alt="" />
       <h2 class="curseur">Salut Ben</h2>
-      <p>Pose une question à ta mémoire, ou écris <code>Retiens que…</code> ou <code>Tâche : … pour demain</code>.</p>
+      <p>Pose une question à ta mémoire, écris <code>Retiens que…</code>, ou tape <code>/</code> pour les raccourcis.</p>
     </div>
-    <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire…" maxlength="20000" required></textarea><button>Envoyer</button></form>
+    <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire, ou / pour les raccourcis" maxlength="20000" required></textarea><button>Envoyer</button></form>
   </section>
   <section id="projets" hidden>
     <form><input name="nom" aria-label="Nouveau projet" placeholder="Nouveau projet" maxlength="200" required /><button>Ajouter</button></form>

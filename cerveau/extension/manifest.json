@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ben Le Clone",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Retenir et retrouver, depuis n'importe quelle page.",
   "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],

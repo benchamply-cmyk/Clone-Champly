@@ -120,6 +120,7 @@ label { display: grid; gap: var(--espace-1); font: var(--petit); color: var(--di
 .accueil img { width: min(100%, 340px); }
 .accueil h1, .accueil h2 { font: var(--titre-1); }
 .accueil p { margin: 0; max-width: 46ch; }
+.accueil code { white-space: nowrap; }
 
 /* Curseur de terminal */
 .curseur::after { content: "_"; content: "_" / ""; animation: clignote 1.1s steps(1) infinite; }
