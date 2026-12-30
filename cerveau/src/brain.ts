@@ -233,11 +233,20 @@ export class Brain {
     });
   }
 
-  /** Effacement réel et définitif, historique compris. Réservé à l'accès admin. */
+  /** Effacement réel et définitif, historique compris. D'un souvenir importé, il reste une empreinte. Réservé à l'accès admin. */
   async erase(id: string) {
-    const rows = await this.db.query("DELETE FROM memoires WHERE id = $1 RETURNING id", [id]);
-    if (!rows.length) throw new BrainError("Souvenir introuvable.", 404);
-    return { efface: id };
+    return this.db.tx(async (sql) => {
+      const [m] = await sql.query("SELECT contenu, source_url, origine FROM memoires WHERE id = $1 FOR UPDATE", [id]);
+      if (!m) throw new BrainError("Souvenir introuvable.", 404);
+      if (m.origine === "import-claude") {
+        // Ses versions d'avant correction aussi : c'est l'une d'elles que l'export contient.
+        const avant = await sql.query("SELECT avant->>'contenu' AS contenu FROM historique WHERE memoire_id = $1 AND action = 'correction'", [id]);
+        for (const texte of [m.contenu, m.source_url, ...avant.map((a) => a.contenu)].filter(Boolean))
+          await sql.query("INSERT INTO effaces (empreinte) VALUES ($1) ON CONFLICT DO NOTHING", [hash(texte)]);
+      }
+      await sql.query("DELETE FROM memoires WHERE id = $1", [id]);
+      return { efface: id };
+    });
   }
 
   async saveProject(input: ProjectInput) {
@@ -291,13 +300,14 @@ export class Brain {
     return { ...projet, taches, depots, terminees, decisions, notes, conversations };
   }
 
-  /** Un texte déjà importé, que Ben a depuis corrigé ou fait oublier : l'import ne doit pas le ramener. */
-  async importedBefore(contenu: string): Promise<boolean> {
+  /** Un texte déjà importé, que Ben a depuis corrigé, fait oublier ou effacé : l'import ne doit pas le ramener. Pour un chat, `cle` est son lien. */
+  async importedBefore(contenu: string, cle = contenu): Promise<boolean> {
     const rows = await this.db.query(
       `SELECT 1 FROM memoires m WHERE origine = 'import-claude' AND (
          (statut = 'oubliée' AND empreinte = $1)
-         OR EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.avant->>'contenu' = $2)) LIMIT 1`,
-      [hash(contenu.trim()), contenu.trim()],
+         OR EXISTS (SELECT 1 FROM historique h WHERE h.memoire_id = m.id AND h.action = 'correction' AND h.avant->>'contenu' = $2))
+       UNION ALL SELECT 1 FROM effaces WHERE empreinte = $3 LIMIT 1`,
+      [hash(contenu.trim()), contenu.trim(), hash(cle)],
     );
     return rows.length > 0;
   }
