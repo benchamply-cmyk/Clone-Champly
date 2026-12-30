@@ -85,8 +85,8 @@ async function commencer(brain: Brain): Promise<string> {
   return [`Commence par : ${nomTache(top[0].tache)}`, `Pourquoi : ${top[0].raisons.join(", ") || "la plus ancienne sans date"}.`, "", ...bloc("Ensuite", top.slice(1).map((x) => `${nomTache(x.tache)}${x.raisons.length ? ` : ${x.raisons.join(", ")}` : ""}`))].join("\n").trim();
 }
 
-async function pointDuJour(brain: Brain, { verif, sauvegardes }: Moyens): Promise<string> {
-  const [taches, projets, ecarts, alertes] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts(), sauvegardes?.alertes()]);
+async function pointDuJour(brain: Brain, { verif, sauvegardes, agenda }: Moyens): Promise<string> {
+  const [taches, projets, ecarts, alertes, rdv] = await Promise.all([brain.tasks(), brain.projects(), verif?.ecarts(), sauvegardes?.alertes(), agenda?.parJour()]);
   const jour = brain.today();
   const retard = taches.filter((t) => t.en_retard);
   const auj = taches.filter((t) => t.echeance && jourDe(t.echeance) === jour);
@@ -96,6 +96,8 @@ async function pointDuJour(brain: Brain, { verif, sauvegardes }: Moyens): Promis
     `Point du ${fr(jour)}`,
     "",
     ...(premiere ? [`Commence par : ${nomTache(premiere.tache)}`, ""] : []),
+    ...bloc("Rendez-vous", (rdv?.jours.get(jour) ?? []).map((e) => agenda!.enClair(e, jour))),
+    ...(rdv?.erreur ? [`⚠ Agenda : ${rdv.erreur}`, ""] : []),
     ...bloc("En retard", retard.map((t) => `${nomTache(t)}, prévue le ${fr(t.echeance)}`)),
     ...bloc("Aujourd'hui", auj.map(nomTache)),
     ...bloc("Projets en cours", actifs.map((p) => ligneProjet(p).replace("• ", ""))),
@@ -134,6 +136,7 @@ async function catalogue(ref?: Referentiel): Promise<string> {
   return [
     "Je sais faire :",
     "• Mes tâches ?, Planning ?, puis Applique le planning",
+    "• Mon agenda ?, Prépare mon prochain rendez-vous (Mac, si tu as choisi des calendriers)",
     "• Point du jour",
     "• Bilan de la semaine",
     "• Par quoi je commence ?",

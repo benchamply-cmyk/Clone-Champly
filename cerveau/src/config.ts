@@ -9,6 +9,8 @@ export const config = {
   dataDir: process.env.DATA_DIR ?? "./donnees",
   /** Dossier où Ben dépose ses propres documents ; vide = seulement ceux livrés avec BenLeClone. */
   documentsDir: process.env.DOCUMENTS_DIR ?? "",
+  /** App Mac qui lit le Calendrier ; vide = pas d'agenda. */
+  agendaApp: process.env.AGENDA_APP ?? "",
   /** Copies quotidiennes au format JSON ; vide = pas de copie. */
   backupDir: process.env.BACKUP_DIR ?? "",
   /** Heures des rappels sur Mac, par exemple « 08:30,18:00 » ; vide = aucun. */

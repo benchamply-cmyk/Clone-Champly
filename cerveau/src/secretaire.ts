@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import type { Agenda } from "./agenda.js";
 import type { Moyens } from "./agent.js";
 import { BrainError, type Brain } from "./brain.js";
 import { analyser } from "./chats.js";
@@ -19,6 +20,10 @@ const TYPES = ["plan d'action", "planning", "audit", "fiche projet", "compte ren
 export type TypeDocument = (typeof TYPES)[number];
 export type OrdreSecretaire =
   | { quoi: "taches"; sujet?: string }
+  | { quoi: "agenda"; quand: "jour" | "demain" | "semaine" }
+  | { quoi: "calendriers" | "sansAgenda" }
+  | { quoi: "suivre"; numeros: number[] }
+  | { quoi: "preparer"; sujet?: string }
   | { quoi: "chats" }
   | { quoi: "lire" | "ajouter"; chat: string }
   | { quoi: "chercher"; texte: string }
@@ -26,7 +31,7 @@ export type OrdreSecretaire =
   | { quoi: "audit"; sujet?: string }
   | { quoi: "creer"; type: TypeDocument; sujet?: string }
   | { quoi: "corriger"; document: string; remplacer?: { quoi: string; par: string } };
-export const ecritDans = (o: OrdreSecretaire) => ["ajouter", "creer", "corriger"].includes(o.quoi) || (o.quoi === "planning" && o.appliquer);
+export const ecritDans = (o: OrdreSecretaire) => ["ajouter", "creer", "corriger", "suivre", "sansAgenda"].includes(o.quoi) || (o.quoi === "planning" && o.appliquer);
 
 const sansGuillemets = (s: string) => s.replace(/^[\s«"“]+|[\s»"”.?!]+$/g, "");
 const PAR_JOUR = 3;
@@ -38,6 +43,11 @@ export function ordreSecretaire(texte: string): OrdreSecretaire | null {
   const t = texte.trim().replace(/’/g, "'");
   let m: RegExpMatchArray | null;
   if ((m = t.match(/^(?:liste(?:r|-moi)?\s+|montre(?:-moi)?\s+)?(?:toutes\s+)?(?:mes|les)\s+t[âa]ches(?:\s+(?:de|du|pour|sur)\s+(.+?))?[\s.?!]*$/i))) return { quoi: "taches", ...(m[1] && { sujet: sansGuillemets(m[1]) }) };
+  if (/^(?:liste(?:r|-moi)?\s+|montre(?:-moi)?\s+)?(?:mes|les)\s+calendriers[\s.?!]*$/i.test(t)) return { quoi: "calendriers" };
+  if ((m = t.match(/^suis\s+(?:les?\s+)?calendriers?\s+(\d{1,3}(?:\s*(?:,|et|\s)\s*\d{1,3})*)[\s.]*$/i))) return { quoi: "suivre", numeros: m[1].match(/\d+/g)!.map(Number) };
+  if (/^(?:ne\s+suis\s+plus|oublie)\s+(?:mon\s+agenda|mes\s+calendriers)[\s.]*$/i.test(t)) return { quoi: "sansAgenda" };
+  if ((m = t.match(/^(?:montre(?:-moi)?\s+)?(?:(?:mon|l')\s*agenda|mes\s+(?:rendez-vous|rdv|réunions))(?:\s+(?:de\s+|d'|du\s+|pour\s+)?(aujourd'hui|jour|demain|la\s+semaine|cette\s+semaine))?[\s.?!]*$/i))) return { quoi: "agenda", quand: /jour/i.test(m[1] ?? "") ? "jour" : /demain/i.test(m[1] ?? "") ? "demain" : "semaine" };
+  if ((m = t.match(/^prépare(?:-moi)?\s+(?:mon\s+|le\s+)?(?:prochain\s+)?(?:rendez-vous|rdv)(?:\s+(?:avec\s+|sur\s+|:\s*)?(\S[\s\S]*?))?[\s.?!]*$/i))) return { quoi: "preparer", ...(m[1] && { sujet: sansGuillemets(m[1]) }) };
   if (/^(?:liste(?:r|-moi)?\s+|montre(?:-moi)?\s+)?(?:mes|les)\s+(?:chats|conversations)[\s.?!]*$/i.test(t)) return { quoi: "chats" };
   if ((m = t.match(/^cherche\s+dans\s+(?:mes|les)\s+(?:chats|conversations)\s*:?\s+(\S[\s\S]*)$/i))) return { quoi: "chercher", texte: sansGuillemets(m[1]) };
   if ((m = t.match(/^(?:lis|résume|ouvre)(?:-moi)?\s+(?:le\s+|mon\s+)?((?:dernier\s+)?(?:chat|conversation))(?:\s*:?\s+(\S[\s\S]*))?$/i)) && (m[2] || /dernier/i.test(m[1]))) return { quoi: "lire", chat: m[2] ? sansGuillemets(m[2]) : "1" };
@@ -84,8 +94,8 @@ export function listerTaches(taches: Row[], jour: string, projet?: string): stri
 
 export interface Planning { jours: { jour: string; taches: { tache: Row; place: boolean }[] }[]; reste: Row[]; pause: number }
 
-/** Garde les dates à venir, et répartit le retard et les tâches sans date sur les jours ouvrés, les plus urgentes d'abord. */
-export function planifier(taches: Row[], projets: Row[], jour: string, max = PAR_JOUR): Planning {
+/** Deux heures de rendez-vous prennent la place d'une tâche. Garde les dates à venir, et répartit le retard et les tâches sans date sur les jours ouvrés, les plus urgentes d'abord. */
+export function planifier(taches: Row[], projets: Row[], jour: string, max = PAR_JOUR, prises: (jour: string) => number = () => 0): Planning {
   const enPause = new Set(projets.filter((p) => ["en pause", "terminé"].includes(p.statut)).map((p) => p.nom));
   const actives = taches.filter((t) => !enPause.has(t.projet));
   const jours = new Map<string, { tache: Row; place: boolean }[]>();
@@ -99,7 +109,7 @@ export function planifier(taches: Row[], projets: Row[], jour: string, max = PAR
   const reste: Row[] = [];
   const ouvres = [...jours.keys()].filter((j) => ![0, 6].includes(new Date(j).getUTCDay())).sort();
   for (const { tache } of classer(actives.filter((t) => !datee(t)), projets, jour)) {
-    const libre = ouvres.find((j) => jours.get(j)!.length < max);
+    const libre = ouvres.find((j) => jours.get(j)!.length < Math.max(0, max - Math.floor(prises(j) / 2)));
     if (libre) jours.get(libre)!.push({ tache, place: true });
     else reste.push(tache);
   }
@@ -157,6 +167,16 @@ export class Secretaire {
       case "taches":
         if (sujet && !projet) throw new BrainError(`Je ne connais pas de projet « ${sujet} ».`, 404);
         return dire(listerTaches(await this.brain.tasks(projet?.nom), this.brain.today(), projet?.nom));
+      case "calendriers": return dire(await this.calendriers());
+      case "suivre": {
+        const suivis = await this.agenda.choisir(o.numeros);
+        return { ecrits: [`Calendriers suivis : ${suivis.map((c) => c.nom).join(", ")}`], texte: await this.monAgenda("semaine") };
+      }
+      case "sansAgenda":
+        await this.agenda.oublier();
+        return { ecrits: ["Agenda oublié : plus aucun calendrier suivi"], texte: "Pour retirer aussi l'autorisation : Réglages Système > Confidentialité et sécurité > Calendriers." };
+      case "agenda": return dire(await this.monAgenda(o.quand));
+      case "preparer": return dire(await this.preparer(sujet));
       case "chats": return dire(await this.chats());
       case "lire": return dire(await this.lire(o.chat));
       case "chercher": return dire(await this.chercher(o.texte));
@@ -225,32 +245,79 @@ export class Secretaire {
     return { ecrits: neuves.map((t) => `Tâche ajoutée : ${[t, etiquete].filter(Boolean).join(" · ")}`), texte: `${neuves.length} tâche(s) sans date depuis « ${d.titre} »${aFaire.length > neuves.length ? `, ${aFaire.length - neuves.length} déjà ouverte(s)` : ""}. « Annule » les retire toutes.` };
   }
 
+  // ——— Agenda ———
+
+  private get agenda(): Agenda {
+    if (!this.moyens.agenda) throw new BrainError("L'agenda n'est pas disponible sur cette installation.", 503);
+    return this.moyens.agenda;
+  }
+  private async calendriers(): Promise<string> {
+    const tous = await this.agenda.calendriers();
+    if (!tous.length) return "Aucun calendrier trouvé dans l'app Calendrier de ce Mac.";
+    return [...liste("Calendriers de ce Mac", tous.map((c, i) => `${i + 1}. ${c.nom} (${c.compte})${c.suivi ? ", suivi" : ""}`), 60), "Choisis ceux que je lis : « Suis les calendriers 1, 3 ». Je ne lis pas les autres."].join("\n");
+  }
+  private async rendezVous() {
+    const lu = await this.agenda.parJour();
+    if (!lu) throw new BrainError("Tu n'as choisi aucun calendrier. Écris « Mes calendriers ? », puis « Suis les calendriers 1, 3 ».", 404);
+    if (lu.erreur && !lu.jours.size) throw new BrainError(lu.erreur, 503);
+    return lu;
+  }
+  private async monAgenda(quand: "jour" | "demain" | "semaine"): Promise<string> {
+    const { jours, erreur } = await this.rendezVous();
+    const jour = this.brain.today();
+    const voulus = quand === "jour" ? [jour] : quand === "demain" ? [plus(jour, 1)] : [0, 1, 2, 3, 4, 5, 6].map((n) => plus(jour, n));
+    const lignes = voulus.flatMap((j) => liste(nomJour(j), (jours.get(j) ?? []).map((e) => this.agenda.enClair(e, j))));
+    return [...(lignes.length ? lignes : ["Aucun rendez-vous dans les calendriers que tu suis."]), ...(erreur ? [`⚠ ${erreur}`] : [])].join("\n").trim();
+  }
+  /** Le prochain rendez-vous (ou celui qui correspond), et ce que la mémoire en sait déjà. */
+  private async preparer(sujet?: string): Promise<string> {
+    const { jours } = await this.rendezVous();
+    const mots = norm(sujet ?? "").split(" ").filter((m) => m.length > 2);
+    const maintenant = Date.now() / 1000;
+    const trouve = [...jours].sort(([a], [b]) => a.localeCompare(b)).flatMap(([j, l]) => l.map((e) => ({ j, e }))).find(({ e }) => !e.journee && e.fin > maintenant && mots.every((m) => norm(`${e.titre} ${e.lieu}`).includes(m)));
+    if (!trouve) return sujet ? `Aucun rendez-vous à venir sur « ${sujet} » dans les deux prochaines semaines.` : "Aucun rendez-vous à venir dans les deux prochaines semaines.";
+    const corps = (await this.dossier(trouve.e.titre || "rendez-vous")).split(/^## /m).filter((p) => p && !p.startsWith("En bref") && !p.includes("Rien pour l'instant."));
+    return [
+      `${nomJour(trouve.j)}, ${this.agenda.enClair(trouve.e, trouve.j)}`, "",
+      ...(corps.length ? corps.map((p) => p.trim().replace(/\n+/, " :\n").replace(/^- /gm, "• ") + "\n") : ["Ma mémoire ne contient rien sur ce sujet.", ""]),
+      "Pour les étapes : « Lance Préparer une réunion ».",
+    ].join("\n").trim();
+  }
+
   // ——— Planning ———
 
+  /** Les rendez-vous, s'il y en a, et la place qu'ils laissent. */
+  private async occupation() {
+    const lu = await this.moyens.agenda?.parJour();
+    const de = (j: string) => lu?.jours.get(j) ?? [];
+    return { suivi: Boolean(lu) && !lu!.erreur, erreur: lu?.erreur, lignes: (j: string) => de(j).map((e) => this.agenda.enClair(e, j)), prises: (j: string) => (lu ? this.agenda.heuresPrises(de(j), j) : 0) };
+  }
+
   private async planning(projets: Row[], max: number): Promise<string> {
-    const p = planifier(await this.brain.tasks(), projets, this.brain.today(), max);
-    if (!p.jours.length) return "Rien à planifier : aucune tâche ouverte dans tes projets actifs.";
+    const o = await this.occupation();
+    const p = planifier(await this.brain.tasks(), projets, this.brain.today(), max, o.prises);
+    if (!p.jours.length && !p.reste.length) return "Rien à planifier : aucune tâche ouverte dans tes projets actifs.";
     const placees = p.jours.some((j) => j.taches.some((t) => t.place));
     return [
       `Planning proposé, ${max} tâche(s) par jour au plus`,
       "",
-      ...p.jours.flatMap((j) => liste(nomJour(j.jour), j.taches.map((t) => `${nomTache(t.tache)}${t.place ? " (proposé)" : ""}`))),
+      ...p.jours.flatMap((j) => liste(nomJour(j.jour), [...o.lignes(j.jour).map((l) => `[${l}]`), ...j.taches.map((t) => `${nomTache(t.tache)}${t.place ? " (proposé)" : ""}`)])),
       ...liste("Sans place sur deux semaines", p.reste.map(nomTache), 10),
       ...(p.pause ? [`${p.pause} tâche(s) de projets en pause ou terminés laissée(s) de côté.`] : []),
-      "Je ne vois pas encore ton agenda : vérifie que ces jours sont libres.",
+      o.erreur ? `⚠ Agenda non pris en compte : ${o.erreur}` : o.suivi ? "Entre crochets, tes rendez-vous : deux heures prennent la place d'une tâche." : "Je ne tiens pas compte de ton agenda : écris « Mes calendriers ? » pour le relier.",
       ...(placees ? [`Pour dater les tâches « proposé » : « Applique le planning${max === PAR_JOUR ? "" : ` avec ${max} tâches par jour`} ».`] : []),
     ].join("\n").trim();
   }
 
   private async appliquer(projets: Row[], max: number): Promise<Reponse> {
-    const p = planifier(await this.brain.tasks(), projets, this.brain.today(), max);
+    const p = planifier(await this.brain.tasks(), projets, this.brain.today(), max, (await this.occupation()).prises);
     const ecrits: string[] = [];
     for (const j of p.jours)
       for (const { tache } of j.taches.filter((t) => t.place)) {
         await this.brain.updateTask(tache.id, { echeance: j.jour });
         ecrits.push(`${nomJour(j.jour)} : ${nomTache(tache)}`);
       }
-    return { ecrits, texte: ecrits.length ? `${ecrits.length} tâche(s) datée(s). « Annule » remet les dates d'avant.` : "Toutes tes tâches actives ont déjà une date à venir." };
+    return { ecrits, texte: ecrits.length ? `${ecrits.length} tâche(s) datée(s). « Annule » remet les dates d'avant.` : p.reste.length ? `Aucune place libre sur deux semaines pour ${p.reste.length} tâche(s).` : "Toutes tes tâches actives ont déjà une date à venir." };
   }
 
   // ——— Audit ———
@@ -374,7 +441,7 @@ export class Secretaire {
     if (!suivis.length) throw new BrainError("Aucun projet « en cours ». Active ceux que tu suis dans l'onglet Projets, ou précise : « Crée un plan d'action pour Flemme ».");
     // Un plan demandé pour un projet en pause doit quand même proposer des dates.
     const actifs = projets.map((p) => (suivis.includes(p) ? { ...p, statut: "en cours" } : p));
-    const plan = planifier(await this.brain.tasks(), actifs, jour);
+    const plan = planifier(await this.brain.tasks(), actifs, jour, PAR_JOUR, (await this.occupation()).prises);
     const dates = new Map(plan.jours.flatMap((j) => j.taches.filter((t) => t.place).map((t) => [t.tache.id, j.jour] as const)));
     const parties: string[] = [];
     for (const p of suivis) {
@@ -407,12 +474,13 @@ export class Secretaire {
   }
 
   private async corpsPlanning(projets: Row[]): Promise<string> {
-    const p = planifier(await this.brain.tasks(), projets, this.brain.today());
+    const o = await this.occupation();
+    const p = planifier(await this.brain.tasks(), projets, this.brain.today(), PAR_JOUR, o.prises);
     if (!p.jours.length) throw new BrainError("Rien à planifier : aucune tâche ouverte dans tes projets actifs.");
     return [
-      `Au plus ${PAR_JOUR} tâches ajoutées par jour ouvré. L'agenda n'est pas pris en compte.`,
+      `Au plus ${PAR_JOUR} tâches ajoutées par jour ouvré. ${o.suivi ? "Tes rendez-vous sont pris en compte." : "L'agenda n'est pas pris en compte."}`,
       "## Deux semaines",
-      tableau(["Jour", "Tâche", "Projet", "Date"], p.jours.flatMap((j) => j.taches.map((t) => [nomJour(j.jour), t.tache.titre, t.tache.projet ?? "", t.place ? "proposée" : "déjà fixée"]))),
+      tableau(["Jour", "Tâche", "Projet", "Date"], p.jours.flatMap((j) => [...o.lignes(j.jour).map((l) => [nomJour(j.jour), l, "", "rendez-vous"]), ...j.taches.map((t) => [nomJour(j.jour), t.tache.titre, t.tache.projet ?? "", t.place ? "proposée" : "déjà fixée"])])),
       ...(p.reste.length ? ["## Sans place", puces(p.reste.map(nomTache))] : []),
     ].join("\n\n");
   }

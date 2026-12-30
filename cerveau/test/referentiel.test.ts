@@ -94,7 +94,7 @@ test("dossier du projet : skills, phrases et numéros conformes au programme et 
     assert.match(guide.find((g) => g.startsWith(`${n}. `))!, new RegExp(`benleclone ${c}(?![a-z-])`), `${c} absente de la partie ${n}`);
   // Chaque fonction à venir est à un seul endroit du dossier, et citée dans une étape du plan.
   const numeros = [...partie(6).matchAll(/^\| (\d+) \|/gm)].map((m) => Number(m[1])).sort((a, b) => a - b);
-  assert.deepEqual(numeros, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(numeros, [4, 5, 6, 8, 9, 10, 11, 12, 13, 14]);
   const etapesPlan = (await ref.trouver("Plan d'action"))!.contenu.split("## Les étapes")[1].split("## Règles")[0];
   for (const n of numeros) assert.match(etapesPlan, new RegExp(`Contenu.*\\b${n}\\b`), `fonction ${n} absente du plan`);
   assert.equal(dossierProjet!.contenu.match(/— v([\d.]+) — INT/)[1], dossierProjet!.contenu.split("## Historique")[1].match(/^\| ([\d.]+) \|/m)[1]);
@@ -103,7 +103,7 @@ test("dossier du projet : skills, phrases et numéros conformes au programme et 
 test("raccourcis : chacun mène à un ordre compris, ceux de Ben passent devant", async () => {
   await brain.saveProject({ nom: "Flemme", statut: "en cours" });
   const livres = lireRaccourcis((await ref.lire("fourni/commandes.md")).contenu);
-  assert.equal(livres.length, 29);
+  assert.equal(livres.length, 30);
   assert.ok(!livres.some((r) => r.nom === "achat"), "un exemple ne doit pas devenir un raccourci");
   for (const r of livres) {
     const p = r.phrase.replace("…", "Préparer une réunion");

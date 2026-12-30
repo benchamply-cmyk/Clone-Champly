@@ -53,6 +53,8 @@ main() {
   launchctl bootout "gui/$UID/$service" 2>/dev/null || true
   cd "$racine"
   rm -rf "$racine/app" && mv "$app" "$racine/app"
+  # Facultatif : sans cette petite app, tout marche sauf l'agenda.
+  "$racine/app/macos/compiler-agenda.sh" "$racine/Agenda Ben Le Clone.app" || echo "La lecture du Calendrier n'a pas pu être préparée. Le reste fonctionne." >&2
 
   [[ -f "$racine/reglages.txt" ]] || cat > "$racine/reglages.txt" <<'REGLAGES'
 # Réglages de BenLeClone, conservés lors des mises à jour.
@@ -93,6 +95,7 @@ CMD
     <key>DATA_DIR</key><string>$racine/donnees</string>
     <key>BACKUP_DIR</key><string>$racine/sauvegardes</string>
     <key>DOCUMENTS_DIR</key><string>$racine/documents</string>
+    <key>AGENDA_APP</key><string>$racine/Agenda Ben Le Clone.app</string>
     <key>MODEL_DIR</key><string>$racine/modeles</string>
     <key>REGLAGES</key><string>$racine/reglages.txt</string>
   </dict>

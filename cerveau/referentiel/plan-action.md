@@ -1,8 +1,8 @@
-# BLC — Plan d'action — v1.4 — INT
+# BLC — Plan d'action — v1.5 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.4** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
+| **1.5** | 30/12/2026 | L'ordre des travaux, les critères de réussite et les risques |
 
 Ce plan range les fonctions à venir par utilité et par prudence : d'abord ce qui marche sans IA et sans nouvel accès, ensuite ce qui touche à d'autres données.
 
@@ -36,9 +36,9 @@ Réussi quand : les deux destinations sont actives, le code de secours est dans 
 
 ### Étape 2 bis — Le secrétaire (développée, à pratiquer)
 
-Contenu : fonctions 15 à 21 (chats, documents, plans d'action, planning, audits, corrections, tâches), livrées.
+Contenu : fonctions 7 (agenda) et 15 à 21 (chats, documents, plans d'action, planning, audits, corrections, tâches), livrées. L'agenda est passé avant l'étape 3, pour que le planning soit juste.
 
-Réussi quand : tes chats sont importés en entier, un planning a été appliqué deux semaines de suite, et chaque projet « en cours » a son plan d'action.
+Réussi quand : tes chats sont importés en entier, l'agenda est relié, un planning a été appliqué deux semaines de suite, et chaque projet « en cours » a son plan d'action.
 
 ### Étape 3 — Capturer partout (prochaine)
 
@@ -48,9 +48,9 @@ Réussi quand : une idée se retient depuis n'importe quelle app de l'iPhone, et
 
 ### Étape 4 — Élargir les sources sur le Mac
 
-Contenu : fonction 7 (Calendrier, en lecture seule) d'abord, puis 6 (Word, Excel, PDF scannés) et 8 (personnes). Tout reste sur le Mac.
+Contenu : fonctions 6 (Word, Excel, PDF scannés) et 8 (personnes). Tout reste sur le Mac.
 
-Réussi quand : le point du jour montre les rendez-vous, et un document Word est retrouvé par une question.
+Réussi quand : un document Word est retrouvé par une question.
 
 ### Étape 5 — Rédiger et raisonner (en pause)
 
@@ -91,6 +91,7 @@ Aucune pour l'instant.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.5 | 30/12/2026 | Agenda livré, avancé avant l'étape 3 |
 | 1.4 | 30/12/2026 | Rôle de secrétaire et étape 2 bis |
 | 1.3 | 30/12/2026 | Choix pour l'étape 3 et l'agenda |
 | 1.2 | 30/12/2026 | La liste des fonctions passe dans le Dossier du projet ; « compétence » ne désigne plus qu'un skill |
