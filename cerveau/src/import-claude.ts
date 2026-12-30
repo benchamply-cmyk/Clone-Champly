@@ -3,11 +3,12 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { promisify } from "node:util";
 import { BrainError, type Brain, type NewMemory } from "./brain.js";
-import { projetCite } from "./projets.js";
+import { norm, projetCite } from "./projets.js";
 
 interface ExportedChat {
   uuid: string;
   name?: string;
+  summary?: string;
   created_at?: string;
   project_uuid?: string;
   project?: { uuid?: string };
@@ -25,7 +26,13 @@ interface ExportedMemory {
   conversations_memory?: string;
   project_memories?: Record<string, unknown>;
 }
+/** Depuis fin 2026, Claude range sa mémoire en fiches : /areas/ (sujets suivis), /people/, /topics/. */
+interface Fiche {
+  path: string;
+  content: string;
+}
 export interface ExportClaude {
+  fiches: Fiche[];
   projets: ExportedProject[];
   chats: ExportedChat[];
   memoires: ExportedMemory[];
@@ -41,6 +48,7 @@ export function trier(nom: string, contenu: unknown, dans: ExportClaude, niveau 
   for (const x of Array.isArray(contenu) ? contenu : [contenu]) {
     if (!objet(x)) inconnu = true;
     else if (Array.isArray(x.chat_messages)) dans.chats.push(x as ExportedChat);
+    else if (Array.isArray(x.memory_files)) dans.fiches.push(...x.memory_files.filter((f: any) => typeof f?.path === "string" && typeof f.content === "string"));
     else if ("conversations_memory" in x || "project_memories" in x) dans.memoires.push(x);
     else if (typeof x.uuid === "string" && typeof x.name === "string" && ("docs" in x || "prompt_template" in x)) dans.projets.push(x as ExportedProject);
     else {
@@ -54,7 +62,7 @@ export function trier(nom: string, contenu: unknown, dans: ExportClaude, niveau 
 
 /** Lit des archives .zip (sans les décompresser sur le disque) ou des fichiers .json. */
 export async function lireExport(fichiers: string[]): Promise<ExportClaude> {
-  const tout: ExportClaude = { projets: [], chats: [], memoires: [], inconnus: [] };
+  const tout: ExportClaude = { fiches: [], projets: [], chats: [], memoires: [], inconnus: [] };
   const unzip = async (...args: string[]) => (await promisify(execFile)("unzip", args, { maxBuffer: 2 ** 29 })).stdout;
   const lire = async (nom: string, texte: () => Promise<string>) => {
     let contenu: unknown;
@@ -105,12 +113,40 @@ export function morceaux(texte: string, max = 1500): string[] {
   return sorties;
 }
 
+/** Une fiche de la mémoire de Claude : son nom lisible, ses autres noms, et une idée par ligne. */
+export function lireFiche({ path, content }: Fiche) {
+  const [, entete = "", corps = content] = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/) ?? [];
+  const champ = (c: string) => entete.match(new RegExp(`^${c}: *(.*)$`, "m"))?.[1].trim().replace(/^(["'])(.*)\1$/, "$2") ?? "";
+  const code = champ("name") || path.split("/").at(-1)!.replace(/\.md$/, "");
+  const alias = champ("aliases").replace(/^\[|\]$/g, "").split(",").map((a) => a.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  // « choque-borde » → « Choque&Borde » : l'écriture de Ben, si elle figure dans les autres noms. La plus travaillée d'abord.
+  const relief = (s: string) => (s.match(/[^a-z0-9-]/g) ?? []).length;
+  const brut = [...alias.filter((a) => norm(a) === norm(code))].sort((a, b) => relief(b) - relief(a))[0] ?? code.replaceAll("-", " ");
+  const idees: string[] = [];
+  let section = "";
+  for (const ligne of corps.split("\n")) {
+    const titre = ligne.match(/^#+\s+(.*)$/);
+    if (titre) section = /^history$/i.test(titre[1]) ? "Historique" : /^later notes$/i.test(titre[1]) ? "" : titre[1].trim();
+    else {
+      const texte = ligne
+        .replace(/^\s*[-*]\s+/, "")
+        .replace(/^\[stated\]\s*/, "")
+        .replace(/^\[(\w+)\]\s*/, (_m, x) => (x === "inferred" ? "(déduit par Claude) " : `(${x}) `))
+        .replace(/\s*\[\w:[0-9a-f]{8,}(?:,\s*\w:[0-9a-f]{8,})*\]\s*$/, "")
+        .replace(/\[\[([^\]]+)\]\]/g, "$1")
+        .trim();
+      if (texte) idees.push(section ? `${section} : ${texte}` : texte);
+    }
+  }
+  return { projet: path.startsWith("/areas/"), nom: (brut[0].toUpperCase() + brut.slice(1)).slice(0, 200), alias: [code, ...alias], but: champ("description").slice(0, 1000), idees };
+}
+
 /**
  * Range un export Claude dans la mémoire : projets, ce que Claude a retenu, et inventaire des chats
- * (titre, date, lien, première demande ; pas la transcription, qui noierait le reste). Relançable sans doublon.
+ * (titre, date, lien, première demande, résumé ; pas la transcription, qui noierait le reste). Relançable sans doublon.
  */
 export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconnus">) {
-  const bilan = { projets_crees: 0, projets_deja_la: 0, importes: 0, deja_la: 0, refuses: 0, vides: 0 };
+  const bilan = { projets_crees: 0, projets_deja_la: 0, importes: 0, mis_a_jour: 0, deja_la: 0, refuses: 0, vides: 0 };
   const noms = new Map<string, string>();
   const tenter = async (run: () => Promise<void>) => {
     try {
@@ -153,7 +189,29 @@ export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconn
       if (typeof texte === "string") for (const contenu of morceaux(texte)) await retenir({ type: "note", titre: "Retenu par Claude", contenu, projet: noms.get(uuid) });
   }
 
-  const suivis = [...connus.values()].map((p) => ({ nom: p.nom as string }));
+  // Tous les noms sous lesquels un projet peut être cité dans un chat.
+  const suivis = [...connus.values()].map((p) => ({ nom: p.nom as string, projet: p.nom as string }));
+  for (const f of exp.fiches.map(lireFiche)) {
+    let projet: string | undefined;
+    if (f.projet)
+      await tenter(async () => {
+        // « flemme-org » rejoint un projet « Flemme » déjà suivi, grâce aux autres noms de la fiche.
+        const deja = [f.nom, ...f.alias].map((a) => [...connus.values()].find((p) => norm(p.nom) === norm(a))).find(Boolean);
+        if (deja) bilan.projets_deja_la++;
+        else {
+          connus.set(f.nom.toLowerCase(), await brain.saveProject({ nom: f.nom, statut: "en pause", but: f.but }));
+          bilan.projets_crees++;
+        }
+        projet = deja?.nom ?? f.nom;
+        for (const nom of [f.nom, ...f.alias]) suivis.push({ nom, projet: projet! });
+      });
+    for (const idee of f.idees) for (const contenu of morceaux(idee)) await retenir({ type: "note", titre: `Retenu par Claude : ${f.nom}`.slice(0, 200), contenu, projet });
+  }
+  /** Le projet nommé dans le titre, sinon le seul nommé dans le résumé. Plusieurs : on ne choisit pas à la place de Ben. */
+  const deviner = (titre: string, resume: string) => {
+    const cites = new Set(suivis.filter((s) => projetCite(resume, [s])).map((s) => s.projet));
+    return projetCite(titre, suivis)?.projet ?? (cites.size === 1 ? [...cites][0] : undefined);
+  };
   for (const chat of exp.chats) {
     const texte = (m: NonNullable<ExportedChat["chat_messages"]>[number]) =>
       (m.text || (m.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n")).trim();
@@ -162,13 +220,23 @@ export async function importClaude(brain: Brain, exp: Omit<ExportClaude, "inconn
       bilan.vides++;
       continue;
     }
+    const resume = chat.summary?.replaceAll("**", "").trim() ?? "";
+    const source_url = `https://claude.ai/chat/${chat.uuid}`;
+    const contenu = `Chat Claude du ${chat.created_at?.slice(0, 10) ?? "date inconnue"} (${chat.uuid}). Première demande : ${first.slice(0, 1500)}${resume ? `\n\nRésumé : ${resume.slice(0, 5000)}` : ""}`;
+    // Un chat continué depuis l'export précédent : on remplace son résumé, sauf si Ben l'a corrigé lui-même.
+    const ancien = await brain.importedChat(source_url);
+    if (ancien) {
+      if (ancien.contenu === contenu || ancien.corrige) bilan.deja_la++;
+      else await tenter(async () => void (await brain.correct(ancien.id, contenu, "import-claude"), bilan.mis_a_jour++));
+      continue;
+    }
     await retenir({
       type: "conversation",
       titre: (chat.name || "Sans titre").slice(0, 200),
-      contenu: `Chat Claude du ${chat.created_at?.slice(0, 10) ?? "date inconnue"} (${chat.uuid}). Première demande : ${first.slice(0, 1500)}`,
-      source_url: `https://claude.ai/chat/${chat.uuid}`,
-      // Le projet indiqué par Claude, sinon celui dont le nom figure dans le titre.
-      projet: noms.get(chat.project_uuid ?? chat.project?.uuid ?? "") ?? projetCite(chat.name ?? "", suivis)?.nom,
+      contenu,
+      source_url,
+      // Le projet indiqué par Claude, sinon celui dont parle le chat.
+      projet: noms.get(chat.project_uuid ?? chat.project?.uuid ?? "") ?? deviner(chat.name ?? "", resume),
     });
   }
   return bilan;

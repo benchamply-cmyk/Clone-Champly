@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.5 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.6 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.5** | 30/12/2026 | Version légère pour Mac et app iPhone |
+| **1.6** | 30/12/2026 | Version légère pour Mac et app iPhone |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Ta mémoire reste sur ton Mac.
 
@@ -137,10 +137,10 @@ Si les nombres te semblent justes, lance l'import :
 ~/BenLeClone/benleclone import-claude ~/Downloads/{projects,memories,conversations}-*.zip
 ```
 
-- Tes projets Claude arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
-- Pour chaque chat, il garde le titre, la date, le lien et ta première demande, pas toute la conversation.
-- Un chat est rangé dans un projet si Claude l'indique, ou si le nom du projet est dans son titre.
-- Tu peux relancer la commande : rien n'est créé en double. Un souvenir effacé, lui, revient.
+- Tes projets Claude et les sujets que Claude suit dans sa mémoire deviennent des projets. Ils arrivent « en pause » : active ceux que tu suis. Un projet déjà présent n'est pas modifié.
+- Pour chaque chat, il garde le titre, la date, le lien, ta première demande et le résumé, pas toute la conversation.
+- Un chat est rangé dans un projet si Claude l'indique, ou s'il parle d'un seul projet. Sinon, range-le avec **Ranger**.
+- Tu peux relancer la commande : rien n'est créé en double, et le résumé d'un chat continué est mis à jour, sauf si tu l'as corrigé. Un souvenir effacé, lui, revient.
 - Si un fichier a un format inconnu, il est signalé et laissé de côté.
 
 ## 4. Rappels
@@ -315,6 +315,7 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.6 | 30/12/2026 | Import adapté au nouveau format de Claude : fiches de mémoire et résumés de chats. Envoi de l'app iPhone : erreurs expliquées |
 | 1.5 | 30/12/2026 | App iPhone, autonome et synchronisée avec le Mac |
 | 1.4 | 30/12/2026 | Suivi de tes dépôts GitHub, en option |
 | 1.3 | 30/12/2026 | Onglet Projets, échanges avec Claude par bilan, import complet de l'export Claude, rappel du lundi. La partie 3 devient « Tâches et projets » |
