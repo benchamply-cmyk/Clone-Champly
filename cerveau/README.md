@@ -18,7 +18,7 @@ Pour un Mac à puce Apple. Sans Docker, sans mot de passe administrateur, sans m
 installés, 2,5 Go libres nécessaires pendant l'installation.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/claude/dreamy-euler-hxiop0/cerveau/installer-mac.sh | BENLECLONE_BRANCHE=claude/dreamy-euler-hxiop0 bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
 ```
 
 Puis ouvrir `http://localhost:8787`. Relancer la commande met à jour sans toucher à la mémoire. BenLeClone démarre avec
@@ -42,10 +42,10 @@ Serveur : Ubuntu 24.04, 8 vCœurs, 16 Go de mémoire au minimum (24 Go conseill�
 
 1. DNS de champly.fr (chez Netlify) : ajouter un enregistrement **A**, nom `cerveau`, valeur = adresse IPv4 du serveur.
    Ne rien changer d'autre : champly.fr reste sur Netlify.
-2. Sur le serveur, connecté en `root` (tant que la PR n'est pas fusionnée, d'où le nom de branche) :
+2. Sur le serveur, connecté en `root` :
 
 ```bash
-git clone -b claude/dreamy-euler-hxiop0 https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
+git clone https://github.com/benchamply-cmyk/Clone-Champly.git /opt/benleclone && /opt/benleclone/cerveau/installer.sh cerveau.champly.fr
 ```
 
 Le script installe Docker, crée la configuration, télécharge le modèle, démarre tout en HTTPS et affiche la clé

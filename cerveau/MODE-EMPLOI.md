@@ -1,8 +1,8 @@
-# BLC — Mode d'emploi de BenLeClone — v1.0 — INT
+# BLC — Mode d'emploi de BenLeClone — v1.1 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.0** | 30/12/2026 | Version légère pour Mac |
+| **1.1** | 30/12/2026 | Version légère pour Mac |
 
 BenLeClone est ta mémoire numérique. Tu lui dis quoi retenir, il le retrouve quand tu en as besoin. Tout reste sur ton Mac.
 
@@ -164,7 +164,7 @@ Tes anciennes clés ne marchent plus après cette opération : recrée-les (part
 **Mettre à jour** : ta mémoire, tes clés et tes réglages sont conservés. Il faut 2,5 Go libres pendant l'opération.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/claude/dreamy-euler-hxiop0/cerveau/installer-mac.sh | BENLECLONE_BRANCHE=claude/dreamy-euler-hxiop0 bash
+curl -fsSL https://raw.githubusercontent.com/benchamply-cmyk/Clone-Champly/main/cerveau/installer-mac.sh | bash
 ```
 
 Ouvre ensuite `chrome://extensions` et clique sur la flèche de rechargement de l'extension BenLeClone.
@@ -200,4 +200,5 @@ tail -20 ~/BenLeClone/journal.txt
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.1 | 30/12/2026 | Commande de mise à jour plus courte |
 | 1.0 | 30/12/2026 | Première version |
