@@ -19,7 +19,7 @@ public struct Reponse: Codable, Sendable {
 /// Marche seul, sans Mac ni réseau.
 public struct Carnet: Codable, Sendable {
     public private(set) var recu = Instantane()
-    public private(set) var attente: [Operation] = []
+    public private(set) var attente: [Geste] = []
     public private(set) var refus: [Refus] = []
     public private(set) var synchroLe: Date?
     /// Ce que Ben voit : la copie du Mac avec ses propres actions par-dessus.
@@ -27,13 +27,13 @@ public struct Carnet: Codable, Sendable {
 
     public init() {}
 
-    public mutating func ajouter(_ o: Operation, aujourdhui: String) {
+    public mutating func ajouter(_ o: Geste, aujourdhui: String) {
         attente.append(o)
         vue.appliquer(o, aujourdhui: aujourdhui)
     }
 
     /// Le Mac a répondu à `envoyees`. Ce qui a été ajouté pendant l'échange reste en attente.
-    public mutating func absorber(_ reponse: Reponse, envoyees: [Operation], aujourdhui: String, maintenant: Date = Date()) {
+    public mutating func absorber(_ reponse: Reponse, envoyees: [Geste], aujourdhui: String, maintenant: Date = Date()) {
         let faites = Set(envoyees.map(\.id))
         for r in reponse.refus {
             if let o = envoyees.first(where: { $0.id == r.id }) { refus.append(Refus(id: o.id, texte: o.resume, erreur: r.erreur)) }
@@ -49,7 +49,7 @@ public struct Carnet: Codable, Sendable {
 }
 
 extension Instantane {
-    mutating func appliquer(_ o: Operation, aujourdhui: String) {
+    mutating func appliquer(_ o: Geste, aujourdhui: String) {
         switch o.action {
         case .retenir:
             guard let id = o.cible, let contenu = o.contenu else { return }

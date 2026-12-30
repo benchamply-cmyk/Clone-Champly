@@ -37,7 +37,7 @@ public struct Instantane: Codable, Sendable {
 }
 
 /// Ce que Ben a fait sur le téléphone et que le Mac ne sait pas encore. Les champs vides ne sont pas envoyés.
-public struct Operation: Codable, Identifiable, Hashable, Sendable {
+public struct Geste: Codable, Identifiable, Hashable, Sendable {
     public enum Action: String, Codable, Sendable { case retenir, corriger, tache, maj_tache, projet }
     public var id: String
     public var action: Action
@@ -56,28 +56,28 @@ public struct Operation: Codable, Identifiable, Hashable, Sendable {
         self.cible = cible
     }
 
-    public static func retenir(_ contenu: String, genre: String, projet: String?) -> Operation {
-        var o = Operation(.retenir, cible: nouvelId())
+    public static func retenir(_ contenu: String, genre: String, projet: String?) -> Geste {
+        var o = Geste(.retenir, cible: nouvelId())
         (o.contenu, o.genre, o.projet) = (contenu, genre, projet)
         return o
     }
-    public static func corriger(_ souvenir: String, contenu: String) -> Operation {
-        var o = Operation(.corriger, cible: souvenir)
+    public static func corriger(_ souvenir: String, contenu: String) -> Geste {
+        var o = Geste(.corriger, cible: souvenir)
         o.contenu = contenu
         return o
     }
-    public static func ajouterTache(_ titre: String, projet: String?, echeance: String?) -> Operation {
-        var o = Operation(.tache, cible: nouvelId())
+    public static func ajouterTache(_ titre: String, projet: String?, echeance: String?) -> Geste {
+        var o = Geste(.tache, cible: nouvelId())
         (o.titre, o.projet, o.echeance) = (titre, projet, echeance)
         return o
     }
-    public static func majTache(_ tache: String, statut: String? = nil, echeance: String? = nil) -> Operation {
-        var o = Operation(.maj_tache, cible: tache)
+    public static func majTache(_ tache: String, statut: String? = nil, echeance: String? = nil) -> Geste {
+        var o = Geste(.maj_tache, cible: tache)
         (o.statut, o.echeance) = (statut, echeance)
         return o
     }
-    public static func majProjet(_ nom: String, statut: String? = nil, prochainPas: String? = nil) -> Operation {
-        var o = Operation(.projet)
+    public static func majProjet(_ nom: String, statut: String? = nil, prochainPas: String? = nil) -> Geste {
+        var o = Geste(.projet)
         (o.projet, o.statut, o.prochain_pas) = (nom, statut, prochainPas)
         return o
     }

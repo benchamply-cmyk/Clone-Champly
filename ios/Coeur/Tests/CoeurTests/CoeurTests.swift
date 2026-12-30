@@ -11,8 +11,8 @@ final class CoeurTests: XCTestCase {
 
     func testHorsLignePuisSynchro() throws {
         var c = Carnet()
-        let note = Operation.retenir("Léa préfère le matin", genre: "préférence", projet: nil)
-        let tache = Operation.ajouterTache("Appeler Léa", projet: "Flemme", echeance: "2026-12-31")
+        let note = Geste.retenir("Léa préfère le matin", genre: "préférence", projet: nil)
+        let tache = Geste.ajouterTache("Appeler Léa", projet: "Flemme", echeance: "2026-12-31")
         c.ajouter(note, aujourdhui: jour)
         c.ajouter(tache, aujourdhui: jour)
         c.ajouter(.majTache(tache.cible!, echeance: "2027-01-05"), aujourdhui: jour)
@@ -77,7 +77,7 @@ final class CoeurTests: XCTestCase {
         guard let texte = ProcessInfo.processInfo.environment["LIEN"], let url = URL(string: texte) else { throw XCTSkip("LIEN absent") }
         let lien = try Lien(url)
         var c = Carnet()
-        let t = Operation.ajouterTache("Essai depuis l'iPhone", projet: "Été", echeance: "2030-01-01")
+        let t = Geste.ajouterTache("Essai depuis l'iPhone", projet: "Été", echeance: "2030-01-01")
         for o in [t, .retenir("Écrit hors ligne", genre: "décision", projet: "Été"), .retenir("mdp: azerty123", genre: "note", projet: nil), .majProjet("Été", statut: "en pause", prochainPas: "Nager")] { c.ajouter(o, aujourdhui: jour) }
         let envoyees = c.attente
         for _ in 0..<2 { c.absorber(try await synchroniser(lien, envoyees), envoyees: envoyees, aujourdhui: jour) }

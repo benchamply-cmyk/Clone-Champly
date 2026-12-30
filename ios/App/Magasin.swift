@@ -35,7 +35,7 @@ final class Magasin {
     }
 
     /// Enregistré sur l'iPhone d'abord, envoyé au Mac ensuite, quand il est joignable.
-    func faire(_ operation: Operation) {
+    func faire(_ operation: Geste) {
         carnet.ajouter(operation, aujourdhui: Jour.texte(Date()))
         enregistrer()
         Task { await synchroniserMaintenant() }

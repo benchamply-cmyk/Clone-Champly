@@ -13,7 +13,7 @@ jobs:
       CLE_ID: ${{ secrets.ASC_KEY_ID }}
       EMETTEUR: ${{ secrets.ASC_ISSUER_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: brew install xcodegen && cd ios && xcodegen
       - name: Archiver
         working-directory: ios

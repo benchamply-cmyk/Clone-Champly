@@ -56,8 +56,8 @@ func empreinte(_ texte: String) -> String {
 }
 
 /// Envoie les actions en attente au Mac et reçoit la mémoire à jour, le tout chiffré.
-public func synchroniser(_ lien: Lien, _ operations: [Operation], session: URLSession = .shared) async throws -> Reponse {
-    struct Demande: Encodable { let operations: [Operation] }
+public func synchroniser(_ lien: Lien, _ operations: [Geste], session: URLSession = .shared) async throws -> Reponse {
+    struct Demande: Encodable { let operations: [Geste] }
     struct Enveloppe: Encodable { let id: String; let boite: String }
     struct Retour: Decodable { let boite: String }
 
