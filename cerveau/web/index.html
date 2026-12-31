@@ -29,6 +29,14 @@
   li form > input { flex: 0 1 auto; }
   li form button { margin: 0; }
   li form > div { display: grid; gap: var(--espace-2); }
+  /* Où j'en suis : une tâche, puis une carte par projet. */
+  .liste > li.maintenant { margin-top: 0; padding: var(--espace-4); background: var(--surface); border: 2px solid var(--action); }
+  .maintenant h2 { margin: var(--espace-1) 0; }
+  .carte header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-2); }
+  .carte header span { font: var(--petit); }
+  .carte dl { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--espace-1) var(--espace-3); margin: var(--espace-2) 0; }
+  .carte dt { color: var(--discret); }
+  .carte dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   article { white-space: normal; }
   article p { white-space: pre-line; }
   article h4 { font: var(--fort); }
@@ -40,8 +48,8 @@
 </style>
 <nav class="onglets" hidden>
   <img src="/icone.svg" alt="" />
-  <button data-vue="discuter">Discuter</button>
   <button data-vue="projets">Projets</button>
+  <button data-vue="discuter">Discuter</button>
   <button data-vue="memoire">Mémoire</button>
   <button data-vue="taches">Tâches</button>
   <button data-vue="referentiel">Référentiel</button>
@@ -66,8 +74,8 @@
     <form><textarea name="texte" rows="2" aria-label="Message" placeholder="Parle à ta mémoire, ou / pour les raccourcis" maxlength="20000" required></textarea><button>Envoyer</button></form>
   </section>
   <section id="projets" hidden>
-    <form><input name="nom" aria-label="Nouveau projet" placeholder="Nouveau projet" maxlength="200" required /><button>Ajouter</button></form>
     <ul class="liste"></ul>
+    <form><input name="nom" aria-label="Nouveau projet" placeholder="Nouveau projet" maxlength="200" required /><button>Ajouter</button></form>
   </section>
   <section id="memoire" hidden>
     <form><input name="requete" type="search" aria-label="Chercher" placeholder="Chercher dans ma mémoire" maxlength="500" required /><button>Chercher</button></form>

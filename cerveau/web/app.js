@@ -308,6 +308,72 @@ async function ouvrirProjet(id) {
 }
 
 const phraseLancement = (r, projet) => `✓ ${r.taches.length} tâche(s) ajoutée(s)${projet ? ` dans ${projet}` : ""}${r.deja ? `, ${r.deja} déjà ouverte(s)` : ""}`;
+const element = (nom, texte, className = "") => Object.assign(document.createElement(nom), { textContent: texte, className });
+
+/** Un projet « en cours » : ce qui est fait, la suite, ce qui bloque. */
+function carte(p) {
+  const li = ligne("", "", ["Ouvrir", () => ouvrirProjet(p.id)]);
+  li.className = "carte";
+  const tete = document.createElement("header");
+  tete.append(element("h2", p.nom), element("span", p.etat === "à débloquer" ? "⚠ à débloquer" : p.etat, { "à débloquer": "alerte", avance: "succes" }[p.etat] ?? ""));
+  const details = document.createElement("dl");
+  const rang = (nom, ...lignes) => {
+    const dd = document.createElement("dd");
+    dd.append(...lignes.map((l) => element("div", l)));
+    details.append(element("dt", nom), dd);
+  };
+  rang("Fait (7 j)", ...(p.faits.length ? p.faits.slice(0, 3) : ["Rien d'enregistré"]), ...(p.faits.length > 3 ? [`et ${p.faits.length - 3} de plus`] : []));
+  rang("Ensuite", p.suite ?? "À définir");
+  if (p.bloque.length) rang("Bloque", ...p.bloque);
+  li.prepend(tete, details);
+  return li;
+}
+
+const MINUTES = 10;
+let chrono = null; // { id, fin } : survit à un changement d'onglet, pas à une page fermée
+
+/** Une seule tâche à la fois, et de quoi la démarrer. */
+function aFaire({ tache: t, raisons }) {
+  const maj = (id, corps) => requete("PATCH", `/api/taches/${id}`, corps);
+  const li = ligne("", "", ...(peut("ecriture") ? [["C'est fait", finir], [`Commencer ${MINUTES} min`, commencer], ["Trop gros", decouper]] : []));
+  li.className = "maintenant";
+  const reste = element("p", "");
+  reste.setAttribute("role", "timer");
+  li.prepend(element("small", "Maintenant, une seule chose"), element("h2", t.titre), element("small", [t.projet, ...raisons].filter(Boolean).join(" · ")), reste);
+  const battre = () => {
+    if (chrono?.id !== t.id || !li.isConnected) return;
+    const s = Math.ceil((chrono.fin - Date.now()) / 1000);
+    reste.textContent = s > 0 ? `Encore ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}` : `${MINUTES} minutes faites. Le plus dur est passé : tu continues ?`;
+    if (s > 0) setTimeout(battre, 1000);
+  };
+  setTimeout(battre); // une fois la ligne affichée
+  async function commencer() {
+    await maj(t.id, { statut: "en cours" });
+    chrono = { id: t.id, fin: Date.now() + MINUTES * 60_000 };
+    await vues.projets();
+  }
+  async function finir() {
+    await maj(t.id, { statut: "terminée" });
+    await vues.projets();
+    etat(`✓ Terminée : ${t.titre}`);
+  }
+  function decouper() {
+    const geste = Object.assign(document.createElement("input"), { maxLength: 500, required: true });
+    const champs = document.createElement("div");
+    champs.append(champ(`« ${t.titre} » : quel est le tout premier geste, faisable en ${MINUTES} minutes ?`, geste));
+    saisir(li, champs, "Commencer par ça", async () => {
+      const { id } = await json("POST", "/api/taches", { titre: geste.value.trim(), echeance: aujourdhui(), priorite: "haute", ...(t.projet && { projet: t.projet }) });
+      await maj(id, { statut: "en cours" });
+      // La grosse tâche reste ouverte, mais ne passe plus devant son premier geste.
+      if (t.statut === "en cours") await maj(t.id, { statut: "à faire" });
+      await vues.projets();
+      etat("✓ Premier geste ajouté");
+    });
+    geste.focus();
+  }
+  return li;
+}
+
 async function ouvrirDocument(chemin) {
   const page = (texte) => {
     const li = document.createElement("li");
@@ -376,20 +442,20 @@ const vues = {
   },
   discuter() {},
   async projets() {
+    const { maintenant, finies, projets, autres } = await json("GET", "/api/avancement");
+    const bloques = projets.filter((p) => p.etat === "à débloquer").length;
     remplir(
       "projets",
-      (await json("GET", "/api/projets")).map((p) =>
-        ligne(
-          p.nom,
-          [
-            [p.statut, `${p.taches_ouvertes} tâche(s)`, `${p.souvenirs} souvenir(s)`].join(" · "),
-            p.prochain_pas && `Prochain pas : ${p.prochain_pas}`,
-            ...p.alertes.map((a) => `⚠ ${a}`),
-          ].filter(Boolean).join("\n"),
-          ["Ouvrir", () => ouvrirProjet(p.id)],
-        ),
-      ),
-      "Aucun projet. Ajoute le premier ci-dessus.",
+      projets.length || autres.length || maintenant
+        ? [
+            ...(maintenant ? [aFaire(maintenant)] : []),
+            titre("Où j'en suis"),
+            ligne([`${projets.length} projet(s) en cours`, bloques && `${bloques} à débloquer`, `${finies} tâche(s) finie(s) en 7 jours`].filter(Boolean).join(" · ")),
+            ...projets.map(carte),
+            ...(autres.length ? [titre("Les autres"), ...autres.map((p) => ligne(p.nom, [p.statut, ...p.alertes.map((a) => `⚠ ${a}`)].join(" · "), ["Ouvrir", () => ouvrirProjet(p.id)]))] : []),
+          ]
+        : [],
+      "Aucun projet. Ajoute le premier ci-dessous.",
     );
   },
   memoire() {},
@@ -564,7 +630,7 @@ $("#sortir").addEventListener("click", sortir);
 function entrer(moi) {
   droits = moi.droits;
   $('[data-vue="valider"]').hidden = !moi.droits.includes("admin");
-  montrer("discuter");
+  void essayer(montrer)("projets"); // on ouvre sur « où j'en suis »
   void proposerAnnulation();
 }
 if (localStorage.getItem("cle")) await essayer(async () => entrer(await json("GET", "/api/moi")))();

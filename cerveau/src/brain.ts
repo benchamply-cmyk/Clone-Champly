@@ -418,12 +418,13 @@ export class Brain {
   /** Ce qui s'est passé ces 7 derniers jours. Un import n'est pas une activité. */
   async week() {
     const depuis = "now() - interval '7 days'";
-    const [terminees, [compte], decisions] = await Promise.all([
+    const [terminees, [compte], decisions, fusions] = await Promise.all([
       this.db.query(`SELECT t.titre, p.nom AS projet, t.maj_le FROM taches t LEFT JOIN projets p ON p.id = t.projet_id WHERE t.statut = 'terminée' AND t.maj_le > ${depuis} ORDER BY t.maj_le DESC`),
       this.db.query(`SELECT count(*) FILTER (WHERE cree_le > ${depuis})::int AS ajoutees, count(*) FILTER (WHERE statut = 'abandonnée' AND maj_le > ${depuis})::int AS abandonnees FROM taches WHERE origine <> 'automatisme'`),
       this.db.query(`SELECT ${COLS} ${FROM} WHERE m.type = 'décision' AND m.statut = 'active' AND m.origine <> 'import-claude' AND m.cree_le > ${depuis} ORDER BY m.cree_le DESC LIMIT 20`),
+      this.db.query(`SELECT p.nom AS projet, f->>'numero' AS numero, f->>'titre' AS titre FROM depots d JOIN projets p ON p.id = d.projet_id, jsonb_array_elements(d.etat->'fusionnees') f WHERE (f->>'le')::timestamptz > ${depuis} ORDER BY f->>'le' DESC`),
     ]);
-    return { terminees, decisions, ajoutees: compte.ajoutees as number, abandonnees: compte.abandonnees as number };
+    return { terminees, decisions, fusions, ajoutees: compte.ajoutees as number, abandonnees: compte.abandonnees as number };
   }
 
   /** Tout ce qu'un téléphone doit garder pour fonctionner seul. */

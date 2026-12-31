@@ -1,8 +1,8 @@
-# BLC — Commandes et raccourcis — v1.2 — INT
+# BLC — Commandes et raccourcis — v1.3 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.2** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
+| **1.3** | 30/12/2026 | Tout ce que tu peux écrire à Ben Le Clone pour lui donner un ordre |
 
 Écris une phrase ou son raccourci dans l'onglet Discuter : le résultat est le même. `/` seul affiche tous tes raccourcis.
 
@@ -24,6 +24,7 @@ Remplace `…` par ton texte.
 
 | Raccourci | Ce qu'il écrit pour toi |
 |---|---|
+| `/ou` | `Où j'en suis ?` |
 | `/jour` | `Point du jour` |
 | `/go` | `Par quoi je commence ?` |
 | `/semaine` | `Bilan de la semaine` |
@@ -65,6 +66,7 @@ Remplace `…` par ton texte.
 | `Chaque lundi : préparer la semaine` | Crée une routine |
 | `Mes routines ?` | Liste tes routines |
 | `Prochain pas de Flemme : envoyer le devis` | Met à jour le projet |
+| `Où j'en suis ?` | Montre tous tes projets : fait en 7 jours, suite, blocages |
 | `Point du jour` | Montre le retard, le jour même et les projets |
 | `Par quoi je commence ?` | Choisit la première tâche, avec sa raison |
 | `Bilan de la semaine` | Résume les 7 derniers jours |
@@ -151,6 +153,7 @@ Chaque commande commence par `~/BenLeClone/benleclone`. Le détail est dans le m
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.3 | 30/12/2026 | `Où j'en suis ?` et `/ou` |
 | 1.2 | 30/12/2026 | Agenda : 6 phrases et `/agenda` |
 | 1.1 | 30/12/2026 | Chats, documents, plans d'action, planning, audits et corrections : 19 phrases et 10 raccourcis de plus |
 | 1.0 | 30/12/2026 | Première version, avec les raccourcis |

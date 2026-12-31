@@ -1,8 +1,8 @@
-# BLC — Skills de Ben Le Clone — v1.1 — INT
+# BLC — Skills de Ben Le Clone — v1.2 — INT
 
 | Version | Date | Concerne |
 |---|---|---|
-| **1.1** | 30/12/2026 | Les méthodes que Ben Le Clone transforme en tâches |
+| **1.2** | 30/12/2026 | Les méthodes que Ben Le Clone transforme en tâches |
 
 Un skill est une liste d'étapes écrite dans un fichier. Quand tu le lances, chaque étape devient une tâche, avec sa date. Ben Le Clone ne fait pas les étapes à ta place : il te les rappelle.
 
@@ -19,6 +19,7 @@ Un skill est une liste d'étapes écrite dans un fichier. Quand tu le lances, ch
 | S7 | Publier une version | Avant de mettre en ligne un site ou une app | Une version vérifiée, avec un retour en arrière possible | 7 |
 | S8 | Trier des documents | Un dossier devient illisible | Une seule version de référence par document | 7 |
 | S9 | Amélioration continue | Une fois par mois | Un défaut de Ben Le Clone corrigé, ou un skill retiré | 6 |
+| S10 | Passer une recette | Une version est prête à être essayée | Une décision de publier ou non, avec les défauts notés | 7 |
 
 ## 2. S'en servir
 
@@ -38,6 +39,7 @@ Relancer un skill n'ajoute pas les étapes encore ouvertes.
 - Tu veux un plan, un audit, un compte rendu ou un planning : ce sont des fonctions, il les fait lui-même. Vois « Commandes et raccourcis ».
 - Une seule tâche coince : S5. Tout le projet est flou : S1.
 - Tu repousses un choix : S4. Le choix dépend d'autres personnes : S3.
+- Tu dois savoir si une version est bonne : S10. Elle l'est, tu la mets en ligne : S7.
 - Un projet ne sert plus : S2, plutôt que de le laisser en pause.
 
 ## 4. Créer un skill
@@ -70,5 +72,6 @@ Pour partir sans rien oublier.
 
 | Version | Date | Changements |
 |---|---|---|
+| 1.2 | 30/12/2026 | S10, Passer une recette |
 | 1.1 | 30/12/2026 | Différence avec ce que Ben Le Clone fait lui-même |
 | 1.0 | 30/12/2026 | Première version : les huit skills livrés, et S9 |
